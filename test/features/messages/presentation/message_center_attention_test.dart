@@ -1,3 +1,4 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,6 +21,7 @@ const _present = ForumMessageAttentionState.present;
 const _unknown = ForumMessageAttentionState.unknown;
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   for (final locale in AppLocalizations.supportedLocales) {
     for (final sample in [
       (name: 'messages', messages: _present, notifications: _absent),

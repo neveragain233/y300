@@ -18,6 +18,7 @@ class ProfileContent extends StatelessWidget {
     required this.onOpenLink,
     required this.onCopyUid,
     this.canInteract = true,
+    this.messagesEnabled = true,
     this.onLogin,
   });
 
@@ -29,6 +30,7 @@ class ProfileContent extends StatelessWidget {
   final ValueChanged<String> onOpenLink;
   final VoidCallback onCopyUid;
   final bool canInteract;
+  final bool messagesEnabled;
   final VoidCallback? onLogin;
 
   @override
@@ -52,7 +54,7 @@ class ProfileContent extends StatelessWidget {
     ];
     final tools = [
       for (final kind in [
-        ForumUserProfileActionKind.messages,
+        if (messagesEnabled) ForumUserProfileActionKind.messages,
         ForumUserProfileActionKind.forumFavorites,
         ForumUserProfileActionKind.friends,
         ForumUserProfileActionKind.creditHistory,
@@ -63,7 +65,9 @@ class ProfileContent extends StatelessWidget {
         !isMyProfile && canInteract && actions.contains(kind)
         ? () => onAction(kind)
         : null;
-    final onSendMessage = contactAction(ForumUserProfileActionKind.sendMessage);
+    final onSendMessage = messagesEnabled
+        ? contactAction(ForumUserProfileActionKind.sendMessage)
+        : null;
     final onAddFriend = contactAction(ForumUserProfileActionKind.addFriend);
     final onRemoveFriend = contactAction(
       ForumUserProfileActionKind.removeFriend,
@@ -427,9 +431,8 @@ class _Details extends StatelessWidget {
                 );
                 final label = Text(
                   detail.label,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: colors.supportingText),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: colors.supportingText),
                 );
                 if (MediaQuery.textScalerOf(context).scale(14) > 22 ||
                     constraints.maxWidth < 240) {

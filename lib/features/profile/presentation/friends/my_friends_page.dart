@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:y300/features/messages/application/message_channel_access_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yamibo_forum_client/yamibo_forum_client_contracts.dart';
@@ -16,7 +17,7 @@ import 'package:y300/features/profile/presentation/widgets/feed_pagination_scrol
 import 'package:y300/features/auth/application/verified_session_owner.dart';
 import 'package:y300/l10n/app_localizations.dart';
 import 'package:y300/shared/widgets/app_status_views.dart';
-import 'package:y300/shared/widgets/adaptive_panel.dart';
+import 'package:y300/shared/widgets/app_popup_menu.dart';
 import 'package:y300/shared/services/localized_error_summary.dart';
 import 'package:y300/shared/widgets/app_confirm_dialog.dart';
 import 'package:y300/shared/widgets/app_page_app_bar.dart';
@@ -103,7 +104,7 @@ class _MyFriendsPageState extends ConsumerState<MyFriendsPage> {
 
   void _openMessage(MyFriendsController controller, FriendActionTarget target) {
     final item = _boundItem(controller, target);
-    if (item == null) return;
+    if (item == null || ref.read(messageChannelDisabledProvider)) return;
     widget.onOpenConversation(
       context,
       ForumConversationTarget.direct(item.userId),
@@ -114,14 +115,16 @@ class _MyFriendsPageState extends ConsumerState<MyFriendsPage> {
   Future<void> _showActions(
     MyFriendsController controller,
     FriendActionTarget target,
+    Offset position,
   ) async {
     if (_openingActions || _boundItem(controller, target) == null) return;
     _openingActions = true;
     try {
-      final action = await showAdaptivePanel<FriendAction>(
+      final action = await showAppPointMenuBuilder<FriendAction>(
         context: context,
-        useRootNavigator: true,
-        builder: (_) => FriendActionSheet(
+        position: position,
+        builder: (_, menu) => FriendActionSheet(
+          menu: menu,
           target: target,
           controller: controller,
           // Covering the originating route is expected while its sheet is open.
@@ -150,6 +153,7 @@ class _MyFriendsPageState extends ConsumerState<MyFriendsPage> {
     final l10n = AppLocalizations.of(context);
     final palette = Theme.of(context).y300NativeContent;
     final owner = ref.watch(verifiedSessionOwnerProvider);
+    final messagesEnabled = !ref.watch(messageChannelDisabledProvider);
     final appBar = AppPageAppBar(title: l10n.profileMyFriendsTitle);
     if (owner == null) {
       return Scaffold(
@@ -190,6 +194,7 @@ class _MyFriendsPageState extends ConsumerState<MyFriendsPage> {
             return _FriendsFeed(
               controller: controller,
               state: scopeState,
+              messagesEnabled: messagesEnabled,
               imageReferer: referer,
               isActive: widget.isActive && state.query.scope == scope,
               listKey: PageStorageKey('my-friends-list-${scope.name}:$owner'),
@@ -200,7 +205,8 @@ class _MyFriendsPageState extends ConsumerState<MyFriendsPage> {
                   widget.onOpenLink(context, profileUrl);
                 }
               },
-              onShowActions: (item) => _showActions(controller, target(item)),
+              onShowActions: (item, position) =>
+                  _showActions(controller, target(item), position),
             );
           },
         ),
@@ -290,6 +296,7 @@ class _FriendsFeed extends StatefulWidget {
     required this.listKey,
     required this.onOpenLink,
     required this.onShowActions,
+    required this.messagesEnabled,
   });
 
   final MyFriendsController controller;
@@ -298,7 +305,8 @@ class _FriendsFeed extends StatefulWidget {
   final bool isActive;
   final PageStorageKey<String> listKey;
   final ValueChanged<ForumFriendFeedItem> onOpenLink;
-  final ValueChanged<ForumFriendFeedItem> onShowActions;
+  final bool messagesEnabled;
+  final void Function(ForumFriendFeedItem, Offset) onShowActions;
 
   @override
   State<_FriendsFeed> createState() => _FriendsFeedState();
@@ -460,10 +468,16 @@ class _FriendsFeedState extends State<_FriendsFeed> {
                                       }
                                     }
                                   : null,
-                              onShowActions: hasIdentity
-                                  ? () {
+                              onShowActions:
+                                  hasIdentity &&
+                                      (widget.messagesEnabled ||
+                                          canRemoveFriend(state, item))
+                                  ? (details) {
                                       if (_current(context)) {
-                                        widget.onShowActions(item);
+                                        widget.onShowActions(
+                                          item,
+                                          details.globalPosition,
+                                        );
                                       }
                                     }
                                   : null,

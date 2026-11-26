@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:y300/features/forum/presentation/webview/forum_webview_message_guard.dart';
+import 'package:y300/core/preferences/preference_keys.dart';
 import 'package:flutter/material.dart';
 import 'package:y300/app/navigation/forum_link_routes.dart';
 import 'package:y300/features/forum/domain/services/yamibo_forum_link_resolver.dart';
@@ -184,11 +186,14 @@ Widget _buildTestApp({
   ForumFriendFeedRepository? friendFeed,
   VerifiedSessionOwner? profileOwner = (uid: '101', revision: 0),
   ForumWebViewHostPurpose? hostPurpose,
+  Uri? initialUri,
 }) {
   final resolvedFavoriteRepository =
       favoriteRepository ?? _FakeForumFavoriteRepository();
   return ProviderScope(
     overrides: [
+      if (initialUri != null)
+        forumWebViewInitialUriProvider.overrideWithValue(initialUri),
       if (hostPurpose != null)
         forumWebViewHostPurposeProvider.overrideWithValue(hostPurpose),
       if (threadDirectory != null || friendFeed != null)
@@ -251,7 +256,9 @@ Widget _buildTestApp({
       ),
     ],
     child: LocalizedTestApp(
-      home: ForumWebViewPage(isAccountCurrent: isAccountCurrent),
+      home: ForumWebViewMessageGuard(
+        child: ForumWebViewPage(isAccountCurrent: isAccountCurrent),
+      ),
     ),
   );
 }

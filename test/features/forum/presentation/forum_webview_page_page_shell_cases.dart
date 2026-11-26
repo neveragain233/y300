@@ -2,6 +2,40 @@ part of 'forum_webview_page_test.dart';
 
 void _bootstrapShellCases() {
   testWidgets(
+    'closed message channel prevents initial and in-page mailbox navigation',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({
+        PreferenceKeys.messageChannelDisabled.name: true,
+      });
+      final driver = _FakeForumWebViewDriver();
+      final target = Uri.parse(
+        'https://bbs.yamibo.com/home.php?mod=space&do=notice',
+      );
+      await tester.pumpWidget(
+        _buildTestApp(driver: driver, initialUri: target),
+      );
+      await tester.pump();
+      expect(driver.events, isEmpty);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(_buildTestApp(driver: driver));
+      await tester.pump();
+      for (final query in [
+        'mod=space&do=notice',
+        'mod=space&do=pm&subop=view&touid=20',
+        'mod=spacecp&ac=pm',
+      ]) {
+        expect(
+          await driver.dispatchNavigationRequest(
+            target.replace(query: query).toString(),
+          ),
+          ForumWebViewNavigationDecision.prevent,
+        );
+      }
+      expect(driver.events.where((e) => e == 'load'), hasLength(1));
+    },
+  );
+
+  testWidgets(
     'ForumWebViewPage waits for bootstrap config without skeleton page',
     (tester) async {
       final driver = _FakeForumWebViewDriver()

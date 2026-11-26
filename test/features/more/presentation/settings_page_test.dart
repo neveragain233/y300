@@ -1,3 +1,5 @@
+import 'package:y300/features/messages/application/message_channel_access_controller.dart';
+import 'package:y300/shared/widgets/app_confirm_dialog.dart';
 import 'package:y300/core/network/forum_availability.dart';
 import 'package:y300/core/preferences/preference_keys.dart';
 import 'package:flutter/material.dart';
@@ -152,6 +154,24 @@ void main() {
     );
   });
 
+  testWidgets('message channel setting persists across provider containers', (
+    tester,
+  ) async {
+    await _pumpSettings(tester);
+    final page = find.byKey(const Key('settings-page'));
+    final toggle = find.descendant(
+      of: page,
+      matching: find.byKey(const Key('settings-message-channel-disabled')),
+    );
+    await _scrollTo(tester, toggle);
+    expect(tester.widget<AppSwitchRow>(toggle).value, isFalse);
+    await tester.tap(toggle);
+    await tester.pump();
+    expect(tester.widget<AppSwitchRow>(toggle).value, isTrue);
+    final next = ProviderContainer.test();
+    expect(await next.read(messageChannelAccessProvider.future), isTrue);
+  });
+
   testWidgets(
     'reader restore and external browser choices are persisted from settings',
     (tester) async {
@@ -171,7 +191,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 250));
       await tester.tap(
         find.descendant(
-          of: find.byType(SimpleDialog),
+          of: find.byType(AppFormDialog),
           matching: find.text(l10n.externalBrowserStandalone),
         ),
       );

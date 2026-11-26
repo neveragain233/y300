@@ -742,7 +742,7 @@ class _ComicReaderCatalogRow extends StatelessWidget {
       ),
       child: Material(
         color: panelPalette.cardSurface,
-        child: ListTile(
+        child: AppGroupedRow.content(
           key: ValueKey<String>('comic-reader-chapter-${chapter.episodeId}'),
           selected: chapter.isCurrent,
           leading: Icon(

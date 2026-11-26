@@ -1,3 +1,4 @@
+import 'package:y300/features/messages/data/private_message_compose_repository_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yamibo_forum_client/yamibo_forum_client.dart' as forum;
 import 'package:y300/features/messages/data/message_repository_provider.dart';
@@ -12,7 +13,8 @@ void main() {
       ),
       network: network,
     ).buildStandardClient();
-    final repository = ClientMessageRepository(client);
+    var open = true;
+    final repository = ClientMessageRepository(client, channelOpen: () => open);
 
     final notifications = await repository.loadNotifications(
       const forum.ForumNotificationQuery(),
@@ -23,6 +25,47 @@ void main() {
 
     expect(notifications.failureOrNull, isNull);
     expect(messages.failureOrNull, isNull);
+    open = false;
+    final compose = ClientPrivateMessageComposeRepository(
+      client,
+      channelOpen: () => open,
+    );
+    expect(
+      (await repository.loadMessages(const forum.ForumPrivateMessageQuery()))
+          .failureOrNull
+          ?.code,
+      'message_channel_disabled',
+    );
+    expect(
+      (await repository.loadNotifications(const forum.ForumNotificationQuery()))
+          .failureOrNull
+          ?.code,
+      'message_channel_disabled',
+    );
+    expect(
+      (await compose.loadFriends(const forum.ForumFriendDirectoryQuery()))
+          .failureOrNull
+          ?.code,
+      'message_channel_disabled',
+    );
+    expect(
+      await compose.sendBatch(
+        forum.ForumPrivateMessageBatchSubmission(
+          usernames: ['member'],
+          message: 'fixture',
+        ),
+      ),
+      isA<forum.DataCommandNotSent>(),
+    );
+    expect(
+      await repository.send(
+        const forum.ForumPrivateMessageSubmission(
+          recipient: forum.ForumPrivateMessageRecipient.username('member'),
+          message: 'fixture',
+        ),
+      ),
+      isA<forum.DataCommandNotSent>(),
+    );
     expect(network.modules, ['mynotelist', 'mypm']);
     expect(notifications.dataOrNull!.items.single.id, 'notice-1');
     expect(notifications.dataOrNull!.items.single.authorName, 'Alice');

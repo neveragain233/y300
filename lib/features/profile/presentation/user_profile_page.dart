@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:y300/features/messages/application/message_channel_access_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -253,6 +254,9 @@ class _ProfilePageState extends ConsumerState<_ProfilePage> {
                 isRefreshing: profile != null && state?.isRefreshing == true,
                 child: profile != null
                     ? ProfileContent(
+                        messagesEnabled: !ref.watch(
+                          messageChannelDisabledProvider,
+                        ),
                         key: ValueKey((profile.identity.userId, owner)),
                         profile: profile,
                         capabilities: state?.capabilities,
@@ -316,8 +320,9 @@ class _ProfilePageState extends ConsumerState<_ProfilePage> {
                                 ForumUserProfileActionKind.replies,
                                 ForumUserProfileActionKind.blogs,
                               ],
-                              tools: const [
-                                ForumUserProfileActionKind.messages,
+                              tools: [
+                                if (!ref.watch(messageChannelDisabledProvider))
+                                  ForumUserProfileActionKind.messages,
                               ],
                               isMyProfile: true,
                               onAction: (action) =>

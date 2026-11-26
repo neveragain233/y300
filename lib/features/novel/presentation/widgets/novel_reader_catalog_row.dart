@@ -7,6 +7,7 @@ import 'package:y300/features/novel/domain/services/novel_reader_progress_policy
 import 'package:y300/features/novel/presentation/services/novel_chapter_progress_projector.dart';
 import 'package:y300/features/novel/presentation/novel_text_resolver.dart';
 import 'package:y300/l10n/app_localizations.dart';
+import 'package:y300/shared/widgets/app_popup_menu.dart';
 
 /// A catalog projection of the same chapter state shown on the work detail.
 class NovelReaderCatalogRow extends StatelessWidget {
@@ -19,7 +20,7 @@ class NovelReaderCatalogRow extends StatelessWidget {
     this.readingProgress,
     this.progressSnapshot,
     this.bookmarkEpisodeIds = const <String>{},
-    this.onLongPress,
+    this.onReadFromBeginning,
     this.onToggleReadState,
     this.readStateMutationLocked = false,
   });
@@ -31,7 +32,7 @@ class NovelReaderCatalogRow extends StatelessWidget {
   final NovelReaderProgressSnapshot? progressSnapshot;
   final Set<String> bookmarkEpisodeIds;
   final VoidCallback onTap;
-  final VoidCallback? onLongPress;
+  final VoidCallback? onReadFromBeginning;
   final Future<void> Function()? onToggleReadState;
   final bool readStateMutationLocked;
 
@@ -117,7 +118,26 @@ class NovelReaderCatalogRow extends StatelessWidget {
               ),
             ),
       onTap: onTap,
-      onLongPress: onLongPress,
+      onLongPress: onReadFromBeginning == null
+          ? null
+          : () async {
+              final box = context.findRenderObject() as RenderBox;
+              final selected = await showAppPointMenu<bool>(
+                context: context,
+                position: box.localToGlobal(box.size.center(Offset.zero)),
+                menuKey: const Key('novel-reader-chapter-actions'),
+                entries: [
+                  AppPopupMenuItem(
+                    value: true,
+                    icon: const Icon(Icons.restart_alt),
+                    label: l10n.libraryDetailStartFromBeginning,
+                  ),
+                ],
+              );
+              if (context.mounted && selected == true) {
+                onReadFromBeginning?.call();
+              }
+            },
     );
     final toggle = onToggleReadState;
     if (toggle == null) return tile;

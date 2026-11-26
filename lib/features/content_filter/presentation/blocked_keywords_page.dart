@@ -196,7 +196,7 @@ class _BlockedKeywordsPageState extends ConsumerState<BlockedKeywordsPage> {
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Switch.adaptive(
+                    AppSwitch(
                       key: Key('content-filter-toggle-keyword-${rule.id}'),
                       value: rule.enabled,
                       onChanged: (value) =>

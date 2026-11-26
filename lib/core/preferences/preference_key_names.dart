@@ -1,5 +1,6 @@
 /// Raw names behind the typed preference registry and compatibility aliases.
 abstract final class PreferenceKeyNames {
+  static const messageChannelDisabled = 'messages.channel_disabled.v1';
   static const externalBrowser = 'app.links.external_browser.v1';
   static const restoreReader = 'reader.restore.enabled.v1';
   static const activeReader = 'reader.active.session.v1';

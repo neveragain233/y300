@@ -1,3 +1,5 @@
+import 'package:y300/core/preferences/preference_keys.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart' show StateProvider;
@@ -20,6 +22,35 @@ final _ownerSource = StateProvider<VerifiedSessionOwner?>(
 );
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+  testWidgets(
+    'closed channel keeps friend removal and hides private messaging',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({
+        PreferenceKeys.messageChannelDisabled.name: true,
+      });
+      await _pumpPage(
+        tester,
+        repository: FriendFeedFixture(autoComplete: true),
+      );
+      await _openActions(tester);
+      final menu = find.byKey(const Key('my-friends-actions-sheet'));
+      expect(
+        find.descendant(
+          of: menu,
+          matching: find.byKey(const Key('my-friends-message-202')),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: menu,
+          matching: find.byKey(const Key('my-friends-remove-202')),
+        ),
+        findsOneWidget,
+      );
+    },
+  );
   for (final locale in AppLocalizations.supportedLocales) {
     testWidgets('friend title and four tabs use $locale localizations', (
       tester,
@@ -679,15 +710,15 @@ void main() {
         );
         await tester.pumpAndSettle();
         await _openActions(tester);
-        final staleSelection = tester
-            .widget<ListTile>(find.byKey(Key('my-friends-$action-202')))
-            .onTap!;
+        final selected = tester.getCenter(
+          find.byKey(Key('my-friends-$action-202')),
+        );
         final container = ProviderScope.containerOf(
           tester.element(find.byType(MyFriendsPage)),
         );
         container.read(_ownerSource.notifier).state = (uid: '101', revision: 1);
         // Select the still-mounted tile before the next frame removes the sheet.
-        staleSelection();
+        await tester.tapAt(selected);
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('my-friends-actions-sheet')), findsNothing);
         expect(

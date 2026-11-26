@@ -1,3 +1,4 @@
+import 'package:y300/features/messages/application/message_channel_access_controller.dart';
 import 'package:y300/shared/widgets/app_page_app_bar.dart';
 
 import 'dart:async';
@@ -117,21 +118,22 @@ class _ForumHomePageState extends ConsumerState<ForumHomePage>
       appBar: AppRootPageAppBar(
         title: l10n.forumHomeTitle,
         actions: [
-          IconButton(
-            key: const Key('forum-home-messages-button'),
-            tooltip: l10n.moreMyMessages,
-            icon: MessageAttentionIcon(
-              icon: Icons.mail_outline,
-              showAttention: ref
-                  .watch(messageAttentionStateProvider)
-                  .hasAttention,
-            ),
-            onPressed: () => Navigator.of(context).push(
-              ref.read(mainDestinationRouteFactoryProvider)(
-                MainShellDestination.messages,
+          if (!ref.watch(messageChannelDisabledProvider))
+            IconButton(
+              key: const Key('forum-home-messages-button'),
+              tooltip: l10n.moreMyMessages,
+              icon: MessageAttentionIcon(
+                icon: Icons.mail_outline,
+                showAttention: ref
+                    .watch(messageAttentionStateProvider)
+                    .hasAttention,
+              ),
+              onPressed: () => Navigator.of(context).push(
+                ref.read(mainDestinationRouteFactoryProvider)(
+                  MainShellDestination.messages,
+                ),
               ),
             ),
-          ),
           IconButton(
             key: const Key('forum-home-history-button'),
             tooltip: l10n.appNavigationHistory,

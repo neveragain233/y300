@@ -115,8 +115,8 @@ void main() {
           await tester.pumpAndSettle();
           expect(reset.hitTestable(), findsOneWidget);
           expect(
-            tester.widget<BottomSheet>(find.byType(BottomSheet)).showDragHandle,
-            isFalse,
+            find.byKey(const Key('adaptive-bottom-panel')),
+            findsOneWidget,
           );
           await _save(tester, '$name-draft-settings');
           await tester.tap(reset);

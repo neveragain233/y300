@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:y300/features/messages/application/message_channel_access_controller.dart';
 import 'package:yamibo_forum_client/yamibo_forum_client_contracts.dart'
     hide ForumHomeRepository, ForumHomeFavoriteForum;
 import 'package:y300/app/startup/restore_active_reader.dart';

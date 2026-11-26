@@ -1,3 +1,4 @@
+import 'package:y300/features/messages/application/message_channel_access_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yamibo_forum_client/yamibo_forum_client_contracts.dart';
@@ -46,13 +47,20 @@ Future<Object?> openProfileNativeAction({
         initialScope: UserBlogFeedScope.self,
       );
     case ForumUserProfileActionKind.messages:
-      if (!isMyProfile || owner == null) return Future.value();
+      if (ref.read(messageChannelDisabledProvider) ||
+          !isMyProfile ||
+          owner == null) {
+        return Future.value();
+      }
       destination = const MessageCenterDestination();
     case ForumUserProfileActionKind.friends:
       if (!isMyProfile || owner == null) return Future.value();
       destination = const MyFriendsDestination();
     case ForumUserProfileActionKind.sendMessage:
-      if (isMyProfile || owner == null || owner.uid == userId) {
+      if (ref.read(messageChannelDisabledProvider) ||
+          isMyProfile ||
+          owner == null ||
+          owner.uid == userId) {
         return Future.value();
       }
       return Navigator.of(context).push<Object?>(
@@ -68,9 +76,8 @@ Future<Object?> openProfileNativeAction({
     case ForumUserProfileActionKind.removeFriend:
       return Future.value();
   }
-  return Navigator.of(
-    context,
-  ).push<Object?>(MaterialPageRoute<Object?>(builder: (_) => destination));
+  return Navigator.of(context)
+      .push<Object?>(MaterialPageRoute<Object?>(builder: (_) => destination));
 }
 
 /// Opens an advertised capability. Web operations use the validated server

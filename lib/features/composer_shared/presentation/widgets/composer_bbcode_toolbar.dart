@@ -1,3 +1,5 @@
+import 'package:y300/features/composer_shared/presentation/widgets/composer_font_size_button.dart';
+import 'package:y300/features/composer_shared/presentation/widgets/composer_alignment_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:y300/features/composer_shared/presentation/bbcode/composer_bbcode_command.dart';
 import 'package:y300/features/composer_shared/presentation/widgets/composer_bbcode_color_picker_sheet.dart';
@@ -196,7 +198,12 @@ class ComposerBbCodeToolbar extends StatelessWidget {
   Future<void> _showAlignSheet(BuildContext context) async {
     final align = await showAdaptivePanel<String>(
       context: context,
-      builder: (_) => _AlignSheet(keyPrefix: keyPrefix),
+      builder: (sheet) => SafeArea(
+        child: ComposerAlignmentPanel(
+          keyPrefix: keyPrefix,
+          onSelected: (value) => Navigator.pop(sheet, value),
+        ),
+      ),
     );
     if (align == null) {
       return;
@@ -250,7 +257,7 @@ class _SizeSheet extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        padding: const EdgeInsets.all(16),
         child: Column(
           key: Key('$keyPrefix-size-sheet'),
           mainAxisSize: MainAxisSize.min,
@@ -266,11 +273,11 @@ class _SizeSheet extends StatelessWidget {
               runSpacing: 8,
               children: [
                 for (var size = 1; size <= 7; size += 1)
-                  ChoiceChip(
+                  ComposerFontSizeButton(
                     key: Key('$keyPrefix-size-$size'),
-                    label: Text(size.toString()),
+                    size: size,
                     selected: size == 3,
-                    onSelected: (_) {
+                    onPressed: () {
                       Navigator.of(context).pop(size);
                     },
                   ),
@@ -278,43 +285,6 @@ class _SizeSheet extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _AlignSheet extends StatelessWidget {
-  const _AlignSheet({required this.keyPrefix});
-
-  final String keyPrefix;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return SafeArea(
-      child: Column(
-        key: Key('$keyPrefix-align-sheet'),
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            key: Key('$keyPrefix-align-left'),
-            leading: const Icon(Icons.format_align_left),
-            title: Text(l10n.composerAlignLeft),
-            onTap: () => Navigator.of(context).pop('left'),
-          ),
-          ListTile(
-            key: Key('$keyPrefix-align-center'),
-            leading: const Icon(Icons.format_align_center),
-            title: Text(l10n.composerAlignCenter),
-            onTap: () => Navigator.of(context).pop('center'),
-          ),
-          ListTile(
-            key: Key('$keyPrefix-align-right'),
-            leading: const Icon(Icons.format_align_right),
-            title: Text(l10n.composerAlignRight),
-            onTap: () => Navigator.of(context).pop('right'),
-          ),
-        ],
       ),
     );
   }

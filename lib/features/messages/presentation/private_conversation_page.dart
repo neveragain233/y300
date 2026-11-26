@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:y300/features/messages/presentation/widgets/message_channel_closed_page.dart';
+import 'package:y300/features/messages/application/message_channel_access_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yamibo_forum_client/yamibo_forum_client_contracts.dart';
@@ -34,6 +36,9 @@ class PrivateConversationPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(messageChannelDisabledProvider)) {
+      return const MessageChannelClosedPage();
+    }
     final account = ref.watch(messageAccountIdProvider);
     final l10n = AppLocalizations.of(context);
     final label = title.isNotEmpty

@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:y300/core/preferences/preference_keys.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 
 import '../../../test_support/localized_test_app.dart';
@@ -20,6 +22,36 @@ import 'package:y300/shared/widgets/app_select_menu.dart';
 import 'package:y300/shared/widgets/app_switch_row.dart';
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+  testWidgets(
+    'closed message navigation row cannot open or change visibility',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({
+        PreferenceKeys.messageChannelDisabled.name: true,
+      });
+      final repository = _FakeMainNavigationSettingsRepository(
+        settings: MainNavigationSettings.defaults(),
+      );
+      final opened = <MainShellDestination>[];
+      await _pumpPage(tester, repository, opened: opened);
+      final root = find.byKey(const Key('navigation-management-page'));
+      final entry = find.descendant(
+        of: root,
+        matching: find.byKey(const Key('navigation-management-open-messages')),
+      );
+      await tester.ensureVisible(entry);
+      await tester.tap(entry);
+      final toggle = find.descendant(
+        of: root,
+        matching: find.byKey(
+          const Key('navigation-management-visible-messages'),
+        ),
+      );
+      expect(tester.widget<AppSwitch>(toggle).onChanged, isNull);
+      expect(opened, isEmpty);
+    },
+  );
+
   testWidgets('opens visible and hidden destinations without changing settings', (
     tester,
   ) async {

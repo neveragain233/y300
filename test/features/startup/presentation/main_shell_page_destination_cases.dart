@@ -1,6 +1,72 @@
 part of 'main_shell_page_test.dart';
 
 void _destinationCases() {
+  testWidgets(
+    'closed channel replaces a messages-only dock without saving the fallback',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({
+        PreferenceKeys.messageChannelDisabled.name: true,
+      });
+      final settings = MainNavigationSettings(
+        managedOrder: const [
+          MainShellDestination.messages,
+          MainShellDestination.forum,
+        ],
+        hiddenDestinations: MainShellDestination.defaultManagedOrder.where(
+          (d) => d != MainShellDestination.messages,
+        ),
+      );
+      final repository = _FakeMainNavigationSettingsRepository(settings);
+      final queue = ValueNotifier(ComicSearchRefreshQueueSnapshot.empty);
+      final selection = ShelfSelectionHostController();
+      addTearDown(queue.dispose);
+      addTearDown(selection.dispose);
+      await _pumpSelectionShell(
+        tester,
+        queueSnapshot: queue,
+        selectionHost: selection,
+        webViewDriver: _FakeForumWebViewDriver(),
+        navigationRepository: repository,
+      );
+      final forum = find.byKey(const Key('main-shell-page-forum'));
+      expect(forum, findsOneWidget);
+      expect(
+        find.descendant(
+          of: forum,
+          matching: find.byKey(const Key('forum-home-messages-button')),
+        ),
+        findsNothing,
+      );
+      final container = ProviderScope.containerOf(tester.element(forum));
+      expect(repository.settings, settings);
+      await _tapNavigationGroup(
+        tester,
+        AppLocalizations.of(tester.element(forum)).appNavigationMy,
+      );
+      await tester.pump();
+      final more = find.byKey(const Key('main-shell-page-more'));
+      expect(
+        find.descendant(
+          of: more,
+          matching: find.byKey(const Key('more-my-messages-entry')),
+        ),
+        findsNothing,
+      );
+      await container
+          .read(messageChannelAccessProvider.notifier)
+          .setDisabled(false);
+      await tester.pump();
+      expect(
+        find.descendant(
+          of: more,
+          matching: find.byKey(const Key('more-my-messages-entry')),
+        ),
+        findsOneWidget,
+      );
+      expect(repository.settings, settings);
+    },
+  );
+
   testWidgets('attention follows configured navigation without reading feeds', (
     tester,
   ) async {

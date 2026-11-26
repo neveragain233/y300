@@ -1,5 +1,7 @@
 import 'dart:ui' as ui;
 
+import 'package:y300/core/eink/eink_mode_scope.dart';
+import 'package:prism_ui/snap_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prism_ui/liquid_glass.dart';
@@ -13,6 +15,48 @@ import 'package:y300/shared/widgets/app_toolbar_actions.dart';
 import '../../test_support/localized_test_app.dart';
 
 void main() {
+  testWidgets(
+    'narrow e-ink panel preserves reader color, border and instant dismissal',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 780));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        LocalizedTestApp(
+          home: EInkModeScope(
+            enabled: true,
+            child: Builder(
+              builder: (context) => Scaffold(
+                body: TextButton(
+                  onPressed: () => showAdaptivePanel<void>(
+                    context: context,
+                    backgroundColor: Colors.black,
+                    builder: (sheet) => TextButton(
+                      onPressed: () => Navigator.pop(sheet),
+                      child: const Text('close'),
+                    ),
+                  ),
+                  child: const Text('open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pump();
+      final close = find.text('close').hitTestable();
+      final route =
+          ModalRoute.of(tester.element(close))! as SnapSheetRoute<void>;
+      expect(route.transitionDuration, Duration.zero);
+      expect(route.backgroundColor, Colors.black);
+      expect(route.borderColor, isNotNull);
+      await tester.tap(close);
+      await tester.pump();
+      await tester.pump();
+      expect(close, findsNothing);
+    },
+  );
+
   for (final useRootNavigator in [false, true]) {
     testWidgets('nested panel respects root ownership $useRootNavigator', (
       tester,

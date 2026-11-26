@@ -1,5 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:y300/core/network/yamibo_forum_transport_providers.dart';
+import 'package:y300/features/messages/application/message_channel_access_controller.dart';
+import 'package:y300/core/network/yamibo/yamibo_session_snapshot.dart';
+import 'package:y300/features/blacklist/application/blacklist_sync_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,18 +35,21 @@ void main() {
   late MessageTestRepository repository;
   late _CenterComposeRepository compose;
   late ProviderContainer container;
+  List<Override> overrides({
+    String? account = '10',
+    Set<String> blocked = const {},
+  }) => [
+    messageAttentionOwnerProvider.overrideWithValue(null),
+    messageAccountIdProvider.overrideWithValue(account),
+    blacklistedUserIdsProvider.overrideWithValue(blocked),
+    messageRepositoryProvider.overrideWithValue(repository),
+    privateMessageComposeRepositoryProvider.overrideWithValue(compose),
+  ];
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     repository = MessageTestRepository();
     compose = _CenterComposeRepository();
-    container = ProviderContainer.test(
-      overrides: [
-        messageAttentionOwnerProvider.overrideWithValue(null),
-        messageAccountIdProvider.overrideWithValue('10'),
-        messageRepositoryProvider.overrideWithValue(repository),
-        privateMessageComposeRepositoryProvider.overrideWithValue(compose),
-      ],
-    );
+    container = ProviderContainer.test(overrides: overrides());
   });
   Future<void> pumpCenter(
     WidgetTester tester, {
@@ -127,6 +135,142 @@ void main() {
   }
 
   testWidgets(
+    'hidden notification page can load more, retry and reveal cached rows',
+    (tester) async {
+      container.updateOverrides(overrides(blocked: {'20'}));
+      await pumpCenter(tester, tab: MessageCenterTab.notifications);
+      final list = feedList(MessageCenterTab.notifications);
+      final l10n = AppLocalizations.of(tester.element(list));
+      repository.notificationReads.single.result.complete(
+        notificationTestPage(
+          [notificationTestItem('blocked')],
+          count: 2,
+          perPage: 1,
+        ),
+      );
+      await tester.pump();
+      expect(
+        find.descendant(
+          of: list,
+          matching: find.text(l10n.messageNotificationsHidden),
+        ),
+        findsOneWidget,
+      );
+      final footer = find.descendant(
+        of: list,
+        matching: find.byKey(const Key('message-feed-footer')),
+      );
+      final button = find
+          .descendant(of: footer, matching: find.byType(TextButton))
+          .hitTestable();
+      await tester.tap(button);
+      expect(repository.notificationReads.last.query.page, 2);
+      repository.notificationReads.last.result.complete(
+        const DataReadFailure(
+          kind: DataReadFailureKind.network,
+          diagnosticMessage: 'fixture',
+          code: 'fixture',
+        ),
+      );
+      await tester.pump();
+      await tester.tap(button);
+      expect(repository.notificationReads.last.query.page, 2);
+      repository.notificationReads.last.result.complete(
+        notificationTestPage(
+          [notificationTestItem('system', authorId: '0')],
+          page: 2,
+          count: 2,
+          perPage: 1,
+        ),
+      );
+      await tester.pump();
+      Finder row(String id) =>
+          find.descendant(of: list, matching: find.byKey(ValueKey(id)));
+      expect(row('system'), findsOneWidget);
+      expect(row('blocked'), findsNothing);
+      container.updateOverrides(overrides(blocked: {}));
+      await tester.pump();
+      expect(row('blocked'), findsOneWidget);
+      expect(repository.notificationReads, hasLength(3));
+      expect(repository.reads, isEmpty);
+    },
+  );
+
+  testWidgets('notification filtering ignores another account blacklist', (
+    tester,
+  ) async {
+    container.updateOverrides(overrides(blocked: {'20'}));
+    container
+        .read(yamiboSessionStoreProvider)
+        .saveExtracted(
+          YamiboSessionSnapshot(
+            uid: '99',
+            isLoggedIn: true,
+            username: 'fixture',
+            formhash: '',
+            updatedAt: DateTime.utc(2026),
+            source: 'test',
+          ),
+        );
+    await pumpCenter(tester, tab: MessageCenterTab.notifications);
+    repository.notificationReads.single.result.complete(
+      notificationTestPage([notificationTestItem('visible')]),
+    );
+    await tester.pump();
+    expect(
+      find.descendant(
+        of: feedList(MessageCenterTab.notifications),
+        matching: find.byKey(const ValueKey('visible')),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('closed channel blocks all direct pages and feed reads', (
+    tester,
+  ) async {
+    await container.read(messageChannelAccessProvider.future);
+    await container
+        .read(messageChannelAccessProvider.notifier)
+        .setDisabled(true);
+    for (final page in <Widget>[
+      const MessageCenterDestination(
+        initialTab: MessageCenterTab.notifications,
+      ),
+      const NewPrivateMessagePage(),
+      for (final target in [
+        const ForumConversationTarget.direct('20'),
+        const ForumConversationTarget.group('20'),
+      ])
+        PrivateConversationPage(target: target, onOpenLink: (_, _) {}),
+    ]) {
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: LocalizedTestApp(
+            home: KeyedSubtree(key: const Key('message-route'), child: page),
+          ),
+        ),
+      );
+      final root = find.byKey(const Key('message-route'));
+      expect(
+        find.descendant(
+          of: root,
+          matching: find.text(
+            AppLocalizations.of(tester.element(root)).messageChannelClosed,
+          ),
+        ),
+        findsOneWidget,
+      );
+    }
+    await container.read(notificationFeedProvider).refresh();
+    await container.read(privateMessageFeedProvider(null)).refresh();
+    expect(repository.notificationReads, isEmpty);
+    expect(repository.reads, isEmpty);
+    expect(repository.sends, isEmpty);
+  });
+
+  testWidgets(
     'swipes and tab taps agree across loading, empty, and error pages',
     (tester) async {
       await pumpCenter(tester);
@@ -183,12 +327,7 @@ void main() {
   testWidgets('signed-out page keeps the pushed shell and login prompt', (
     tester,
   ) async {
-    container.updateOverrides([
-      messageAttentionOwnerProvider.overrideWithValue(null),
-      messageAccountIdProvider.overrideWithValue(null),
-      messageRepositoryProvider.overrideWithValue(repository),
-      privateMessageComposeRepositoryProvider.overrideWithValue(compose),
-    ]);
+    container.updateOverrides(overrides(account: null));
     await pumpCenter(tester);
     expect(find.byType(AppPageAppBar), findsOneWidget);
     expect(find.text(l10n(tester).messageLoginRequired), findsOneWidget);
@@ -645,12 +784,7 @@ void main() {
         greaterThan(0),
       );
 
-      container.updateOverrides([
-        messageAttentionOwnerProvider.overrideWithValue(null),
-        messageAccountIdProvider.overrideWithValue('11'),
-        messageRepositoryProvider.overrideWithValue(repository),
-        privateMessageComposeRepositoryProvider.overrideWithValue(compose),
-      ]);
+      container.updateOverrides(overrides(account: '11'));
       await tester.pump();
       await tester.pump();
       expect(repository.reads, hasLength(2));

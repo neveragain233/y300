@@ -1,3 +1,5 @@
+import 'package:y300/features/messages/application/message_channel_access_controller.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yamibo_forum_client/yamibo_forum_client_contracts.dart';
@@ -22,6 +24,7 @@ const _positive = ForumMessageAttentionObservation(
 );
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   test('client host construction does not initialize authentication', () {
     var builds = 0;
     final container = ProviderContainer(
@@ -86,6 +89,30 @@ void main() {
       expect(state.acknowledgedMoreEpoch, 0);
     },
   );
+
+  test('closing the channel clears dots and rejects observations from before reopening', () async {
+    final sessions = YamiboSessionStore()..saveExtracted(_snapshot());
+    final container = _container(sessions);
+    container.listen(messageAttentionStateProvider, (_, _) {});
+    await container.read(authSessionControllerProvider.future);
+    await container.read(sessionRevisionProvider.future);
+    await container.read(messageChannelAccessProvider.future);
+    await container.pump();
+    final host = container.read(messageAttentionNetworkHostProvider);
+    final old = host.captureRequest()!;
+    host.onObservation(_positive, context: old);
+    expect(container.read(messageAttentionStateProvider).hasAttention, isTrue);
+    final access = container.read(messageChannelAccessProvider.notifier);
+    await access.setDisabled(true);
+    expect(host.captureRequest(), isNull);
+    expect(container.read(messageAttentionStateProvider).hasAttention, isFalse);
+    await access.setDisabled(false);
+    await container.pump();
+    host.onObservation(_positive, context: old);
+    expect(container.read(messageAttentionStateProvider).hasAttention, isFalse);
+    host.onObservation(_positive, context: host.captureRequest()!);
+    expect(container.read(messageAttentionStateProvider).hasAttention, isTrue);
+  });
 
   test('logging out revokes the owner before the store is cleared', () async {
     final sessions = YamiboSessionStore()..saveExtracted(_snapshot());

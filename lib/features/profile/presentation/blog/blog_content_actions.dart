@@ -9,8 +9,7 @@ import 'package:y300/features/profile/presentation/blog/blog_read_providers.dart
 import 'package:y300/features/profile/presentation/blog/blog_selection_copy_page.dart';
 import 'package:y300/features/thread/domain/services/thread_post_body_plain_text_extractor.dart';
 import 'package:y300/l10n/app_localizations.dart';
-import 'package:y300/shared/widgets/adaptive_panel.dart';
-import 'package:y300/shared/widgets/forum_content_action_sheet.dart';
+import 'package:y300/shared/widgets/app_popup_menu.dart';
 import 'package:y300/shared/widgets/transient_feedback.dart';
 
 bool blogCanReplyToArticle(
@@ -42,7 +41,7 @@ class BlogContentActions extends ConsumerStatefulWidget {
   final String imageReferer;
   final Uri? linkBaseUri;
   final void Function(UserBlogCommentAction, UserBlogComment?) onComment;
-  final Widget Function(VoidCallback onOpenActions) builder;
+  final Widget Function(GestureLongPressStartCallback onOpenActions) builder;
   final UserBlogComment? comment;
   final ValueChanged<UserBlogAction>? onArticleAction;
 
@@ -89,17 +88,17 @@ class _BlogContentActionsState extends ConsumerState<BlogContentActions> {
       identity == _identity &&
       ModalRoute.of(context)?.isCurrent != false;
 
-  List<ForumContentAction<_BlogContentAction>> _actions(
+  List<AppPopupMenuItem<_BlogContentAction>> _actions(
     AppLocalizations l10n,
     Uri? link,
   ) {
-    final result = <ForumContentAction<_BlogContentAction>>[];
+    final result = <AppPopupMenuItem<_BlogContentAction>>[];
     void add(_BlogContentAction value, String label, IconData icon) {
       result.add(
-        ForumContentAction(
+        AppPopupMenuItem(
           value: value,
           label: label,
-          icon: icon,
+          icon: Icon(icon),
           key: Key('blog-content-action-${value.keyName}'),
         ),
       );
@@ -173,7 +172,7 @@ class _BlogContentActionsState extends ConsumerState<BlogContentActions> {
     return result;
   }
 
-  Future<void> _openActions() async {
+  Future<void> _openActions(LongPressStartDetails details) async {
     if (!mounted || _opening || ModalRoute.of(context)?.isCurrent == false) {
       return;
     }
@@ -182,11 +181,15 @@ class _BlogContentActionsState extends ConsumerState<BlogContentActions> {
     final identity = _identity;
     final actions = _actions(AppLocalizations.of(context), _link);
     try {
-      final action = await showAdaptivePanel<_BlogContentAction>(
+      final action = await showAppPointMenuBuilder<_BlogContentAction>(
         context: context,
-        builder: (_) => _BlogContentActionSessionSheet(
+        position: details.globalPosition,
+        builder: (_, menu) => _BlogContentActionSessionSheet(
           accountOwner: owner,
-          actions: actions,
+          child: KeyedSubtree(
+            key: const Key('blog-content-action-sheet'),
+            child: menu(actions),
+          ),
         ),
       );
       if (!mounted || action == null || !_canAct(owner, identity)) return;
@@ -269,11 +272,11 @@ class _BlogContentActionsState extends ConsumerState<BlogContentActions> {
 class _BlogContentActionSessionSheet extends ConsumerStatefulWidget {
   const _BlogContentActionSessionSheet({
     required this.accountOwner,
-    required this.actions,
+    required this.child,
   });
 
   final Object accountOwner;
-  final List<ForumContentAction<_BlogContentAction>> actions;
+  final Widget child;
 
   @override
   ConsumerState<_BlogContentActionSessionSheet> createState() =>
@@ -306,9 +309,6 @@ class _BlogContentActionSessionSheetState
         ),
       );
     }
-    return ForumContentActionSheet<_BlogContentAction>(
-      key: const Key('blog-content-action-sheet'),
-      actions: widget.actions,
-    );
+    return widget.child;
   }
 }

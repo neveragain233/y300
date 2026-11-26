@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -23,6 +24,7 @@ const _font = String.fromEnvironment('FRIENDS_VISUAL_FONT');
 const _capture = Key('my-friends-visual-capture');
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   setUpAll(() async {
     if (_output.isEmpty) return;
     if (_font.isNotEmpty) {
@@ -163,9 +165,8 @@ Future<void> _save(WidgetTester tester, String name) async {
     try {
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
       final output = await Directory(_output).create(recursive: true);
-      await File(
-        '${output.path}/$name.png',
-      ).writeAsBytes(bytes!.buffer.asUint8List());
+      await File('${output.path}/$name.png')
+          .writeAsBytes(bytes!.buffer.asUint8List());
     } finally {
       image.dispose();
     }

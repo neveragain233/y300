@@ -436,7 +436,7 @@ class _PostingComposerPageState extends ConsumerState<PostingComposerPage> {
             return ComposerSettingsSheet(
               key: const Key('posting-composer-settings-sheet'),
               title: l10n.composerMoreSettings,
-              children: [
+              settings: [
                 ComposerReadAccessTile(
                   key: const Key('posting-read-access'),
                   access:
@@ -493,7 +493,8 @@ class _PostingComposerPageState extends ConsumerState<PostingComposerPage> {
                   onChanged: notifier.updateParseUrlOff,
                   enabled: enabled,
                 ),
-                const Divider(),
+              ],
+              actions: [
                 ComposerSettingsActionTile(
                   tileKey: const Key('posting-composer-reset-draft-button'),
                   icon: Icons.restart_alt,

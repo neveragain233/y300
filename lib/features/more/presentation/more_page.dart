@@ -1,3 +1,4 @@
+import 'package:y300/features/messages/application/message_channel_access_controller.dart';
 import 'package:y300/shared/widgets/app_confirm_dialog.dart';
 import 'package:y300/shared/widgets/app_grouped_list.dart';
 import 'package:y300/shared/widgets/app_page_app_bar.dart';
@@ -161,7 +162,8 @@ class _MorePageState extends ConsumerState<MorePage> {
                             ),
                           ),
                         ),
-                      if (!forumVisible)
+                      if (!forumVisible &&
+                          !ref.watch(messageChannelDisabledProvider))
                         AppGroupedRow(
                           key: const Key('more-my-messages-entry'),
                           leading: MessageAttentionIcon(

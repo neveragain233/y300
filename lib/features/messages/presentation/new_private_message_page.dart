@@ -1,3 +1,5 @@
+import 'package:y300/features/messages/presentation/widgets/message_channel_closed_page.dart';
+import 'package:y300/features/messages/application/message_channel_access_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:y300/app/theme/app_theme_semantics.dart';
@@ -12,6 +14,9 @@ class NewPrivateMessagePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(messageChannelDisabledProvider)) {
+      return const MessageChannelClosedPage();
+    }
     final account = ref.watch(messageAccountIdProvider);
     final l10n = AppLocalizations.of(context);
     final palette = Theme.of(context).y300NativeContent;

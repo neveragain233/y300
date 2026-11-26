@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:y300/features/composer_shared/presentation/widgets/composer_font_size_button.dart';
+import 'package:y300/features/composer_shared/presentation/widgets/composer_alignment_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:flutter_quill/quill_delta.dart';
@@ -476,7 +478,7 @@ class _ComposerQuillEditorSurfaceState
         embedded: true,
         onTypingStyleChanged: _captureTypingStyleSnapshot,
       ),
-      ComposerQuillToolPanel.align => _AlignPanel(
+      ComposerQuillToolPanel.align => ComposerAlignmentPanel(
         keyPrefix: widget.keyPrefix,
         onSelected: _applyAlign,
       ),
@@ -1378,41 +1380,6 @@ class _ToolPanelFrame extends StatelessWidget {
   }
 }
 
-class _AlignPanel extends StatelessWidget {
-  const _AlignPanel({required this.keyPrefix, required this.onSelected});
-
-  final String keyPrefix;
-  final ValueChanged<String> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      key: Key('$keyPrefix-align-sheet'),
-      padding: const EdgeInsets.fromLTRB(8, 8, 8, 16),
-      children: [
-        ListTile(
-          key: Key('$keyPrefix-align-left'),
-          leading: const Icon(Icons.format_align_left),
-          title: Text(AppLocalizations.of(context).composerAlignLeft),
-          onTap: () => onSelected('left'),
-        ),
-        ListTile(
-          key: Key('$keyPrefix-align-center'),
-          leading: const Icon(Icons.format_align_center),
-          title: Text(AppLocalizations.of(context).composerAlignCenter),
-          onTap: () => onSelected('center'),
-        ),
-        ListTile(
-          key: Key('$keyPrefix-align-right'),
-          leading: const Icon(Icons.format_align_right),
-          title: Text(AppLocalizations.of(context).composerAlignRight),
-          onTap: () => onSelected('right'),
-        ),
-      ],
-    );
-  }
-}
-
 class _ToolbarButton extends StatelessWidget {
   const _ToolbarButton({
     super.key,
@@ -1607,11 +1574,11 @@ class _FormatSheetState extends State<_FormatSheet> {
               child: Row(
                 children: [
                   for (var size = 1; size <= 7; size += 1) ...[
-                    _FormatSizeChip(
+                    ComposerFontSizeButton(
                       key: Key('${widget.keyPrefix}-format-size-$size'),
                       size: size,
                       selected: currentSize == size.toString(),
-                      onSelected: () => _toggleSize(size),
+                      onPressed: () => _toggleSize(size),
                     ),
                     if (size != 7) const SizedBox(width: 8),
                   ],
@@ -1836,34 +1803,6 @@ class _FormatIconToggle extends StatelessWidget {
               : colorScheme.onSurfaceVariant,
         ),
         onPressed: () => onSelected(!selected),
-      ),
-    );
-  }
-}
-
-class _FormatSizeChip extends StatelessWidget {
-  const _FormatSizeChip({
-    super.key,
-    required this.size,
-    required this.selected,
-    required this.onSelected,
-  });
-
-  final int size;
-  final bool selected;
-  final VoidCallback onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 44,
-      height: 40,
-      child: ChoiceChip(
-        label: Center(child: Text(size.toString())),
-        selected: selected,
-        onSelected: (_) => onSelected(),
-        showCheckmark: false,
-        visualDensity: VisualDensity.compact,
       ),
     );
   }

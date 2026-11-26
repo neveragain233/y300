@@ -265,7 +265,7 @@ void _searchFilterCases() {
         expect(tester.takeException(), isNull);
       }
       final scroll = find.descendant(
-        of: find.byType(BottomSheet),
+        of: find.byKey(const Key('adaptive-bottom-panel')),
         matching: find.byType(SingleChildScrollView),
       );
       await tester.drag(scroll, const Offset(0, -300));
@@ -273,7 +273,7 @@ void _searchFilterCases() {
       expect(find.byType(Slider).hitTestable(), findsOneWidget);
       await tester.tap(find.text(l10n.commonApply));
       await tester.pumpAndSettle();
-      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.byKey(const Key('adaptive-bottom-panel')), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }

@@ -14,7 +14,7 @@ class BlogSurface extends StatelessWidget {
 
   final Widget child;
   final VoidCallback? onTap;
-  final VoidCallback? onLongPress;
+  final GestureLongPressStartCallback? onLongPress;
   final EdgeInsetsGeometry padding;
 
   @override
@@ -34,7 +34,7 @@ class BlogSurface extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: GestureDetector(
           behavior: HitTestBehavior.translucent,
-          onLongPress: onLongPress,
+          onLongPressStart: onLongPress,
           child: onTap == null
               ? content
               : InkWell(onTap: onTap, borderRadius: radius, child: content),

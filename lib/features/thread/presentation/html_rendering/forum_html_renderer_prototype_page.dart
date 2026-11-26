@@ -1,3 +1,4 @@
+import 'package:y300/shared/widgets/adaptive_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
@@ -201,7 +202,7 @@ class _ForumHtmlRendererPrototypePageState
   }
 
   void _openReaderSettings() {
-    showModalBottomSheet<void>(
+    showAdaptivePanel<void>(
       context: context,
       builder: (context) => const ForumHtmlReaderSettingsSheet(),
     );

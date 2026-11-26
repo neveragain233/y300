@@ -18,7 +18,7 @@ class FriendListRow extends StatelessWidget {
   final ForumFriendFeedItem item;
   final String imageReferer;
   final VoidCallback? onOpenLink;
-  final VoidCallback? onShowActions;
+  final GestureLongPressStartCallback? onShowActions;
 
   @override
   Widget build(BuildContext context) {

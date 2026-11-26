@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:y300/shared/widgets/app_grouped_list.dart';
 import 'package:flutter/material.dart';
 import 'package:yamibo_forum_client/yamibo_forum_client_contracts.dart';
 import 'package:y300/features/forum/presentation/forum_text_resolver.dart';
@@ -252,12 +253,11 @@ class _ForumFavoriteForumRow extends StatelessWidget {
         : forum.title.trim();
     final description = forum.description?.trim() ?? '';
 
-    return ListTile(
+    return AppGroupedRow.content(
       key: Key(
         'forum-favorite-forum-item-${forum.remoteFavoriteId ?? forum.fid}',
       ),
       enabled: enabled,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
       title: Text(
         title,
         maxLines: 1,

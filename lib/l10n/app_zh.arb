@@ -1,4 +1,9 @@
 {
+  "messageChannelDisable": "关闭消息提醒通道",
+  "messageChannelDisableHint": "隐藏消息和私信入口，停止检查未读消息。",
+  "messageChannelClosed": "消息提醒通道已关闭",
+  "messageNotificationsHidden": "当前提醒均来自黑名单用户",
+  "messageNotificationsHiddenMore": "可加载下一页查看其他提醒。",
   "cacheOnlyReadMiss": "缓存中没有这项内容，请恢复连接后重试",
   "cacheOnlyWriteBlocked": "当前正在离线或缓存浏览，恢复连接后可提交",
   "externalBrowserPreference": "外部链接打开方式",

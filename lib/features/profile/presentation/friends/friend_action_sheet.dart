@@ -1,10 +1,11 @@
+import 'package:y300/features/messages/application/message_channel_access_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yamibo_forum_client/yamibo_forum_client_contracts.dart';
 import 'package:y300/features/profile/presentation/friends/my_friends_controller.dart';
 import 'package:y300/features/auth/application/verified_session_owner.dart';
 import 'package:y300/l10n/app_localizations.dart';
-import 'package:y300/shared/widgets/forum_content_action_sheet.dart';
+import 'package:y300/shared/widgets/app_popup_menu.dart';
 
 enum FriendAction { message, remove }
 
@@ -31,8 +32,10 @@ class FriendActionSheet extends ConsumerStatefulWidget {
     required this.target,
     required this.controller,
     required this.isTargetAttached,
+    required this.menu,
   });
 
+  final Widget Function(List<AppPopupMenuItem<FriendAction>>) menu;
   final FriendActionTarget target;
   final MyFriendsController controller;
   final bool Function() isTargetAttached;
@@ -63,6 +66,7 @@ class _FriendActionSheetState extends ConsumerState<FriendActionSheet> {
     if (owner != widget.target.owner || !widget.isTargetAttached()) {
       return _dismiss();
     }
+    final disabled = ref.watch(messageChannelDisabledProvider);
     return ValueListenableBuilder<MyFriendsPageState>(
       valueListenable: widget.controller,
       builder: (context, state, _) {
@@ -71,29 +75,36 @@ class _FriendActionSheetState extends ConsumerState<FriendActionSheet> {
           (item) => item.userId == widget.target.userId,
         );
         final l10n = AppLocalizations.of(context);
-        return ForumContentActionSheet<FriendAction>(
+        final canRemove = canRemoveFriend(state, item);
+        if (disabled && !canRemove) return _dismiss();
+        return KeyedSubtree(
           key: const Key('my-friends-actions-sheet'),
-          actions: [
-            ForumContentAction(
-              key: Key('my-friends-message-${item.userId}'),
-              value: FriendAction.message,
-              label: l10n.profilePrivateMessage,
-              icon: Icons.chat_bubble_outline,
-            ),
-            if (widget.target.scope == ForumFriendFeedScope.friends &&
-                item.canRemove &&
-                !state.isLoading &&
-                !state.isRemoving &&
-                !state.unverifiedRemovalUserIds.contains(item.userId))
-              ForumContentAction(
+          child: widget.menu([
+            if (!disabled)
+              AppPopupMenuItem(
+                key: Key('my-friends-message-${item.userId}'),
+                value: FriendAction.message,
+                label: l10n.profilePrivateMessage,
+                icon: const Icon(Icons.chat_bubble_outline),
+              ),
+            if (canRemove)
+              AppPopupMenuItem(
                 key: Key('my-friends-remove-${item.userId}'),
                 value: FriendAction.remove,
                 label: l10n.profileFriendsRemove,
-                icon: Icons.person_remove_outlined,
+                icon: const Icon(Icons.person_remove_outlined),
+                danger: true,
               ),
-          ],
+          ]),
         );
       },
     );
   }
 }
+
+bool canRemoveFriend(MyFriendsPageState state, ForumFriendFeedItem item) =>
+    state.query.scope == ForumFriendFeedScope.friends &&
+    item.canRemove &&
+    !state.isLoading &&
+    !state.isRemoving &&
+    !state.unverifiedRemovalUserIds.contains(item.userId);

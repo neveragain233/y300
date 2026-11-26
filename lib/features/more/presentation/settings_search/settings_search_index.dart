@@ -135,6 +135,13 @@ List<SettingsSearchEntry> buildSettingsSearchIndex(
       keywords: l10n.settingsSearchKeywordsContentFilter,
     ),
     SettingsSearchEntry(
+      id: 'message-channel',
+      target: SettingsSearchTarget.settingsBrowsingPosts,
+      title: l10n.messageChannelDisable,
+      summary: l10n.messageChannelDisableHint,
+      keywords: l10n.messageChannelClosed,
+    ),
+    SettingsSearchEntry(
       id: 'thread-controls',
       target: SettingsSearchTarget.threadControls,
       title: l10n.threadControlsTitle,

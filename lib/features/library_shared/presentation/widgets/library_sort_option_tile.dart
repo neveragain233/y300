@@ -1,3 +1,4 @@
+import 'package:y300/shared/widgets/app_grouped_list.dart';
 import 'package:flutter/material.dart';
 import 'package:y300/features/library_shared/domain/models/library_sort_models.dart';
 
@@ -18,8 +19,8 @@ class LibrarySortOptionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      dense: true,
+    return AppGroupedRow.content(
+      minHeight: 48,
       leading: Icon(
         selected && direction == LibrarySortDirection.asc
             ? Icons.arrow_upward

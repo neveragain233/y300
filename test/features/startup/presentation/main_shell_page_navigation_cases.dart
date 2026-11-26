@@ -110,7 +110,7 @@ void _navigationCases() {
           );
           await tester.pumpAndSettle();
 
-          final sheet = find.byType(BottomSheet);
+          final sheet = find.byKey(const Key('adaptive-bottom-panel'));
           final sheetContext = tester.element(sheet);
           expect(
             Navigator.of(sheetContext),

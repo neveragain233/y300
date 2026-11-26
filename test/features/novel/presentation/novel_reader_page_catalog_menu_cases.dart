@@ -1,6 +1,44 @@
 part of 'novel_reader_page_test.dart';
 
 void _catalogMenuCases() {
+  testWidgets(
+    'catalog long press starts the selected chapter from its beginning',
+    (tester) async {
+      final repository = _FakeNovelRepository();
+      await tester.pumpWidget(_buildReaderApp(repository: repository));
+      await tester.pumpAndSettle();
+      await _showReaderMenu(tester);
+      await tester.tap(
+        find.byKey(const Key('shared-reader-bottom-action-catalog')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      final catalog = find.byKey(const Key('novel-reader-chapter-list-sheet'));
+      final target = find.descendant(
+        of: catalog,
+        matching: find.byKey(
+          const Key('novel-reader-chapter-novel:49:100:5002'),
+        ),
+      );
+      final l10n = AppLocalizations.of(tester.element(target));
+      await tester.longPress(target);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      final menu = find.byKey(const Key('novel-reader-chapter-actions'));
+      await tester.tap(
+        find.descendant(
+          of: menu,
+          matching: find.text(l10n.libraryDetailStartFromBeginning),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump();
+      expect(catalog, findsNothing);
+      expect(_readerText('第三段。'), findsOneWidget);
+    },
+  );
+
   testWidgets('NovelReaderPage opens catalog and switches chapter', (
     tester,
   ) async {

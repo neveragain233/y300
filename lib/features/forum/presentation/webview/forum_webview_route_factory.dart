@@ -1,3 +1,4 @@
+import 'package:y300/features/forum/presentation/webview/forum_webview_message_guard.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:y300/app/navigation/forum_link_routes.dart';
@@ -8,8 +9,9 @@ import 'package:y300/features/forum/presentation/webview/forum_webview_driver.da
 import 'package:y300/features/forum/presentation/webview/forum_webview_page.dart';
 import 'package:y300/features/forum/presentation/webview/forum_webview_account_guard.dart';
 
-typedef ForumWebViewRouteFactory =
-    Route<Object?> Function(ForumWebViewLaunchConfig config);
+typedef ForumWebViewRouteFactory = Route<Object?> Function(
+  ForumWebViewLaunchConfig config,
+);
 
 final forumWebViewRouteFactoryProvider = Provider<ForumWebViewRouteFactory>((
   ref,
@@ -62,11 +64,12 @@ final forumWebViewRouteFactoryProvider = Provider<ForumWebViewRouteFactory>((
           ),
         ],
         child: config.expectedAccountId == null
-            ? const ForumWebViewPage()
+            ? const ForumWebViewMessageGuard(child: ForumWebViewPage())
             : ForumWebViewAccountGuard(
                 accountId: config.expectedAccountId!,
-                builder: (_, isCurrent) =>
-                    ForumWebViewPage(isAccountCurrent: isCurrent),
+                builder: (_, isCurrent) => ForumWebViewMessageGuard(
+                  child: ForumWebViewPage(isAccountCurrent: isCurrent),
+                ),
               ),
       ),
     );

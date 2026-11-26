@@ -366,7 +366,7 @@ class _ReplyComposerPageState extends ConsumerState<ReplyComposerPage> {
             return ComposerSettingsSheet(
               key: const Key('reply-composer-settings-sheet'),
               title: l10n.composerMoreSettings,
-              children: [
+              settings: [
                 ComposerSettingsSwitchTile(
                   tileKey: const Key('reply-composer-use-signature-switch'),
                   title: l10n.composerUseSignature,
@@ -374,7 +374,8 @@ class _ReplyComposerPageState extends ConsumerState<ReplyComposerPage> {
                   onChanged: notifier.toggleUseSignature,
                   enabled: enabled,
                 ),
-                const Divider(),
+              ],
+              actions: [
                 ComposerSettingsActionTile(
                   tileKey: const Key('reply-composer-reset-draft-button'),
                   icon: Icons.restart_alt,

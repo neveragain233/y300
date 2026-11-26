@@ -6,11 +6,13 @@ class ComposerSettingsSheet extends StatelessWidget {
   const ComposerSettingsSheet({
     super.key,
     required this.title,
-    required this.children,
+    required this.settings,
+    this.actions = const [],
   });
 
   final String title;
-  final List<Widget> children;
+  final List<Widget> settings;
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
@@ -18,9 +20,25 @@ class ComposerSettingsSheet extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + viewInsets.bottom),
+        padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + viewInsets.bottom),
         child: SingleChildScrollView(
-          child: AppGroupedSection(title: title, children: children),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+              const SizedBox(height: 12),
+              AppGroupedSection(children: settings),
+              if (actions.isNotEmpty)
+                AppGroupedSection(margin: EdgeInsets.zero, children: actions),
+            ],
+          ),
         ),
       ),
     );

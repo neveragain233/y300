@@ -3302,43 +3302,14 @@ class _NovelReaderChapterListSheetState
                           Navigator.of(context)
                               .pop(_NovelReaderCatalogSelection(episode));
                         },
-                        onLongPress: () async {
-                          final panelPalette = widget.palette;
-                          final fromBeginning = await showAdaptivePanel<bool>(
-                            context: context,
-                            backgroundColor: panelPalette?.panelSurface,
-                            builder: (context) {
-                              final tile = SafeArea(
-                                child: ListTile(
-                                  leading: const Icon(Icons.restart_alt),
-                                  title: Text(
-                                    AppLocalizations.of(context)
-                                        .libraryDetailStartFromBeginning,
-                                  ),
-                                  onTap: () => Navigator.of(context).pop(true),
-                                ),
-                              );
-                              if (panelPalette == null) {
-                                return tile;
-                              }
-                              return ReaderPanelTheme(
-                                palette: panelPalette,
-                                child: Material(
-                                  color: panelPalette.panelSurface,
-                                  child: tile,
-                                ),
-                              );
-                            },
+                        onReadFromBeginning: () {
+                          confirmSearch();
+                          Navigator.of(context).pop(
+                            _NovelReaderCatalogSelection(
+                              episode,
+                              fromBeginning: true,
+                            ),
                           );
-                          if (mounted && fromBeginning == true) {
-                            confirmSearch();
-                            Navigator.of(this.context).pop(
-                              _NovelReaderCatalogSelection(
-                                episode,
-                                fromBeginning: true,
-                              ),
-                            );
-                          }
                         },
                         onToggleReadState: widget.onToggleReadState == null
                             ? null

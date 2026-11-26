@@ -97,6 +97,7 @@ class AppGroupedRow extends StatelessWidget {
     this.subtitle,
     this.trailing,
     this.onTap,
+    this.onLongPress,
     this.enabled = true,
     this.showChevron = false,
     this.minHeight = 56,
@@ -116,6 +117,7 @@ class AppGroupedRow extends StatelessWidget {
     this.leading,
     this.trailing,
     this.onTap,
+    this.onLongPress,
     this.enabled = true,
     this.selected,
     this.minHeight = 56,
@@ -132,6 +134,7 @@ class AppGroupedRow extends StatelessWidget {
   final String? subtitle;
   final Widget? trailing;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   final bool enabled;
   final bool showChevron;
   final double minHeight;
@@ -251,10 +254,14 @@ class AppGroupedRow extends StatelessWidget {
         ],
       ),
     );
-    if (onTap == null) {
+    if (onTap == null && onLongPress == null) {
       return row;
     }
-    return InkWell(onTap: enabled ? onTap : null, child: row);
+    return InkWell(
+      onTap: enabled ? onTap : null,
+      onLongPress: enabled ? onLongPress : null,
+      child: row,
+    );
   }
 }
 

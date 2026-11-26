@@ -1,5 +1,8 @@
 import 'dart:math' as math;
 
+import 'package:y300/app/theme/app_theme.dart';
+import 'package:y300/core/eink/eink_mode_scope.dart';
+import 'package:prism_ui/snap_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:y300/app/layout/app_window_layout.dart';
 import 'package:y300/app/navigation/main_shell_bottom_inset.dart';
@@ -40,18 +43,36 @@ Future<T?> showAdaptivePanel<T>({
       window.regions.where((rect) => rect.contains(anchor)).firstOrNull ??
       window.readingRegion;
   if (region.width < 720 || region.height < 360) {
-    return showModalBottomSheet<T>(
-      context: context,
-      isScrollControlled: isScrollControlled,
-      useSafeArea: useSafeArea,
-      useRootNavigator: effectiveUseRoot,
-      constraints: constraints,
-      backgroundColor: backgroundColor,
-      anchorPoint: anchor,
-      sheetAnimationStyle: AppMotion.reduceMotion(context)
-          ? AnimationStyle.noAnimation
-          : null,
-      builder: builder,
+    final theme = Theme.of(context);
+    final eInk = EInkModeScope.of(context);
+    return navigator.push(
+      SnapSheetRoute<T>(
+        sheetBarrierColor:
+            theme.bottomSheetTheme.modalBarrierColor ?? Colors.black54,
+        barrierLabel: MaterialLocalizations.of(context)
+            .modalBarrierDismissLabel,
+        backgroundColor:
+            backgroundColor ??
+            (eInk
+                ? theme.colorScheme.surface
+                : theme.colorScheme.surfaceContainerLow),
+        borderColor: eInk ? AppTheme.eInkBorderColor(theme.brightness) : null,
+        reduceMotion: AppMotion.reduceMotion(context),
+        themes: InheritedTheme.capture(from: context, to: navigator.context),
+        anchorPoint: anchor,
+        useSafeArea: useSafeArea,
+        fitsContent: true,
+        detents: [isScrollControlled ? .96 : 9 / 16],
+        minimumHeightFraction: 0,
+        builder: (context, _) => Material(
+          key: const Key('adaptive-bottom-panel'),
+          type: MaterialType.transparency,
+          child: ConstrainedBox(
+            constraints: constraints ?? const BoxConstraints(),
+            child: Builder(builder: builder),
+          ),
+        ),
+      ),
     );
   }
   return showGeneralDialog<T>(

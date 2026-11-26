@@ -68,6 +68,13 @@ class SnapSheetRoute<T> extends PopupRoute<T>
     this.detents = snapSheetDetents,
     this.fitsContent = false,
     this.initialScrollOffset = 0,
+    this.backgroundColor,
+    this.borderColor,
+    this.reduceMotion = false,
+    this.useSafeArea = true,
+    this.minimumHeightFraction,
+    this.anchorPoint,
+    this.themes,
   });
 
   final SnapSheetBuilder builder;
@@ -77,6 +84,13 @@ class SnapSheetRoute<T> extends PopupRoute<T>
   final bool fitsContent;
 
   final double initialScrollOffset;
+  final Color? backgroundColor;
+  final Color? borderColor;
+  final bool reduceMotion;
+  final bool useSafeArea;
+  final double? minimumHeightFraction;
+  final Offset? anchorPoint;
+  final CapturedThemes? themes;
 
   @override
   final String barrierLabel;
@@ -126,7 +140,11 @@ class SnapSheetRoute<T> extends PopupRoute<T>
   void _drag(double value) => controller!.value = value;
 
   void _restore(double velocity) {
-    controller!.animateWith(_presentation(1, velocity));
+    if (reduceMotion) {
+      controller!.value = 1;
+    } else {
+      controller!.animateWith(_presentation(1, velocity));
+    }
   }
 
   /// Springs back while a guard decides, and leaves from there with
@@ -151,7 +169,8 @@ class SnapSheetRoute<T> extends PopupRoute<T>
   }
 
   @override
-  Simulation createSimulation({required bool forward}) {
+  Simulation? createSimulation({required bool forward}) {
+    if (reduceMotion) return null;
     final velocity = forward ? 0.0 : _closingVelocity;
     _closingVelocity = 0;
     return _presentation(forward ? 1 : 0, velocity);
@@ -188,7 +207,8 @@ class SnapSheetRoute<T> extends PopupRoute<T>
   }
 
   @override
-  Duration get transitionDuration => const Duration(milliseconds: 500);
+  Duration get transitionDuration =>
+      reduceMotion ? Duration.zero : const Duration(milliseconds: 500);
 
   @override
   Duration get reverseTransitionDuration => transitionDuration;
@@ -199,7 +219,11 @@ class SnapSheetRoute<T> extends PopupRoute<T>
     Animation<double> animation,
     Animation<double> secondaryAnimation,
   ) {
-    return ElevatedSurfaceTheme(child: _SnapSheet(route: this));
+    Widget page = ElevatedSurfaceTheme(child: _SnapSheet(route: this));
+    if (anchorPoint != null) {
+      page = DisplayFeatureSubScreen(anchorPoint: anchorPoint, child: page);
+    }
+    return themes?.wrap(page) ?? page;
   }
 }
 
@@ -397,7 +421,16 @@ class _SheetModel extends ChangeNotifier {
     final top = _top;
     return [
       for (final fraction in detents)
-        math.max(_stopFor(fraction * _available, shortest, top), _keyboard) -
+        math.max(
+              _stopFor(
+                fraction * _available,
+                route.minimumHeightFraction == null
+                    ? shortest
+                    : route.minimumHeightFraction! * _available,
+                top,
+              ),
+              _keyboard,
+            ) -
             _keyboard,
     ];
   }
@@ -763,6 +796,10 @@ class _SheetModel extends ChangeNotifier {
 
   void _settleTo(int stop, double velocity) {
     final stops = _stops;
+    if (route.reduceMotion) {
+      _rest(stop);
+      return;
+    }
     final offset = _heightIn(stops) - stops[stop];
     if (offset.abs() < _settleTolerance.distance &&
         velocity.abs() < _settleTolerance.velocity) {
@@ -909,7 +946,8 @@ class _SnapSheetState extends State<_SnapSheet>
   @override
   Widget build(BuildContext context) {
     final route = widget.route;
-    final sheetColor = SurfaceLevel.page.colorOf(context.colorScheme);
+    final sheetColor =
+        route.backgroundColor ?? SurfaceLevel.page.colorOf(context.colorScheme);
     final theme = Theme.of(context);
     Widget content = route.builder(context, _scrollController);
     if (route.fitsContent) {
@@ -960,6 +998,9 @@ class _SnapSheetState extends State<_SnapSheet>
       ),
     );
     return SafeArea(
+      left: route.useSafeArea,
+      top: route.useSafeArea,
+      right: route.useSafeArea,
       bottom: false,
       child: _KeyboardViewport(
         model: _model,
@@ -1267,14 +1308,25 @@ class _RenderSheetViewport extends RenderBox
       offset,
     ) {
       final card = Offset.zero & Size(size.width, foot);
+      final shape = floatingSheetRadius(_display, float);
       _clipLayer.layer = context.pushClipRSuperellipse(
         needsCompositing,
         offset,
         card,
-        floatingSheetRadius(_display, float).toRSuperellipse(card),
+        shape.toRSuperellipse(card),
         (context, offset) => context.paintChild(child, offset),
         oldLayer: _clipLayer.layer,
       );
+      final border = _model.route.borderColor;
+      if (border != null && card.shortestSide > 1) {
+        context.canvas.drawRSuperellipse(
+          shape.toRSuperellipse(card.deflate(0.5).shift(offset)),
+          Paint()
+            ..color = border
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1,
+        );
+      }
     }, oldLayer: _layer.layer);
   }
 

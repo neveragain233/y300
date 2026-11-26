@@ -1,3 +1,8 @@
+import 'package:y300/features/messages/domain/notification_blacklist_filter.dart';
+import 'package:y300/features/blacklist/data/providers/blacklist_providers.dart';
+import 'package:y300/features/blacklist/application/blacklist_sync_controller.dart';
+import 'package:y300/features/messages/presentation/widgets/message_channel_closed_page.dart';
+import 'package:y300/features/messages/application/message_channel_access_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:prism_ui/dialog.dart' as prism;
 import 'package:y300/app/navigation/adaptive_detail_host.dart';
@@ -48,6 +53,9 @@ class MessageCenterPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(messageChannelDisabledProvider)) {
+      return const MessageChannelClosedPage();
+    }
     final account = ref.watch(messageAccountIdProvider);
     if (account == null) {
       return Scaffold(
@@ -107,6 +115,10 @@ class _MessageCenterBodyState extends ConsumerState<_MessageCenterBody>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final messages = ref.watch(privateMessageFeedProvider(null));
+    final blacklistUid = ref.watch(blacklistSessionUidProvider)?.uid;
+    final blocked = blacklistUid == null || blacklistUid == widget.accountId
+        ? ref.watch(blacklistedUserIdsProvider)
+        : const <String>{};
     final notifications = ref.watch(notificationFeedProvider);
     final attention = ref.watch(
       messageAttentionStateProvider.select(
@@ -157,45 +169,55 @@ class _MessageCenterBodyState extends ConsumerState<_MessageCenterBody>
                 children: [
                   _MessageCenterTabPage(
                     key: const ValueKey(MessageCenterTab.messages),
-                    child: MessageFeedList<ForumPrivateMessagePage>(
-                      controller: messages,
-                      isActive: widget.config.isActive && _tabs.index == 0,
-                      listKey: PageStorageKey(
-                        'private-message-list:${widget.accountId}',
-                      ),
-                      itemCount: (page) => page.items.length,
-                      loadingText: l10n.messageLoadingPrivate,
-                      emptyText: l10n.profileNoMessages,
-                      itemBuilder: (context, page, index) => _ConversationRow(
-                        key: ValueKey(
-                          page.items[index].target ??
-                              page.items[index].messageId,
+                    child:
+                        MessageFeedList<
+                          ForumPrivateMessagePage,
+                          ForumPrivateMessageItem
+                        >(
+                          controller: messages,
+                          isActive: widget.config.isActive && _tabs.index == 0,
+                          listKey: PageStorageKey(
+                            'private-message-list:${widget.accountId}',
+                          ),
+                          items: (page) => page.items,
+                          loadingText: l10n.messageLoadingPrivate,
+                          emptyText: l10n.profileNoMessages,
+                          itemBuilder: (context, item) => _ConversationRow(
+                            key: ValueKey(item.target ?? item.messageId),
+                            item: item,
+                            accountId: widget.accountId,
+                            onOpen: widget.config.onOpenConversation,
+                          ),
                         ),
-                        item: page.items[index],
-                        accountId: widget.accountId,
-                        onOpen: widget.config.onOpenConversation,
-                      ),
-                    ),
                   ),
                   _MessageCenterTabPage(
                     key: const ValueKey(MessageCenterTab.notifications),
-                    child: MessageFeedList<ForumNotificationPage>(
-                      controller: notifications,
-                      isActive: widget.config.isActive && _tabs.index == 1,
-                      listKey: PageStorageKey(
-                        'notification-list:${widget.accountId}',
-                      ),
-                      itemCount: (page) => page.items.length,
-                      loadingText: l10n.messageLoadingNotifications,
-                      emptyText: l10n.profileNoNotifications,
-                      itemBuilder: (context, page, index) => _NotificationRow(
-                        key: ValueKey(page.items[index].id),
-                        item: page.items[index],
-                        accountId: widget.accountId,
-                        onOpenLink: widget.config.onOpenLink,
-                        onOpenUser: widget.config.onOpenUser,
-                      ),
-                    ),
+                    child:
+                        MessageFeedList<
+                          ForumNotificationPage,
+                          ForumNotificationItem
+                        >(
+                          controller: notifications,
+                          isActive: widget.config.isActive && _tabs.index == 1,
+                          listKey: PageStorageKey(
+                            'notification-list:${widget.accountId}',
+                          ),
+                          items: (page) =>
+                              visibleNotifications(page.items, blocked),
+                          hiddenEmptyText: (page) => page.items.isEmpty
+                              ? null
+                              : l10n.messageNotificationsHidden,
+                          hiddenMoreHint: l10n.messageNotificationsHiddenMore,
+                          loadingText: l10n.messageLoadingNotifications,
+                          emptyText: l10n.profileNoNotifications,
+                          itemBuilder: (context, item) => _NotificationRow(
+                            key: ValueKey(item.id),
+                            item: item,
+                            accountId: widget.accountId,
+                            onOpenLink: widget.config.onOpenLink,
+                            onOpenUser: widget.config.onOpenUser,
+                          ),
+                        ),
                   ),
                 ],
               ),

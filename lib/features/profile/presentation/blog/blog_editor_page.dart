@@ -563,7 +563,7 @@ class _BlogEditorPageState extends ConsumerState<BlogEditorPage>
             child: ComposerSettingsSheet(
               key: const Key('blog-editor-settings-sheet'),
               title: l10n.profileBlogPublishSettings,
-              children: [
+              settings: [
                 if (state.options == null)
                   Text(l10n.forumWebViewAccountChanged)
                 else
@@ -582,11 +582,12 @@ class _BlogEditorPageState extends ConsumerState<BlogEditorPage>
                     }),
                     onChanged: _changeDraft,
                   ),
+              ],
+              actions: [
                 if ({
                   BlogEditorPhase.ready,
                   BlogEditorPhase.failed,
                 }.contains(state.phase)) ...[
-                  const Divider(height: 24),
                   ComposerSettingsActionTile(
                     tileKey: const Key('blog-editor-open-web'),
                     icon: Icons.open_in_browser_outlined,
@@ -596,6 +597,7 @@ class _BlogEditorPageState extends ConsumerState<BlogEditorPage>
                   if (_drafts != null)
                     ComposerSettingsActionTile(
                       tileKey: const Key('blog-draft-reset'),
+                      destructive: true,
                       icon: Icons.restart_alt,
                       title: l10n.composerResetDraft,
                       onPressed: () => Navigator.of(sheetContext).pop('reset'),

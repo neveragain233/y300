@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:y300/shared/widgets/app_confirm_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:y300/app/storage/app_data_backup_providers.dart';
@@ -298,40 +299,41 @@ class _ContentFilterPageState extends ConsumerState<ContentFilterPage> {
     final threadsCount = countFor(ContentFilterBackupSectionIds.blockedThreads);
     final usersCount = countFor(ContentFilterBackupSectionIds.whitelistedUsers);
 
-    return showDialog<AppDataBackupImportMode>(
+    return showAppFormDialog<AppDataBackupImportMode>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        key: const Key('content-filter-backup-preview-dialog'),
-        title: Text(l10n.contentFilterBackupPreviewTitle),
-        content: Text(
-          l10n.contentFilterBackupPreviewSummary(
-            preview.totalItems,
-            keywordsCount,
-            threadsCount,
-            usersCount,
-          ),
+      dialogKey: const Key('content-filter-backup-preview-dialog'),
+      title: l10n.contentFilterBackupPreviewTitle,
+      content: Text(
+        l10n.contentFilterBackupPreviewSummary(
+          preview.totalItems,
+          keywordsCount,
+          threadsCount,
+          usersCount,
         ),
-        actions: [
-          TextButton(
-            key: const Key('content-filter-backup-import-cancel'),
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(l10n.commonCancel),
-          ),
-          OutlinedButton(
-            key: const Key('content-filter-backup-import-replace'),
-            onPressed: () =>
-                Navigator.of(dialogContext)
-                    .pop(AppDataBackupImportMode.replace),
-            child: Text(l10n.contentFilterBackupImportReplace),
-          ),
-          FilledButton(
-            key: const Key('content-filter-backup-import-merge'),
-            onPressed: () =>
-                Navigator.of(dialogContext).pop(AppDataBackupImportMode.merge),
-            child: Text(l10n.contentFilterBackupImportMerge),
-          ),
-        ],
       ),
+      actions: [
+        AppDialogAction(
+          key: const Key('content-filter-backup-import-cancel'),
+          onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
+          label: l10n.commonCancel,
+        ),
+        AppDialogAction(
+          key: const Key('content-filter-backup-import-replace'),
+          onPressed: () => Navigator.of(
+            context,
+            rootNavigator: true,
+          ).pop(AppDataBackupImportMode.replace),
+          label: l10n.contentFilterBackupImportReplace,
+        ),
+        AppDialogAction(
+          key: const Key('content-filter-backup-import-merge'),
+          onPressed: () => Navigator.of(
+            context,
+            rootNavigator: true,
+          ).pop(AppDataBackupImportMode.merge),
+          label: l10n.contentFilterBackupImportMerge,
+        ),
+      ],
     );
   }
 }

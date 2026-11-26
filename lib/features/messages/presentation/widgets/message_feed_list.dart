@@ -9,22 +9,26 @@ import 'package:y300/shared/widgets/app_status_views.dart';
 import 'package:y300/shared/widgets/delayed_loading_status.dart';
 
 /// Shared list chrome; private messages and notifications keep separate state.
-class MessageFeedList<P> extends StatelessWidget {
+class MessageFeedList<P, T> extends StatelessWidget {
   const MessageFeedList({
     super.key,
     required this.controller,
     required this.isActive,
     required this.listKey,
-    required this.itemCount,
+    required this.items,
     required this.itemBuilder,
     required this.loadingText,
     required this.emptyText,
+    this.hiddenEmptyText,
+    this.hiddenMoreHint,
   });
   final MessageFeedController<P> controller;
   final bool isActive;
   final PageStorageKey<String> listKey;
-  final int Function(P) itemCount;
-  final Widget Function(BuildContext, P, int) itemBuilder;
+  final List<T> Function(P) items;
+  final String? Function(P)? hiddenEmptyText;
+  final String? hiddenMoreHint;
+  final Widget Function(BuildContext, T) itemBuilder;
   final String loadingText;
   final String emptyText;
 
@@ -36,7 +40,10 @@ class MessageFeedList<P> extends StatelessWidget {
       isActive: isActive,
       builder: (context, state) {
         final data = state.data;
-        final count = data == null ? 0 : itemCount(data);
+        final visible = data == null ? <T>[] : items(data);
+        final hiddenTitle = data != null && visible.isEmpty
+            ? hiddenEmptyText?.call(data)
+            : null;
         final dockPadding = EdgeInsets.only(
           bottom: mainShellBottomScrollInset(context),
         );
@@ -69,22 +76,36 @@ class MessageFeedList<P> extends StatelessWidget {
                         : const SizedBox.shrink(),
                   ),
                 )
-              else if (count == 0)
+              else if (visible.isEmpty)
                 SliverFillRemaining(
                   hasScrollBody: false,
-                  child: AppEmptyState(title: emptyText),
+                  child: Padding(
+                    padding: dockPadding,
+                    child: AppEmptyState(
+                      title: hiddenTitle ?? emptyText,
+                      message: hiddenTitle != null && controller.hasMore
+                          ? hiddenMoreHint
+                          : null,
+                      action: controller.hasMore || state.failure != null
+                          ? KeyedSubtree(
+                              key: const Key('message-feed-footer'),
+                              child: _buildPageAction(context, state),
+                            )
+                          : null,
+                    ),
+                  ),
                 )
               else
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
                   sliver: SliverList.separated(
-                    itemCount: count,
+                    itemCount: visible.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (context, index) =>
-                        itemBuilder(context, data, index),
+                        itemBuilder(context, visible[index]),
                   ),
                 ),
-              if (data != null)
+              if (data != null && visible.isNotEmpty)
                 SliverToBoxAdapter(
                   child: Padding(
                     key: const Key('message-feed-footer'),

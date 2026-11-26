@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +19,7 @@ import '../support/message_input_test_helper.dart';
 import '../support/message_recipient_test_helper.dart';
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   late _ComposeRepository repository;
   late ProviderContainer container;
   late List<MessageRefreshEvent> events;

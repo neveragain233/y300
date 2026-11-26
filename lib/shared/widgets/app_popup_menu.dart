@@ -16,6 +16,23 @@ Future<T?> showAppPointMenu<T>({
   required List<AppPopupMenuItem<T>> entries,
   Key? menuKey,
   double bottomInset = 0,
+}) => showAppPointMenuBuilder<T>(
+  context: context,
+  position: position,
+  bottomInset: bottomInset,
+  builder: (_, menu) => KeyedSubtree(key: menuKey, child: menu(entries)),
+);
+
+/// 菜单打开期间仍可按当前账号、能力与条目状态刷新操作。
+Future<T?> showAppPointMenuBuilder<T>({
+  required BuildContext context,
+  required Offset position,
+  required Widget Function(
+    BuildContext,
+    Widget Function(List<AppPopupMenuItem<T>>),
+  )
+  builder,
+  double bottomInset = 0,
 }) async {
   final navigator = Navigator.of(context, rootNavigator: true);
   final overlay = navigator.overlay!.context.findRenderObject() as RenderBox;
@@ -33,10 +50,9 @@ Future<T?> showAppPointMenu<T>({
     solidSurface: eInk,
     runsPickedAfterReturn: false,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-    builder: (popup) {
+    builder: (popup) => builder(popup, (entries) {
       if (eInk) {
         return Material(
-          key: menuKey,
           color: scheme.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -72,11 +88,8 @@ Future<T?> showAppPointMenu<T>({
           ),
         );
       }
-      return KeyedSubtree(
-        key: menuKey,
-        child: _AppPopupMenu<T>(entries: entries, onSelected: result.complete),
-      );
-    },
+      return _AppPopupMenu<T>(entries: entries, onSelected: result.complete);
+    }),
   );
   unawaited(navigator.push(route));
   route.completed.then((_) {

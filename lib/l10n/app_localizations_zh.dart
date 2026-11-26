@@ -10,6 +10,21 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get messageChannelDisable => '关闭消息提醒通道';
+
+  @override
+  String get messageChannelDisableHint => '隐藏消息和私信入口，停止检查未读消息。';
+
+  @override
+  String get messageChannelClosed => '消息提醒通道已关闭';
+
+  @override
+  String get messageNotificationsHidden => '当前提醒均来自黑名单用户';
+
+  @override
+  String get messageNotificationsHiddenMore => '可加载下一页查看其他提醒。';
+
+  @override
   String get cacheOnlyReadMiss => '缓存中没有这项内容，请恢复连接后重试';
 
   @override
@@ -7071,6 +7086,21 @@ class AppLocalizationsZh extends AppLocalizations {
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
 class AppLocalizationsZhTw extends AppLocalizationsZh {
   AppLocalizationsZhTw() : super('zh_TW');
+
+  @override
+  String get messageChannelDisable => '關閉訊息提醒通道';
+
+  @override
+  String get messageChannelDisableHint => '隱藏訊息和私訊入口，停止檢查未讀訊息。';
+
+  @override
+  String get messageChannelClosed => '訊息提醒通道已關閉';
+
+  @override
+  String get messageNotificationsHidden => '目前提醒均來自黑名單使用者';
+
+  @override
+  String get messageNotificationsHiddenMore => '可載入下一頁查看其他提醒。';
 
   @override
   String get cacheOnlyReadMiss => '快取中沒有這項內容，請恢復連線後重試';

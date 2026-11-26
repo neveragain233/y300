@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:y300/features/messages/data/message_channel_failure.dart';
+import 'package:y300/features/messages/application/message_channel_access_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yamibo_forum_client/yamibo_forum_client_contracts.dart';
 import 'package:y300/features/auth/application/auth_session_controller.dart';
@@ -12,6 +14,7 @@ import 'package:y300/features/messages/domain/message_repository.dart';
 import 'package:y300/features/messages/presentation/message_feed_controller.dart';
 
 final messageAccountIdProvider = Provider<String?>((ref) {
+  if (ref.watch(messageChannelDisabledProvider)) return null;
   final session = ref.watch(authSessionControllerProvider).value;
   return session?.isLoggedIn == true && !session!.isLoggingOut
       ? session.uid
@@ -30,6 +33,7 @@ final privateMessageFeedProvider = Provider.autoDispose
       MessageFeedController<ForumPrivateMessagePage>,
       ForumConversationTarget?
     >((ref, target) {
+      final disabled = ref.watch(messageChannelDisabledProvider);
       final account = ref.watch(messageAccountIdProvider);
       // UID alone cannot retire reads after same-account re-login or a source
       // replacement. Rebuild the feed for the complete verified lifetime.
@@ -45,6 +49,7 @@ final privateMessageFeedProvider = Provider.autoDispose
       controller = MessageFeedController<ForumPrivateMessagePage>(
         initialPage: conversation ? 0 : 1,
         load: (page, cancellation) async {
+          if (disabled) return disabledMessageRead();
           if (account == null) {
             return const DataReadFailure(
               kind: DataReadFailureKind.unauthorized,
@@ -121,6 +126,7 @@ final privateMessageFeedProvider = Provider.autoDispose
 
 final notificationFeedProvider =
     Provider.autoDispose<MessageFeedController<ForumNotificationPage>>((ref) {
+      final disabled = ref.watch(messageChannelDisabledProvider);
       final account = ref.watch(messageAccountIdProvider);
       ref.watch(messageAttentionOwnerProvider);
       final repository = ref.watch(messageRepositoryProvider);
@@ -129,7 +135,9 @@ final notificationFeedProvider =
       );
       final controller = MessageFeedController<ForumNotificationPage>(
         initialPage: 1,
-        load: (page, cancellation) => account == null
+        load: (page, cancellation) => disabled
+            ? disabledMessageRead()
+            : account == null
             ? Future.value(
                 const DataReadFailure(
                   kind: DataReadFailureKind.unauthorized,

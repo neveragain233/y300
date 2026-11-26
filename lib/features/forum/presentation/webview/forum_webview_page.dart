@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:y300/features/forum/presentation/webview/forum_webview_message_guard.dart';
+import 'package:y300/features/messages/application/message_channel_access_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:y300/core/links/external_link_opener.dart';
 import 'package:y300/app/navigation/forum_link_routes.dart';
@@ -455,6 +457,13 @@ class _ForumWebViewPageState extends ConsumerState<ForumWebViewPage> {
     if (!_isCurrent) return ForumWebViewNavigationDecision.prevent;
     final navigator = ref.read(forumWebViewNavigatorProvider);
     final uri = navigator.resolve(url);
+    if (isForumMessageUri(uri) && ref.read(messageChannelDisabledProvider)) {
+      showTransientSnackBar(
+        context,
+        AppLocalizations.of(context).messageChannelClosed,
+      );
+      return ForumWebViewNavigationDecision.prevent;
+    }
     if (uri.scheme.toLowerCase() == 'javascript') {
       return ForumWebViewNavigationDecision.prevent;
     }
@@ -1399,6 +1408,10 @@ class _ForumWebViewPageState extends ConsumerState<ForumWebViewPage> {
     _postRouteSession.invalidate();
     _redirectRouteSession.invalidate();
     final navigator = ref.read(forumWebViewNavigatorProvider);
+    if (isForumMessageUri(targetUri) &&
+        ref.read(messageChannelDisabledProvider)) {
+      return Future.value();
+    }
     if (!navigator.isManagedSite(targetUri)) {
       return driver.load(targetUri);
     }

@@ -80,7 +80,9 @@ final class MessageAttentionController
     if (_disposed || owner == _owner) return;
     _owner = owner;
     _privateSequence = _notificationSequence = _combinedSequence = -1;
-    _privateConsumptionBarrier = _notificationConsumptionBarrier = 0;
+    // 重新打开通道时可能仍是同一账号，拒绝上一次绑定发出的请求。
+    _privateConsumptionBarrier = _notificationConsumptionBarrier =
+        _requestSequence;
     _completeSequence = -1;
     _privateMessages = _notifications = _combinedHint = _unknown;
     _notificationCount = null;

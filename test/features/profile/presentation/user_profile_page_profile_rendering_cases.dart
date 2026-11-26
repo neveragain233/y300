@@ -1,6 +1,35 @@
 part of 'user_profile_page_test.dart';
 
 void _profileRenderingCases() {
+  for (final self in [false, true]) {
+    testWidgets('closed channel hides profile messaging for self=$self', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({
+        PreferenceKeys.messageChannelDisabled.name: true,
+      });
+      final repository = _FakeProfileRepository(data: _allActionsProfile);
+      if (self) {
+        await _pumpMyProfile(tester, repository: repository);
+      } else {
+        await _pumpPublicProfile(tester, repository: _FakeProfileRepository());
+      }
+      final root = find.byKey(const Key('user-profile-actions'));
+      expect(root, findsOneWidget);
+      expect(
+        find.descendant(
+          of: root,
+          matching: find.byKey(const Key('user-profile-action-messages')),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const Key('user-profile-action-sendMessage')),
+        findsNothing,
+      );
+    });
+  }
+
   testWidgets('UserProfilePage renders source-neutral profile data', (
     tester,
   ) async {

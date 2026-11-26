@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:y300/shared/widgets/app_grouped_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:prism_ui/popup.dart' as prism;
@@ -181,9 +182,9 @@ class _ThreadPagePickerPopupState extends State<_ThreadPagePickerPopup> {
                   itemBuilder: (context, index) {
                     final page = index + 1;
                     final selected = page == widget.currentPage;
-                    return ListTile(
+                    return AppGroupedRow.content(
                       key: Key('thread-detail-page-option-$page'),
-                      dense: true,
+                      minHeight: 48,
                       selected: selected,
                       title: Text(l10n.commonPage(page)),
                       trailing: selected

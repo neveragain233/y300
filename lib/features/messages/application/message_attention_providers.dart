@@ -1,3 +1,4 @@
+import 'package:y300/features/messages/application/message_channel_access_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:y300/core/network/yamibo_forum_source.dart';
 import 'package:y300/features/auth/application/verified_session_owner.dart';
@@ -14,6 +15,7 @@ final messageAttentionControllerProvider = Provider<MessageAttentionController>(
 
 /// Authentication and source ownership are both required to accept evidence.
 final messageAttentionOwnerProvider = Provider<MessageAttentionOwner?>((ref) {
+  if (ref.watch(messageChannelDisabledProvider)) return null;
   final owner = ref.watch(verifiedSessionOwnerProvider);
   final scope = ref.watch(yamiboForumSourceScopeProvider);
   if (owner == null ||

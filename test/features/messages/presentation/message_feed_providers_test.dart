@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:y300/features/messages/application/message_channel_access_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yamibo_forum_client/yamibo_forum_client_contracts.dart';
@@ -19,6 +20,7 @@ void main() {
     repository = _Repository();
     container = ProviderContainer.test(
       overrides: [
+        messageChannelDisabledProvider.overrideWithValue(false),
         messageRepositoryProvider.overrideWithValue(repository),
         messageAttentionOwnerProvider.overrideWithValue(null),
         messageAccountIdProvider.overrideWithValue('10'),
@@ -180,6 +182,7 @@ void main() {
       final pending = previous.refresh();
       final old = repository.messageReads.last;
       container.updateOverrides([
+        messageChannelDisabledProvider.overrideWithValue(false),
         messageRepositoryProvider.overrideWithValue(repository),
         messageAttentionOwnerProvider.overrideWithValue(null),
         messageAccountIdProvider.overrideWithValue('11'),
@@ -332,6 +335,7 @@ void main() {
 
   test('signed-out feeds do not access private endpoints', () async {
     container.updateOverrides([
+      messageChannelDisabledProvider.overrideWithValue(false),
       messageRepositoryProvider.overrideWithValue(repository),
       messageAttentionOwnerProvider.overrideWithValue(null),
       messageAccountIdProvider.overrideWithValue(null),
@@ -354,6 +358,7 @@ void main() {
       sourceGeneration: 1,
     );
     container.updateOverrides([
+      messageChannelDisabledProvider.overrideWithValue(false),
       messageRepositoryProvider.overrideWithValue(repository),
       messageAttentionOwnerProvider.overrideWithValue(firstOwner),
       messageAccountIdProvider.overrideWithValue('10'),
@@ -373,6 +378,7 @@ void main() {
     final oldPm = repository.messageReads.single;
     final oldNotification = repository.notificationReads.single;
     container.updateOverrides([
+      messageChannelDisabledProvider.overrideWithValue(false),
       messageRepositoryProvider.overrideWithValue(repository),
       messageAttentionOwnerProvider.overrideWithValue(nextOwner),
       messageAccountIdProvider.overrideWithValue('10'),
@@ -403,6 +409,7 @@ void main() {
         sourceGeneration: 2,
       );
       container.updateOverrides([
+        messageChannelDisabledProvider.overrideWithValue(false),
         messageRepositoryProvider.overrideWithValue(repository),
         messageAttentionOwnerProvider.overrideWithValue(firstOwner),
         messageAccountIdProvider.overrideWithValue('10'),
@@ -416,6 +423,7 @@ void main() {
       repository.messageReads.single.result.complete(_messages(['1']));
       await first;
       container.updateOverrides([
+        messageChannelDisabledProvider.overrideWithValue(false),
         messageRepositoryProvider.overrideWithValue(repository),
         messageAttentionOwnerProvider.overrideWithValue(nextOwner),
         messageAccountIdProvider.overrideWithValue('10'),
@@ -508,6 +516,7 @@ void main() {
       );
       container = ProviderContainer.test(
         overrides: [
+          messageChannelDisabledProvider.overrideWithValue(false),
           messageRepositoryProvider.overrideWithValue(repository),
           messageAttentionOwnerProvider.overrideWithValue(owner),
           messageAccountIdProvider.overrideWithValue('10'),

@@ -476,7 +476,9 @@ void main() {
       final harness = _Harness(tester, theme);
       await harness.size(const Size(390, 844));
       await harness.show(_center());
-      expect(find.byType(AppLoadingState), findsOneWidget);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text(harness.l10n.messageLoadingPrivate), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 500));
       await harness.capture('loading');
       harness.repository.reads.single.result.complete(

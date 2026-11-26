@@ -235,10 +235,7 @@ void _forumVariantsCases() {
     if (sidePanel.evaluate().isNotEmpty) {
       expect(find.byKey(const Key('adaptive-panel-close')), findsOneWidget);
     } else {
-      expect(
-        tester.widget<BottomSheet>(find.byType(BottomSheet)).showDragHandle,
-        isNull,
-      );
+      expect(find.byKey(const Key('adaptive-bottom-panel')), findsOneWidget);
     }
     expect(
       find.byKey(const Key('forum-html-reader-conversion-mode-control')),

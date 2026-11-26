@@ -217,7 +217,7 @@ class _PostEditComposerPageState extends ConsumerState<PostEditComposerPage> {
           return ComposerSettingsSheet(
             key: const Key('post-edit-composer-settings-sheet'),
             title: l10n.composerMoreSettings,
-            children: [
+            settings: [
               if (value != null && value.target.isFirstPost)
                 ComposerReadAccessTile(
                   key: const Key('post-edit-read-access'),

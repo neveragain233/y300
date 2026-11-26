@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:y300/features/messages/application/message_channel_access_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:y300/app/navigation/main_navigation_grouping.dart';
@@ -19,6 +20,7 @@ class NavigationManagementPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final channelDisabled = ref.watch(messageChannelDisabledProvider);
     final asyncState = ref.watch(mainNavigationSettingsControllerProvider);
     final currentState = asyncState.value;
     final l10n = AppLocalizations.of(context);
@@ -109,9 +111,13 @@ class NavigationManagementPage extends ConsumerWidget {
                             ),
                       itemBuilder: (context, index) {
                         final destination = order[index];
-                        final visible = MainNavigationGrouping.members(
-                          destination,
-                        ).any(state.settings.isVisible);
+                        final blocked =
+                            channelDisabled &&
+                            destination == MainNavigationGroup.messages;
+                        final visible =
+                            !blocked &&
+                            MainNavigationGrouping.members(destination)
+                                .any(state.settings.isVisible);
                         return Padding(
                           key: ValueKey<String>(
                             'navigation-management-item-${destination.name}',
@@ -127,15 +133,21 @@ class NavigationManagementPage extends ConsumerWidget {
                                       key: ValueKey<String>(
                                         'navigation-management-open-${destination.name}',
                                       ),
-                                      onTap: () => Navigator.of(context).push(
-                                        ref.read(
-                                          mainDestinationRouteFactoryProvider,
-                                        )(
-                                          MainNavigationGrouping.members(
-                                            destination,
-                                          ).first,
-                                        ),
-                                      ),
+                                      subtitle: blocked
+                                          ? l10n.messageChannelClosed
+                                          : null,
+                                      enabled: !blocked,
+                                      onTap: blocked
+                                          ? null
+                                          : () => Navigator.of(context).push(
+                                              ref.read(
+                                                mainDestinationRouteFactoryProvider,
+                                              )(
+                                                MainNavigationGrouping.members(
+                                                  destination,
+                                                ).first,
+                                              ),
+                                            ),
                                       leading: Icon(destination.icon),
                                       title: destination.localizedLabel(l10n),
                                     ),
@@ -152,7 +164,7 @@ class NavigationManagementPage extends ConsumerWidget {
                                             'navigation-management-visible-${destination.name}',
                                           ),
                                           value: visible,
-                                          onChanged: state.isSaving
+                                          onChanged: blocked || state.isSaving
                                               ? null
                                               : (nextVisible) => unawaited(
                                                   _runMutation(
@@ -173,7 +185,8 @@ class NavigationManagementPage extends ConsumerWidget {
                                               'navigation-management-drag-${destination.name}',
                                             ),
                                             index: index,
-                                            enabled: !state.isSaving,
+                                            enabled:
+                                                !blocked && !state.isSaving,
                                             child: const Padding(
                                               padding: EdgeInsets.all(12),
                                               child: Icon(Icons.drag_handle),

@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:y300/shared/widgets/app_confirm_dialog.dart';
+import 'package:y300/features/messages/application/message_channel_access_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:y300/core/links/external_link_opener.dart';
@@ -66,6 +68,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final controlsPreferences = ref
         .watch(threadControlsPreferencesControllerProvider)
         .value;
+    final access = ref.watch(messageChannelAccessProvider);
     final externalBrowser = ref.watch(externalBrowserPreferenceProvider).value;
     final debugTiles = widget.debugTools.buildTiles(context, l10n);
     return Scaffold(
@@ -134,6 +137,28 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                           showChevron: true,
                           onTap: _pushContentFilter,
                         ),
+                        AppSwitchRow(
+                          key: const Key('settings-message-channel-disabled'),
+                          leading: const Icon(Icons.notifications_off_outlined),
+                          title: l10n.messageChannelDisable,
+                          subtitle: l10n.messageChannelDisableHint,
+                          value: access.value ?? false,
+                          disabled: !access.hasValue,
+                          onChanged: (value) async {
+                            try {
+                              await ref
+                                  .read(messageChannelAccessProvider.notifier)
+                                  .setDisabled(value);
+                            } catch (_) {
+                              if (context.mounted) {
+                                showTransientSnackBar(
+                                  context,
+                                  l10n.threadControlsSaveFailed,
+                                );
+                              }
+                            }
+                          },
+                        ),
                         AppGroupedRow(
                           key: const Key('more-thread-controls-entry'),
                           leading: const Icon(Icons.touch_app_outlined),
@@ -191,27 +216,21 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                           onTap: externalBrowser == null
                               ? null
                               : () async {
-                                  final next = await showDialog<bool>(
+                                  final next = await showAppFormDialog<bool>(
                                     context: context,
-                                    builder: (dialog) => SimpleDialog(
-                                      title: Text(
-                                        l10n.externalBrowserPreference,
-                                      ),
-                                      children: [
-                                        for (final value in [false, true])
-                                          AppGroupedRow(
-                                            title: value
-                                                ? l10n.externalBrowserStandalone
-                                                : l10n.externalBrowserInApp,
-                                            selected: value == externalBrowser,
-                                            trailing: value == externalBrowser
-                                                ? const Icon(Icons.check)
-                                                : null,
-                                            onTap: () =>
-                                                Navigator.pop(dialog, value),
-                                          ),
-                                      ],
-                                    ),
+                                    title: l10n.externalBrowserPreference,
+                                    actions: [
+                                      for (final value in [false, true])
+                                        AppDialogAction(
+                                          label: value
+                                              ? l10n.externalBrowserStandalone
+                                              : l10n.externalBrowserInApp,
+                                          onPressed: () => Navigator.of(
+                                            context,
+                                            rootNavigator: true,
+                                          ).pop(value),
+                                        ),
+                                    ],
                                   );
                                   if (next == null || !mounted) return;
                                   try {

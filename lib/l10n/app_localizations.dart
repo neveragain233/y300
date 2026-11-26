@@ -97,6 +97,36 @@ abstract class AppLocalizations {
     Locale('zh', 'TW'),
   ];
 
+  /// No description provided for @messageChannelDisable.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭消息提醒通道'**
+  String get messageChannelDisable;
+
+  /// No description provided for @messageChannelDisableHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'隐藏消息和私信入口，停止检查未读消息。'**
+  String get messageChannelDisableHint;
+
+  /// No description provided for @messageChannelClosed.
+  ///
+  /// In zh, this message translates to:
+  /// **'消息提醒通道已关闭'**
+  String get messageChannelClosed;
+
+  /// No description provided for @messageNotificationsHidden.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前提醒均来自黑名单用户'**
+  String get messageNotificationsHidden;
+
+  /// No description provided for @messageNotificationsHiddenMore.
+  ///
+  /// In zh, this message translates to:
+  /// **'可加载下一页查看其他提醒。'**
+  String get messageNotificationsHiddenMore;
+
   /// No description provided for @cacheOnlyReadMiss.
   ///
   /// In zh, this message translates to:

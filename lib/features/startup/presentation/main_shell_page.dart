@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:y300/features/messages/application/message_channel_access_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:y300/app/startup/restore_active_reader.dart';
 import 'package:y300/core/network/forum_availability.dart';
@@ -132,7 +133,10 @@ class _MainShellPageState extends ConsumerState<MainShellPage> {
     final navigationState = ref
         .watch(mainNavigationSettingsControllerProvider)
         .value;
-    if (navigationState == null || !_interfacesReady) {
+    final access = ref.watch(messageChannelAccessProvider);
+    if (navigationState == null ||
+        !_interfacesReady ||
+        (_currentDestination == null && access.isLoading)) {
       return const Scaffold(
         body: SizedBox.expand(key: Key('main-shell-navigation-loading')),
       );
@@ -148,6 +152,8 @@ class _MainShellPageState extends ConsumerState<MainShellPage> {
     final offline = availability.mode == ForumAccessMode.offline;
     final saved = navigationState.settings;
     final hidden = {...saved.hiddenDestinations};
+    final channelDisabled = ref.watch(messageChannelDisabledProvider);
+    if (channelDisabled) hidden.add(MainShellDestination.messages);
     if (offline) hidden.add(MainShellDestination.forum);
     if (availability.blocked &&
         hidden.containsAll([
@@ -156,10 +162,19 @@ class _MainShellPageState extends ConsumerState<MainShellPage> {
         ])) {
       hidden.remove(MainShellDestination.comic);
     }
-    final settings = availability.blocked
+    if (hidden.containsAll(saved.managedOrder)) {
+      hidden.remove(
+        saved.managedOrder.firstWhere(
+          (d) => d != MainShellDestination.messages,
+        ),
+      );
+    }
+    final settings = availability.blocked || channelDisabled
         ? saved.copyWith(
             hiddenDestinations: hidden,
-            startupPage: MainStartupPage.bookshelf,
+            startupPage: availability.blocked
+                ? MainStartupPage.bookshelf
+                : saved.startupPage,
           )
         : saved;
     final grouping = MainNavigationGrouping(settings);
