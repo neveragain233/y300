@@ -433,4 +433,32 @@ void main() {
     expect(eInkNative.bodyText, Colors.white);
     expect(eInkNative.accent, Colors.white);
   });
+
+  test('e-ink ReaderPanelTheme and ReaderChromePalette keep opaque surfaces and transparent barriers', () {
+    final eInkLight = AppTheme.build(
+      family: AppThemeFamily.warmPaper,
+      brightness: Brightness.light,
+      eInkMode: true,
+    );
+    final palette = ReaderPanelPalette.fromCanvas(
+      canvasBackground: Colors.white,
+      baseTheme: eInkLight,
+    );
+    final derived = palette.applyToTheme(eInkLight);
+    expect(derived.bottomSheetTheme.modalBarrierColor, Colors.transparent);
+    expect(derived.bottomSheetTheme.shadowColor, Colors.transparent);
+    expect(derived.dialogTheme.barrierColor, Colors.transparent);
+    expect(derived.dialogTheme.shadowColor, Colors.transparent);
+    expect(derived.drawerTheme.scrimColor, Colors.transparent);
+    expect(derived.popupMenuTheme.elevation, 0);
+    expect(derived.snackBarTheme.elevation, 0);
+
+    final contentTheme = palette.applyToReaderContentTheme(eInkLight);
+    final native = ThreadDetailNativePalette.resolve(contentTheme);
+    expect(native.panelBackground.a, 1.0);
+
+    final chrome = const ReaderChromePaletteResolver().resolve(eInkLight);
+    expect(chrome.chromeBackground.a, 1.0);
+    expect(chrome.transitionCardBackground.a, 1.0);
+  });
 }

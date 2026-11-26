@@ -67,3 +67,21 @@ class MethodChannelEInkPageRippleService implements EInkPageRippleService {
 final einkPageRippleServiceProvider = Provider<EInkPageRippleService>((ref) {
   return const MethodChannelEInkPageRippleService();
 });
+
+extension EInkPageRippleServiceBoundedX on EInkPageRippleService {
+  /// 有界等待宿主完成 EPDC 模式写入，避免通道异常或卡顿阻塞翻页本身。
+  Future<bool> triggerPageRippleBounded({
+    required bool forward,
+    EInkRippleSpeed speed = EInkRippleSpeed.standard,
+    Duration timeout = const Duration(milliseconds: 80),
+  }) async {
+    try {
+      return await triggerPageRipple(
+        forward: forward,
+        speed: speed,
+      ).timeout(timeout, onTimeout: () => false);
+    } catch (_) {
+      return false;
+    }
+  }
+}

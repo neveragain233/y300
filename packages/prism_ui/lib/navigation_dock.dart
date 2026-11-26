@@ -235,6 +235,9 @@ class _Spring extends ChangeNotifier implements ValueListenable<double> {
 
 // A soft, wide drop in the manner of iOS rather than a Material elevation.
 List<BoxShadow> dockShadows(ColorScheme colorScheme) {
+  if (colorScheme.shadow.a == 0) {
+    return const [];
+  }
   final strength = colorScheme.brightness == Brightness.dark ? 3.0 : 1.0;
   return [
     BoxShadow(
@@ -275,9 +278,15 @@ class _DockSurface extends StatelessWidget {
         child: child,
       );
     }
+    final flatBorder = colorScheme.shadow.a == 0;
     return DecoratedBox(
       decoration: ShapeDecoration(
-        shape: AppShape.full,
+        shape: flatBorder
+            ? RoundedSuperellipseBorder(
+                borderRadius: AppRadius.full,
+                side: BorderSide(color: colorScheme.outline, width: 1),
+              )
+            : AppShape.full,
         shadows: dockShadows(colorScheme),
       ),
       child: child,
@@ -1721,6 +1730,9 @@ class _GlassLens extends StatelessWidget {
 }
 
 List<BoxShadow> _lensShadows(ColorScheme colorScheme, double lift) {
+  if (colorScheme.shadow.a == 0) {
+    return const [];
+  }
   final strength = colorScheme.brightness == Brightness.dark ? 3.0 : 1.0;
   return [
     BoxShadow(

@@ -183,6 +183,21 @@ void main() {
     expect(eInkDark.floatingActionButtonTheme.backgroundColor, Colors.black);
     expect(eInkDark.floatingActionButtonTheme.foregroundColor, Colors.white);
 
+    for (final eInkTheme in [eInkLight, eInkDark]) {
+      expect(eInkTheme.bottomSheetTheme.modalBarrierColor, Colors.transparent);
+      expect(eInkTheme.bottomSheetTheme.shadowColor, Colors.transparent);
+      expect(eInkTheme.dialogTheme.barrierColor, Colors.transparent);
+      expect(eInkTheme.dialogTheme.shadowColor, Colors.transparent);
+      expect(eInkTheme.drawerTheme.scrimColor, Colors.transparent);
+      expect(eInkTheme.drawerTheme.elevation, 0);
+      expect(eInkTheme.listTileTheme.selectedTileColor?.a, 1.0);
+      final native = eInkTheme.extension<Y300ThemeExtension>()!.nativeContent;
+      expect(native.elevatedCard.a, 1.0);
+      expect(native.metricBackground.a, 1.0);
+      expect(native.panelBackground.a, 1.0);
+      expect(native.translucentSurface.a, 1.0);
+    }
+
     // 确认墨水屏 ColorScheme 全部角色均为中性灰阶（不含种子粉色残留）。
     for (final scheme in [eInkLight.colorScheme, eInkDark.colorScheme]) {
       for (final color in [

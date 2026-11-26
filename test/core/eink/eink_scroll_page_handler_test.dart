@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:y300/core/eink/eink_page_ripple.dart';
@@ -5,6 +7,8 @@ import 'package:y300/core/eink/eink_paging_router.dart';
 
 class _RecordingRipple implements EInkPageRippleService {
   final List<bool> forwards = <bool>[];
+  Completer<bool>? pending;
+  Object? error;
 
   @override
   Future<bool> triggerPageRipple({
@@ -12,6 +16,13 @@ class _RecordingRipple implements EInkPageRippleService {
     required EInkRippleSpeed speed,
   }) async {
     forwards.add(forward);
+    if (error != null) {
+      throw error!;
+    }
+    final completer = pending;
+    if (completer != null) {
+      return completer.future;
+    }
     return true;
   }
 }
@@ -193,5 +204,35 @@ void main() {
     // dispose 后刷新是安全的空操作，不会再读取控制器。
     handler.refreshBounds();
     expect(handler.canPageDown, isTrue);
+  });
+
+  testWidgets('waits for ripple before jumping and survives ripple errors', (
+    tester,
+  ) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    final ripple = _RecordingRipple();
+    final handler = EInkScrollPageHandler(controller, ripple: ripple);
+    addTearDown(handler.dispose);
+
+    await tester.pumpWidget(_scrollable(controller));
+    handler.refreshBounds();
+
+    final completer = Completer<bool>();
+    ripple.pending = completer;
+    handler.pageDown();
+    // 通道尚未返回前，offset 仍停在原地，确保 EPDC 写入先于帧提交。
+    expect(ripple.forwards, [true]);
+    expect(controller.offset, 0);
+
+    completer.complete(true);
+    await tester.pump();
+    expect(controller.offset, closeTo(510, 0.5));
+
+    ripple.pending = null;
+    ripple.error = StateError('epdc error');
+    handler.pageUp();
+    await tester.pump();
+    expect(controller.offset, 0);
   });
 }

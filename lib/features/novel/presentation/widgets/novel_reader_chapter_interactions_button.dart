@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:y300/app/theme/app_theme.dart';
+import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/l10n/app_localizations.dart';
 
 class NovelReaderChapterInteractionsButton extends StatelessWidget {
@@ -27,12 +29,22 @@ class NovelReaderChapterInteractionsButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final highContrast = MediaQuery.highContrastOf(context);
+    final eInk = EInkModeScope.of(context);
     final label = busy
         ? l10n.novelOpeningChapterInteractions
         : l10n.novelViewChapterInteractionsSemantics;
-    final duration = MediaQuery.disableAnimationsOf(context)
+    final duration = MediaQuery.disableAnimationsOf(context) || eInk
         ? Duration.zero
         : const Duration(milliseconds: 160);
+    final resolvedBackground = eInk
+        ? backgroundColor
+        : backgroundColor.withValues(alpha: highContrast ? 0.82 : 0.5);
+    final resolvedForeground = eInk
+        ? foregroundColor
+        : foregroundColor.withValues(alpha: highContrast ? 1 : 0.5);
+    final resolvedProgressColor = eInk
+        ? foregroundColor
+        : foregroundColor.withValues(alpha: highContrast ? 1 : 0.72);
     return AnimatedSwitcher(
       duration: duration,
       child: !visible
@@ -51,13 +63,24 @@ class NovelReaderChapterInteractionsButton extends StatelessWidget {
                   triggerMode: TooltipTriggerMode.manual,
                   excludeFromSemantics: true,
                   child: Material(
-                    color: backgroundColor.withValues(
-                      alpha: highContrast ? 0.82 : 0.5,
-                    ),
-                    elevation: elevation,
+                    color: resolvedBackground,
+                    elevation: eInk ? 0 : elevation,
                     animationDuration: Duration.zero,
-                    shadowColor: Colors.black.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(8),
+                    shadowColor: eInk
+                        ? Colors.transparent
+                        : Colors.black.withValues(alpha: 0.18),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      side: eInk
+                          ? BorderSide(
+                              color: AppTheme.eInkBorderColor(
+                                ThemeData.estimateBrightnessForColor(
+                                  backgroundColor,
+                                ),
+                              ),
+                            )
+                          : BorderSide.none,
+                    ),
                     clipBehavior: Clip.antiAlias,
                     child: InkWell(
                       onTap: busy ? null : onPressed,
@@ -69,17 +92,13 @@ class NovelReaderChapterInteractionsButton extends StatelessWidget {
                                   dimension: 18,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    color: foregroundColor.withValues(
-                                      alpha: highContrast ? 1 : 0.72,
-                                    ),
+                                    color: resolvedProgressColor,
                                   ),
                                 )
                               : Icon(
                                   Icons.rate_review_outlined,
                                   size: 24,
-                                  color: foregroundColor.withValues(
-                                    alpha: highContrast ? 1 : 0.5,
-                                  ),
+                                  color: resolvedForeground,
                                 ),
                         ),
                       ),

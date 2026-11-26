@@ -62,20 +62,27 @@ final class Y300NativeContentColors {
   factory Y300NativeContentColors.fromTheme(ThemeData theme) {
     final scheme = theme.colorScheme;
     final isDark = scheme.brightness == Brightness.dark;
+    final eInkFlat = scheme.shadow == Colors.transparent;
     final accent = theme.appBarTheme.backgroundColor ?? scheme.primary;
     final onAccent = theme.appBarTheme.foregroundColor ?? scheme.onPrimary;
     return Y300NativeContentColors(
       background: theme.scaffoldBackgroundColor,
       card: scheme.surfaceContainer,
-      elevatedCard: scheme.surfaceContainerHighest.withValues(
-        alpha: isDark ? 0.68 : 0.54,
-      ),
-      metricBackground: scheme.surfaceContainerHighest.withValues(
-        alpha: isDark ? 0.72 : 0.58,
-      ),
-      panelBackground: scheme.surfaceContainerHighest.withValues(
-        alpha: isDark ? 0.28 : 0.22,
-      ),
+      elevatedCard: eInkFlat
+          ? scheme.surfaceContainerHighest
+          : scheme.surfaceContainerHighest.withValues(
+              alpha: isDark ? 0.68 : 0.54,
+            ),
+      metricBackground: eInkFlat
+          ? scheme.surfaceContainerHighest
+          : scheme.surfaceContainerHighest.withValues(
+              alpha: isDark ? 0.72 : 0.58,
+            ),
+      panelBackground: eInkFlat
+          ? scheme.surfaceContainer
+          : scheme.surfaceContainerHighest.withValues(
+              alpha: isDark ? 0.28 : 0.22,
+            ),
       accent: accent,
       onAccent: onAccent,
       title: accent,
@@ -99,7 +106,9 @@ final class Y300NativeContentColors {
       selectionBackground: scheme.secondaryContainer,
       selectionForeground: scheme.onSecondaryContainer,
       notificationBadgeBackground: scheme.secondaryContainer,
-      translucentSurface: scheme.surfaceContainerLowest.withValues(alpha: 0.68),
+      translucentSurface: eInkFlat
+          ? scheme.surface
+          : scheme.surfaceContainerLowest.withValues(alpha: 0.68),
     );
   }
 
@@ -368,18 +377,25 @@ final class Y300ThemeExtension extends ThemeExtension<Y300ThemeExtension> {
     }
 
     final isDark = palette.brightness == Brightness.dark;
+    final eInk = palette.isEInk;
     return Y300NativeContentColors(
       background: palette.scaffoldBackground,
       card: palette.surfaceContainer,
-      elevatedCard: palette.surfaceContainerHighest.withValues(
-        alpha: isDark ? 0.68 : 0.54,
-      ),
-      metricBackground: palette.surfaceContainerHighest.withValues(
-        alpha: isDark ? 0.72 : 0.58,
-      ),
-      panelBackground: palette.surfaceContainerHighest.withValues(
-        alpha: isDark ? 0.28 : 0.22,
-      ),
+      elevatedCard: eInk
+          ? palette.surfaceContainerHighest
+          : palette.surfaceContainerHighest.withValues(
+              alpha: isDark ? 0.68 : 0.54,
+            ),
+      metricBackground: eInk
+          ? palette.surfaceContainerHighest
+          : palette.surfaceContainerHighest.withValues(
+              alpha: isDark ? 0.72 : 0.58,
+            ),
+      panelBackground: eInk
+          ? palette.surfaceContainer
+          : palette.surfaceContainerHighest.withValues(
+              alpha: isDark ? 0.28 : 0.22,
+            ),
       accent: palette.primary,
       onAccent: palette.onPrimary,
       title: palette.isDynamic || palette.isEInk
@@ -407,9 +423,9 @@ final class Y300ThemeExtension extends ThemeExtension<Y300ThemeExtension> {
       selectionBackground: palette.secondaryContainer,
       selectionForeground: palette.onSecondaryContainer,
       notificationBadgeBackground: palette.secondaryContainer,
-      translucentSurface: palette.surfaceContainerLowest.withValues(
-        alpha: 0.68,
-      ),
+      translucentSurface: eInk
+          ? palette.surface
+          : palette.surfaceContainerLowest.withValues(alpha: 0.68),
     );
   }
 }

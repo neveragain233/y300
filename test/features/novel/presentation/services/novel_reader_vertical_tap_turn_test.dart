@@ -155,6 +155,52 @@ void main() {
     expect(scrollController.offset, 0);
     expect(commits, 0);
   });
+
+  testWidgets(
+    'Duration.zero jumps immediately after beforeJump without assertion error',
+    (tester) async {
+      final scrollController = ScrollController();
+      final coordinator = NovelReaderVerticalTapTurnCoordinator(
+        scrollController: scrollController,
+      );
+      addTearDown(() {
+        coordinator.dispose();
+        scrollController.dispose();
+      });
+      await tester.pumpWidget(_host(scrollController));
+      final events = <String>[];
+
+      coordinator.turn(
+        direction: NovelReaderVerticalTurnDirection.forward,
+        step: 300,
+        duration: Duration.zero,
+        beforeJump: () async {
+          events.add('beforeJump:${scrollController.offset.round()}');
+        },
+        onCommitted: () {
+          events.add('committed:${scrollController.offset.round()}');
+        },
+      );
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(events, ['beforeJump:0', 'committed:300']);
+      expect(scrollController.offset, closeTo(300, 0.01));
+
+      // 边界处不可再向后翻时，不触发 beforeJump。
+      scrollController.jumpTo(0);
+      events.clear();
+      coordinator.turn(
+        direction: NovelReaderVerticalTurnDirection.backward,
+        step: 300,
+        duration: Duration.zero,
+        beforeJump: () async => events.add('unexpected'),
+        onCommitted: () => events.add('unexpectedCommit'),
+      );
+      await tester.pump();
+      expect(events, isEmpty);
+    },
+  );
 }
 
 Widget _host(ScrollController controller) {

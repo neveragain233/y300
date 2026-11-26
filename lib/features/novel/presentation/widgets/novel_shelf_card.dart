@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/features/library_shared/domain/models/library_models.dart';
 import 'package:y300/features/novel/data/models/novel_models.dart';
 import 'package:y300/features/novel/presentation/novel_text_resolver.dart';
@@ -25,16 +26,27 @@ class NovelShelfCard extends StatelessWidget {
       author: item.publisherName,
       coverImageUrl: item.coverImageUrl,
       onTap: onTap,
-      topLeftBadge: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.25),
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Text(
-          l10n.novelOriginalBadge,
-          style: const TextStyle(color: Colors.white, fontSize: 11),
-        ),
+      topLeftBadge: Builder(
+        builder: (context) {
+          final eInk = EInkModeScope.of(context);
+          final scheme = Theme.of(context).colorScheme;
+          return Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(
+              color: eInk
+                  ? scheme.inverseSurface
+                  : Colors.black.withValues(alpha: 0.25),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              l10n.novelOriginalBadge,
+              style: TextStyle(
+                color: eInk ? scheme.onInverseSurface : Colors.white,
+                fontSize: 11,
+              ),
+            ),
+          );
+        },
       ),
     );
   }

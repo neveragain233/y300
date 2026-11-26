@@ -520,8 +520,14 @@ Color _darkGlassTint(ColorScheme colorScheme) {
 /// 浅色背景上不再铺 29dp 的大范围灰影：alpha 收在 0.075、模糊 18dp；
 /// 深色沿用 1.5 倍强度，仍受同一深度上限约束，不随子菜单层数重复叠加。
 List<BoxShadow> menuShadows(ColorScheme colorScheme, [double depth = 1]) {
+  if (colorScheme.shadow.a == 0) {
+    return const [];
+  }
   final dark = colorScheme.brightness == Brightness.dark;
-  final alpha = (dark ? 0.075 * 1.5 : 0.075) * depth.clamp(0.0, 1.0);
+  final alpha =
+      colorScheme.shadow.a *
+      (dark ? 0.075 * 1.5 : 0.075) *
+      depth.clamp(0.0, 1.0);
   return [
     BoxShadow(
       color: colorScheme.shadow.withValues(alpha: alpha),

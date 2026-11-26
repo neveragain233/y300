@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/core/motion/app_motion.dart';
 import 'package:y300/features/novel/data/models/novel_models.dart';
 import 'package:y300/features/novel/domain/models/novel_reader_document.dart';
@@ -39,6 +40,9 @@ import 'package:y300/features/novel/presentation/services/novel_reader_paginatio
 import 'package:y300/features/novel/presentation/services/novel_reader_pagination_render_environment.dart';
 import 'package:y300/features/novel/presentation/services/novel_reading_image_host.dart';
 import 'package:y300/features/novel/presentation/novel_text_resolver.dart';
+import 'package:y300/features/novel/presentation/widgets/novel_eink_swipe_detector.dart';
+import 'package:y300/features/novel/presentation/widgets/novel_reader_chapter_turn_hint_overlay.dart';
+import 'package:y300/features/novel/presentation/widgets/novel_reader_pagination_pause_notice.dart';
 import 'package:y300/features/novel/presentation/widgets/novel_reader_page_motion.dart';
 import 'package:y300/features/novel/presentation/widgets/novel_reader_paper_turn.dart';
 import 'package:y300/features/novel/presentation/widgets/novel_reader_paragraph_motion.dart';
@@ -133,6 +137,7 @@ class NovelReaderHtmlPagedSurface extends StatefulWidget {
     this.imageHost,
     this.onNavigationUnavailable,
     this.onTurnToAdjacentChapter,
+    this.onBeforeEInkPageJump,
     this.chapterTurnPolicy = const NovelReaderChapterTurnPolicy(),
     this.preferencesAdapter = const NovelHtmlReaderPreferencesAdapter(),
     this.preparer = const NovelHtmlChapterRenderPreparer(),
@@ -203,6 +208,7 @@ class NovelReaderHtmlPagedSurface extends StatefulWidget {
   /// to unlock it, so a rejected turn has to say so — otherwise the lock waits
   /// on a request that is never coming.
   final NovelReaderChapterTurnHandler? onTurnToAdjacentChapter;
+  final Future<void> Function(bool forward)? onBeforeEInkPageJump;
   final NovelReaderChapterTurnPolicy chapterTurnPolicy;
   final NovelHtmlReaderPreferencesAdapter preferencesAdapter;
   final NovelHtmlChapterPreparer preparer;
@@ -673,6 +679,7 @@ class _NovelReaderHtmlPagedSurfaceState
                       chapterTurnPolicy: widget.chapterTurnPolicy,
                       chapterTurnIsInFlight: widget.chapterEntryRequest != null,
                       onTurnToAdjacentChapter: widget.onTurnToAdjacentChapter,
+                      onBeforeEInkPageJump: widget.onBeforeEInkPageJump,
                       contentBottomInset: 0,
                       theme: widget.theme,
                       htmlPreferences: htmlPreferences,
@@ -745,7 +752,7 @@ class _NovelReaderHtmlPagedSurfaceState
                           top: topChromeInset,
                           left: pagePadding,
                           right: pagePadding,
-                          child: _NovelReaderPaginationPauseNotice(
+                          child: NovelReaderPaginationPauseNotice(
                             error: _requestError,
                             onRetry: _requestError == null
                                 ? null
@@ -1600,6 +1607,7 @@ class _NovelReaderPagedPageView extends StatefulWidget {
     this.chapterTurnPolicy = const NovelReaderChapterTurnPolicy(),
     this.chapterTurnIsInFlight = false,
     this.onTurnToAdjacentChapter,
+    this.onBeforeEInkPageJump,
     required this.contentBottomInset,
     required this.theme,
     required this.htmlPreferences,
@@ -1649,6 +1657,7 @@ class _NovelReaderPagedPageView extends StatefulWidget {
   /// True while a chapter switch requested by this gesture is still running.
   final bool chapterTurnIsInFlight;
   final NovelReaderChapterTurnHandler? onTurnToAdjacentChapter;
+  final Future<void> Function(bool forward)? onBeforeEInkPageJump;
   final double contentBottomInset;
   final ForumHtmlThemeContext theme;
   final ForumHtmlReaderPreferences htmlPreferences;
@@ -1689,6 +1698,7 @@ class _NovelReaderPagedPageViewState extends State<_NovelReaderPagedPageView> {
   bool _tapTurnAnimationInFlight = false;
   Object? _tapTurnAnimationIdentity;
   int? _forwardAnimationTarget;
+  int _eInkJumpToken = 0;
   final _bodyVisibility = <int, ({bool atEnd, bool wholeBody})>{};
 
   @override
@@ -1725,6 +1735,7 @@ class _NovelReaderPagedPageViewState extends State<_NovelReaderPagedPageView> {
     if (oldWidget.readingAuthorityIdentity != widget.readingAuthorityIdentity) {
       // A source route now owns the public position. Cached pages must not
       // replay navigation that happened before that transfer on return.
+      _eInkJumpToken++;
       _hasUserNavigated = false;
       _navigationProofRetired = true;
       _userDragInProgress = false;
@@ -1744,6 +1755,7 @@ class _NovelReaderPagedPageViewState extends State<_NovelReaderPagedPageView> {
             widget.navigationRequest?.requestId ||
         oldWidget.pageSeekRequest?.requestId !=
             widget.pageSeekRequest?.requestId) {
+      _eInkJumpToken++;
       _retirePendingForwardAnimation(deferSnap: true);
     }
     if (!_reportedInitialPage) _scheduleInitialPosition();
@@ -1858,6 +1870,7 @@ class _NovelReaderPagedPageViewState extends State<_NovelReaderPagedPageView> {
 
   @override
   void dispose() {
+    _eInkJumpToken++;
     widget.navigationController?._detach(this);
     _chapterTurnHint.dispose();
     _paperClock.dispose();
@@ -1870,6 +1883,7 @@ class _NovelReaderPagedPageViewState extends State<_NovelReaderPagedPageView> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final pageCount = widget.plan.pageCount;
+    final eInkMode = EInkModeScope.of(context);
     final reduceMotion = AppMotion.reduceMotion(context);
     final paperEnabled =
         widget.pageEffect == NovelReaderPageEffect.paper && !reduceMotion;
@@ -1921,99 +1935,106 @@ class _NovelReaderPagedPageViewState extends State<_NovelReaderPagedPageView> {
                   _updatePaperTouch(event.localPosition.dy);
                 }
               },
-              child: PageView.builder(
-                key: const Key('novel-reader-paged-page-view'),
-                controller: _pageController,
+              child: NovelEInkSwipeDetector(
+                enabled: eInkMode,
                 reverse: widget.reverse,
-                allowImplicitScrolling: false,
-                clipBehavior: Clip.hardEdge,
-                pageSnapping: false,
-                physics: NovelReaderPageScrollPhysics(
-                  durationScale: () => AppMotion.reduceMotion(context)
-                      ? 0.01
-                      : NovelReaderPageMotion.snapDurationScale(
-                          widget.pageEffect,
-                          widget.pageSpeed,
+                onTurnPage: _turnPageByTap,
+                child: PageView.builder(
+                  key: const Key('novel-reader-paged-page-view'),
+                  controller: _pageController,
+                  reverse: widget.reverse,
+                  allowImplicitScrolling: false,
+                  clipBehavior: Clip.hardEdge,
+                  pageSnapping: false,
+                  physics: eInkMode
+                      ? const NeverScrollableScrollPhysics()
+                      : NovelReaderPageScrollPhysics(
+                          durationScale: () => AppMotion.reduceMotion(context)
+                              ? 0.01
+                              : NovelReaderPageMotion.snapDurationScale(
+                                  widget.pageEffect,
+                                  widget.pageSpeed,
+                                ),
+                          // Preserve single-page turn-past-the-edge gestures.
+                          parent: const AlwaysScrollableScrollPhysics(),
                         ),
-                  // Preserve single-page turn-past-the-edge gestures.
-                  parent: const AlwaysScrollableScrollPhysics(),
-                ),
-                itemCount: pageCount,
-                onPageChanged: _onPageChanged,
-                itemBuilder: (context, index) {
-                  final page = widget.plan.pages[index];
-                  return NovelReaderPageTransition(
-                    controller: _pageController,
-                    index: index,
-                    effect: reduceMotion
-                        ? NovelReaderPageEffect.fade
-                        : widget.pageEffect,
-                    reverse: widget.reverse,
-                    paperColor: widget.theme.surface,
-                    backgroundTexture: widget.backgroundTexture,
-                    paperClock: _paperClock,
-                    paragraphClock: _paragraphClock,
-                    child: Padding(
-                      padding: widget.contentPadding,
-                      child: Center(
-                        child: SizedBox(
-                          width: widget.pageWidth,
-                          height: widget.pageHeight,
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              Padding(
-                                key: ValueKey<String>(
-                                  'novel-reader-paged-content-inset-${page.index}',
-                                ),
-                                padding: EdgeInsets.only(
-                                  bottom: widget.contentBottomInset,
-                                ),
-                                child: _NovelReaderPagedPage(
+                  itemCount: pageCount,
+                  onPageChanged: _onPageChanged,
+                  itemBuilder: (context, index) {
+                    final page = widget.plan.pages[index];
+                    return NovelReaderPageTransition(
+                      controller: _pageController,
+                      index: index,
+                      effect: reduceMotion
+                          ? NovelReaderPageEffect.slide
+                          : widget.pageEffect,
+                      reverse: widget.reverse,
+                      paperColor: widget.theme.surface,
+                      backgroundTexture: widget.backgroundTexture,
+                      paperClock: _paperClock,
+                      paragraphClock: _paragraphClock,
+                      child: Padding(
+                        padding: widget.contentPadding,
+                        child: Center(
+                          child: SizedBox(
+                            width: widget.pageWidth,
+                            height: widget.pageHeight,
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                Padding(
                                   key: ValueKey<String>(
-                                    'novel-reader-paged-page-${page.index}',
+                                    'novel-reader-paged-content-inset-${page.index}',
                                   ),
-                                  page: page,
-                                  plan: widget.plan,
-                                  theme: widget.theme,
-                                  htmlPreferences: widget.htmlPreferences,
-                                  typography: widget.typography,
-                                  renderEnvironment: widget.renderEnvironment,
-                                  renderDocument: widget.renderDocument,
-                                  episode: widget.episode,
-                                  imageReferer: widget.imageReferer,
-                                  onLinkTap: widget.onLinkTap,
-                                  onOpenImage: widget.onOpenImage,
-                                  onImageFallback: widget.onImageFallback,
-                                  onContentInteraction:
-                                      widget.onContentInteraction,
-                                  imageReaderBridge: widget.imageReaderBridge,
-                                  imageHost: widget.imageHost,
-                                  isVisible: index == _currentPage,
-                                  readingAuthorityIdentity:
-                                      widget.readingAuthorityIdentity,
-                                  onImagesReadyChanged:
-                                      widget.onImagesReadyChanged,
-                                  onScrollActivityChanged:
-                                      widget.onScrollActivityChanged,
-                                  onBodyVisibilityChanged: (visibility) =>
-                                      _onBodyVisibilityChanged(
-                                        index,
-                                        visibility,
-                                      ),
+                                  padding: EdgeInsets.only(
+                                    bottom: widget.contentBottomInset,
+                                  ),
+                                  child: _NovelReaderPagedPage(
+                                    key: ValueKey<String>(
+                                      'novel-reader-paged-page-${page.index}',
+                                    ),
+                                    page: page,
+                                    plan: widget.plan,
+                                    theme: widget.theme,
+                                    htmlPreferences: widget.htmlPreferences,
+                                    typography: widget.typography,
+                                    renderEnvironment: widget.renderEnvironment,
+                                    renderDocument: widget.renderDocument,
+                                    episode: widget.episode,
+                                    imageReferer: widget.imageReferer,
+                                    onLinkTap: widget.onLinkTap,
+                                    onOpenImage: widget.onOpenImage,
+                                    onImageFallback: widget.onImageFallback,
+                                    onContentInteraction:
+                                        widget.onContentInteraction,
+                                    imageReaderBridge: widget.imageReaderBridge,
+                                    imageHost: widget.imageHost,
+                                    isVisible: index == _currentPage,
+                                    readingAuthorityIdentity:
+                                        widget.readingAuthorityIdentity,
+                                    onImagesReadyChanged:
+                                        widget.onImagesReadyChanged,
+                                    onScrollActivityChanged:
+                                        widget.onScrollActivityChanged,
+                                    onBodyVisibilityChanged: (visibility) =>
+                                        _onBodyVisibilityChanged(
+                                          index,
+                                          visibility,
+                                        ),
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
             ),
           ),
-          _NovelReaderChapterTurnHintOverlay(
+          NovelReaderChapterTurnHintOverlay(
             hint: _chapterTurnHint,
             bottomInset: widget.contentBottomInset,
           ),
@@ -2105,6 +2126,18 @@ class _NovelReaderPagedPageViewState extends State<_NovelReaderPagedPageView> {
     _forwardAnimationTarget = confirmOnArrival ? target : null;
     try {
       if (AppMotion.reduceMotion(context)) {
+        if (EInkModeScope.of(context) &&
+            target != _currentPage &&
+            widget.onBeforeEInkPageJump != null) {
+          await widget.onBeforeEInkPageJump!(target > _currentPage);
+          if (!mounted ||
+              !identical(_tapTurnAnimationIdentity, identity) ||
+              !_pageController.hasClients ||
+              target < 0 ||
+              target >= widget.plan.pageCount) {
+            return;
+          }
+        }
         _pageController.jumpToPage(target);
         return;
       }
@@ -2170,6 +2203,35 @@ class _NovelReaderPagedPageViewState extends State<_NovelReaderPagedPageView> {
     _retirePendingForwardAnimation();
     widget.onCancelPendingForwardPage();
     _hasUserNavigated = true;
+    if (EInkModeScope.of(context) &&
+        index != _currentPage &&
+        widget.onBeforeEInkPageJump != null) {
+      final token = ++_eInkJumpToken;
+      final generation = widget.requestGeneration;
+      unawaited(_jumpToPageInEInk(index, token: token, generation: generation));
+      return;
+    }
+    _commitJumpToPage(index);
+  }
+
+  Future<void> _jumpToPageInEInk(
+    int index, {
+    required int token,
+    required int generation,
+  }) async {
+    await widget.onBeforeEInkPageJump?.call(index > _currentPage);
+    if (!mounted ||
+        widget.requestGeneration != generation ||
+        _eInkJumpToken != token ||
+        !_pageController.hasClients ||
+        index < 0 ||
+        index >= widget.plan.pageCount) {
+      return;
+    }
+    _commitJumpToPage(index);
+  }
+
+  void _commitJumpToPage(int index) {
     _pageController.jumpToPage(index);
     if (_currentPage != index) {
       setState(() {
@@ -2410,68 +2472,6 @@ class _NovelReaderPagedPageViewState extends State<_NovelReaderPagedPageView> {
         isWholeBodyVisible:
             !page.requiresInnerScroll || bodyVisibility?.wholeBody == true,
         anchor: page.startAnchor.copyWith(pageIndex: index),
-      ),
-    );
-  }
-}
-
-class _NovelReaderChapterTurnHintOverlay extends StatelessWidget {
-  const _NovelReaderChapterTurnHintOverlay({
-    required this.hint,
-    required this.bottomInset,
-  });
-
-  final ValueListenable<NovelReaderChapterTurnHint?> hint;
-  final double bottomInset;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Positioned(
-      left: 0,
-      right: 0,
-      bottom: bottomInset + NovelReaderChapterTurnHintLayout.bottomInset,
-      child: ValueListenableBuilder<NovelReaderChapterTurnHint?>(
-        valueListenable: hint,
-        builder: (context, value, _) {
-          if (value == null) {
-            return const SizedBox.shrink();
-          }
-          return Center(
-            child: DecoratedBox(
-              key: const Key('novel-reader-chapter-turn-hint'),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest.withValues(
-                  alpha: NovelReaderChapterTurnHintLayout.backgroundOpacity,
-                ),
-                borderRadius: const BorderRadius.all(
-                  Radius.circular(
-                    NovelReaderChapterTurnHintLayout.cornerRadius,
-                  ),
-                ),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal:
-                      NovelReaderChapterTurnHintLayout.horizontalPadding,
-                  vertical: NovelReaderChapterTurnHintLayout.verticalPadding,
-                ),
-                child: Text(
-                  NovelTextResolver.chapterTurnHint(
-                    AppLocalizations.of(context),
-                    value,
-                  ),
-                  key: const Key('novel-reader-chapter-turn-hint-text'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ),
-          );
-        },
       ),
     );
   }
@@ -2797,49 +2797,6 @@ class _NovelReaderPaginationStateView extends StatelessWidget {
           const SizedBox(height: 12),
           Text(message),
         ],
-      ),
-    );
-  }
-}
-
-class _NovelReaderPaginationPauseNotice extends StatelessWidget {
-  const _NovelReaderPaginationPauseNotice({
-    required this.error,
-    required this.onRetry,
-  });
-
-  final Object? error;
-  final VoidCallback? onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final message = switch (error) {
-      null => l10n.novelPagedWaitingForPage,
-      NovelReaderPaginationException(code: 'backgroundPaginationIdle') =>
-        l10n.novelPagedBackgroundPaused,
-      NovelReaderPaginationException(code: 'targetPageWaitExceeded') =>
-        l10n.novelPagedWaitTimedOut,
-      _ => l10n.novelPagedLayoutFailed,
-    };
-    return Material(
-      key: const Key('novel-reader-pagination-paused'),
-      elevation: 2,
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      borderRadius: BorderRadius.circular(8),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        child: Row(
-          children: [
-            Expanded(child: Text(message)),
-            if (onRetry != null)
-              TextButton(
-                key: const Key('novel-reader-pagination-retry'),
-                onPressed: onRetry,
-                child: Text(l10n.commonRetry),
-              ),
-          ],
-        ),
       ),
     );
   }

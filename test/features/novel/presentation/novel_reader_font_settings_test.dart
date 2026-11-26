@@ -298,6 +298,55 @@ void main() {
       findsNothing,
     );
   });
+
+  testWidgets('eInk mode hides page effect and speed controls on reading tab', (
+    tester,
+  ) async {
+    Future<void> pumpSheet({required bool eInk}) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            fontLibraryServiceProvider.overrideWithValue(service),
+            fontImportPickerProvider.overrideWithValue(_FontPicker()),
+          ],
+          child: EInkModeScope(
+            enabled: eInk,
+            child: LocalizedTestApp(
+              home: Scaffold(
+                body: NovelReaderDisplaySettingsSheet(
+                  initialPreferences: NovelReaderPreferences.defaults()
+                      .copyWith(flowMode: NovelReaderFlowMode.pagedLtr),
+                  initialTab: ReaderDisplayTab.reading,
+                  onPreferencesChanged: (_) {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await pumpSheet(eInk: false);
+    expect(
+      find.byKey(const Key('novel-reader-page-effect-control')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('novel-reader-page-speed-control')),
+      findsOneWidget,
+    );
+
+    await pumpSheet(eInk: true);
+    expect(
+      find.byKey(const Key('novel-reader-page-effect-control')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const Key('novel-reader-page-speed-control')),
+      findsNothing,
+    );
+  });
 }
 
 Future<void> _pump(

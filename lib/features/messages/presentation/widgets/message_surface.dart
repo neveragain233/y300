@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:y300/app/theme/app_theme_semantics.dart';
+import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/shared/widgets/forum_native_surface.dart';
 
 /// Message surfaces follow forum cards without adding Material's own elevation.
@@ -20,10 +21,14 @@ class MessageSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = Theme.of(context).y300NativeContent;
+    final eInk = EInkModeScope.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: borderRadius,
-        boxShadow: ForumNativeSurfaceShadows.card(palette.stateLayer),
+        boxShadow: ForumNativeSurfaceShadows.card(
+          palette.stateLayer,
+          eInk: eInk,
+        ),
       ),
       child: Material(
         color: color ?? palette.card,

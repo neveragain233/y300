@@ -42,21 +42,26 @@ Future<T?> showAdaptivePanel<T>({
   final region =
       window.regions.where((rect) => rect.contains(anchor)).firstOrNull ??
       window.readingRegion;
+  final eInk = EInkModeScope.of(context);
   if (region.width < 720 || region.height < 360) {
     final theme = Theme.of(context);
-    final eInk = EInkModeScope.of(context);
+    final resolvedBackground =
+        backgroundColor ??
+        (eInk
+            ? theme.colorScheme.surface
+            : theme.colorScheme.surfaceContainerLow);
+    final resolvedBrightness = ThemeData.estimateBrightnessForColor(
+      resolvedBackground,
+    );
     return navigator.push(
       SnapSheetRoute<T>(
-        sheetBarrierColor:
-            theme.bottomSheetTheme.modalBarrierColor ?? Colors.black54,
+        sheetBarrierColor: eInk
+            ? Colors.transparent
+            : (theme.bottomSheetTheme.modalBarrierColor ?? Colors.black54),
         barrierLabel: MaterialLocalizations.of(context)
             .modalBarrierDismissLabel,
-        backgroundColor:
-            backgroundColor ??
-            (eInk
-                ? theme.colorScheme.surface
-                : theme.colorScheme.surfaceContainerLow),
-        borderColor: eInk ? AppTheme.eInkBorderColor(theme.brightness) : null,
+        backgroundColor: resolvedBackground,
+        borderColor: eInk ? AppTheme.eInkBorderColor(resolvedBrightness) : null,
         reduceMotion: AppMotion.reduceMotion(context),
         themes: InheritedTheme.capture(from: context, to: navigator.context),
         anchorPoint: anchor,
@@ -80,6 +85,7 @@ Future<T?> showAdaptivePanel<T>({
     anchorPoint: anchor,
     useRootNavigator: effectiveUseRoot,
     barrierDismissible: true,
+    barrierColor: eInk ? Colors.transparent : const Color(0x80000000),
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     transitionDuration: AppLayoutTokens.motionDuration(context),
     transitionBuilder: (_, animation, _, child) => FadeTransition(
@@ -144,7 +150,9 @@ Future<T?> showAdaptivePanel<T>({
                   level: crossesBrightness ? AppGlassLevel.off : null,
                   baseColor:
                       backgroundColor ??
-                      Theme.of(context).colorScheme.surfaceContainerLow,
+                      (eInk
+                          ? Theme.of(context).colorScheme.surface
+                          : Theme.of(context).colorScheme.surfaceContainerLow),
                   child: SafeArea(
                     bottom: bottomInset == 0,
                     child: Column(

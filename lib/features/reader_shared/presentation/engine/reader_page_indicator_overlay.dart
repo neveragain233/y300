@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:y300/app/theme/app_theme.dart';
+import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/core/motion/app_motion.dart';
 import 'package:y300/features/library_shared/presentation/reader/reader_chrome_palette.dart';
 
@@ -20,16 +22,17 @@ class ReaderPageIndicatorOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = const ReaderChromePaletteResolver().resolve(
-      Theme.of(context),
-    );
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final eInk = EInkModeScope.of(context);
+    final palette = const ReaderChromePaletteResolver().resolve(theme);
     final safeTotal = totalPages < 1 ? 1 : totalPages;
     final current = currentPage.clamp(1, safeTotal).toInt();
     final label = positionLabel?.trim();
     return IgnorePointer(
       child: AnimatedOpacity(
         key: const Key('comic-reader-page-indicator-overlay'),
-        opacity: visible ? (highlighted ? 0.92 : 0.62) : 0,
+        opacity: visible ? (eInk ? 1.0 : (highlighted ? 0.92 : 0.62)) : 0,
         duration: AppMotion.duration(
           context,
           const Duration(milliseconds: 180),
@@ -42,8 +45,13 @@ class ReaderPageIndicatorOverlay extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 18),
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: palette.overlayScrim,
+                  color: eInk ? scheme.surface : palette.overlayScrim,
                   borderRadius: BorderRadius.circular(14),
+                  border: eInk
+                      ? Border.all(
+                          color: AppTheme.eInkBorderColor(scheme.brightness),
+                        )
+                      : null,
                 ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -55,8 +63,9 @@ class ReaderPageIndicatorOverlay extends StatelessWidget {
                         ? '$current / $safeTotal'
                         : label,
                     key: const Key('comic-reader-page-indicator-text'),
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: Colors.white),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: eInk ? scheme.onSurface : Colors.white,
+                    ),
                   ),
                 ),
               ),

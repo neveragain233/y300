@@ -8,6 +8,7 @@ import 'package:y300/app/theme/app_layout_tokens.dart';
 import 'package:y300/shared/widgets/adaptive_panel.dart';
 import 'package:y300/shared/widgets/app_confirm_dialog.dart';
 import 'package:y300/features/library_shared/presentation/widgets/library_category_name_dialog.dart';
+import 'package:y300/features/library_shared/presentation/widgets/shelf_work_type_badge.dart';
 import 'package:y300/shared/widgets/app_glass_fab.dart';
 import 'package:y300/shared/widgets/app_status_views.dart';
 import 'package:y300/shared/widgets/eink_scroll_pager.dart';
@@ -1631,7 +1632,7 @@ class _WorkGridState extends State<_WorkGrid> {
                       : null,
                   trailingBadge: item.source == null
                       ? null
-                      : _WorkTypeBadge(
+                      : ShelfWorkTypeBadge(
                           label: LibraryShelfTextResolver.workTypeBadge(
                             l10n,
                             item.source,
@@ -1872,7 +1873,7 @@ class _WorkListState extends State<_WorkList> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               if (item.source != null) ...[
-                                _WorkTypeBadge(
+                                ShelfWorkTypeBadge(
                                   label: LibraryShelfTextResolver.workTypeBadge(
                                     AppLocalizations.of(context),
                                     item.source,
@@ -2022,34 +2023,6 @@ class _UnreadBadge extends StatelessWidget {
               fontWeight: FontWeight.w700,
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _WorkTypeBadge extends StatelessWidget {
-  const _WorkTypeBadge({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    if (label.isEmpty) {
-      return const SizedBox.shrink();
-    }
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.9),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: scheme.onSurfaceVariant,
-          fontWeight: FontWeight.w600,
         ),
       ),
     );

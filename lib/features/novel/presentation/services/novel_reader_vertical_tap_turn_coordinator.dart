@@ -33,6 +33,7 @@ final class NovelReaderVerticalTapTurnCoordinator {
     required VoidCallback onCommitted,
     Duration? duration,
     Curve? curve,
+    Future<void> Function()? beforeJump,
   }) {
     if (_disposed || !step.isFinite || step <= 0) {
       return;
@@ -43,6 +44,7 @@ final class NovelReaderVerticalTapTurnCoordinator {
       onCommitted,
       duration ?? this.duration,
       curve ?? this.curve,
+      beforeJump,
     );
     _pending = pending;
     if (_running) {
@@ -114,11 +116,23 @@ final class NovelReaderVerticalTapTurnCoordinator {
     }
     final generation = ++_generation;
     _runningDirection = pending.direction;
-    await _scrollController.animateTo(
-      target,
-      duration: pending.duration,
-      curve: pending.curve,
-    );
+    if (pending.duration <= Duration.zero) {
+      if (pending.beforeJump != null) {
+        await pending.beforeJump!();
+        if (_disposed ||
+            generation != _generation ||
+            !_scrollController.hasClients) {
+          return;
+        }
+      }
+      _scrollController.jumpTo(target);
+    } else {
+      await _scrollController.animateTo(
+        target,
+        duration: pending.duration,
+        curve: pending.curve,
+      );
+    }
     if (_disposed ||
         generation != _generation ||
         !_scrollController.hasClients) {
@@ -151,6 +165,7 @@ final class _PendingTurn {
     this.onCommitted,
     this.duration,
     this.curve,
+    this.beforeJump,
   );
 
   final NovelReaderVerticalTurnDirection direction;
@@ -158,4 +173,5 @@ final class _PendingTurn {
   final VoidCallback onCommitted;
   final Duration duration;
   final Curve curve;
+  final Future<void> Function()? beforeJump;
 }

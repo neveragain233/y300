@@ -49,11 +49,51 @@ void main() {
           ModalRoute.of(tester.element(close))! as SnapSheetRoute<void>;
       expect(route.transitionDuration, Duration.zero);
       expect(route.backgroundColor, Colors.black);
+      expect(route.sheetBarrierColor, Colors.transparent);
+      expect(route.barrierColor, Colors.transparent);
       expect(route.borderColor, isNotNull);
-      await tester.tap(close);
+      await tester.tapAt(const Offset(10, 10));
       await tester.pump();
       await tester.pump();
       expect(close, findsNothing);
+    },
+  );
+
+  testWidgets(
+    'wide e-ink panel uses transparent barrier and still dismisses on outside tap',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1200, 800);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      await tester.pumpWidget(
+        LocalizedTestApp(
+          home: EInkModeScope(
+            enabled: true,
+            child: Builder(
+              builder: (context) => Scaffold(
+                body: TextButton(
+                  onPressed: () => showAdaptivePanel<void>(
+                    context: context,
+                    builder: (_) => const Text('wide-eink-panel'),
+                  ),
+                  child: const Text('open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pump();
+      final panel = find.byKey(const Key('adaptive-side-panel'));
+      expect(panel, findsOneWidget);
+      final route = ModalRoute.of(tester.element(panel))!;
+      expect(route.barrierColor, Colors.transparent);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pump();
+      await tester.pump();
+      expect(panel, findsNothing);
     },
   );
 

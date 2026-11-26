@@ -2917,9 +2917,14 @@ class _PopupMenuState extends State<PopupMenu>
                             ),
                       shadows: menuShadows(colorScheme, shadow),
                       fill: fill,
-                      dim: colorScheme.surface.withValues(
-                        alpha: math.min(0.4, _levelFadeStep * distance),
-                      ),
+                      dim: colorScheme.shadow.a == 0
+                          ? const Color(0x00000000)
+                          : colorScheme.surface.withValues(
+                              alpha: math.min(0.4, _levelFadeStep * distance),
+                            ),
+                      borderColor: glass == null && colorScheme.shadow.a == 0
+                          ? colorScheme.outline
+                          : null,
                       // 压黑层只跟着玻璃菜单走；实色菜单（关闭档、高对比）
                       // 的底色已经由主题保证对比。
                       scrim: glass == null
@@ -3141,6 +3146,7 @@ class PopupMenuCard extends SingleChildRenderObjectWidget {
     required this.glass,
     this.scrim = const Color(0x00000000),
     this.rim,
+    this.borderColor,
     required this.bare,
     super.child,
   });
@@ -3162,6 +3168,7 @@ class PopupMenuCard extends SingleChildRenderObjectWidget {
 
   final LiquidGlassStyle? glass;
   final LiquidGlassRim? rim;
+  final Color? borderColor;
 
   /// Leaves the glass out while the popup's platter bends the backdrop.
   final bool bare;
@@ -3177,6 +3184,7 @@ class PopupMenuCard extends SingleChildRenderObjectWidget {
       glass: glass,
       scrim: scrim,
       rim: rim,
+      borderColor: borderColor,
       bare: bare,
     );
   }
@@ -3192,6 +3200,7 @@ class PopupMenuCard extends SingleChildRenderObjectWidget {
       ..glass = glass
       ..scrim = scrim
       ..rim = rim
+      ..borderColor = borderColor
       ..bare = bare;
   }
 }
@@ -3206,6 +3215,7 @@ class _RenderPopupMenuCard extends RenderProxyBox {
     required LiquidGlassStyle? glass,
     required Color scrim,
     required LiquidGlassRim? rim,
+    required Color? borderColor,
     required bool bare,
   }) : _grow = grow,
        _origin = origin,
@@ -3215,6 +3225,7 @@ class _RenderPopupMenuCard extends RenderProxyBox {
        _glass = glass,
        _scrim = scrim,
        _rim = rim,
+       _borderColor = borderColor,
        _bare = bare;
 
   late final _pane = LiquidGlassPane(markNeedsPaint);
@@ -3295,6 +3306,15 @@ class _RenderPopupMenuCard extends RenderProxyBox {
     markNeedsPaint();
   }
 
+  Color? _borderColor;
+  set borderColor(Color? value) {
+    if (value == _borderColor) {
+      return;
+    }
+    _borderColor = value;
+    markNeedsPaint();
+  }
+
   bool _bare;
   set bare(bool value) {
     if (value == _bare) {
@@ -3367,6 +3387,16 @@ class _RenderPopupMenuCard extends RenderProxyBox {
         );
       }
       canvas.drawPath(surface, Paint()..color = _fill);
+      final borderColor = _borderColor;
+      if (borderColor != null && rect.shortestSide > 1) {
+        canvas.drawRSuperellipse(
+          corners.toRSuperellipse(rect.deflate(0.5).shift(offset)),
+          Paint()
+            ..color = borderColor
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1,
+        );
+      }
     } else if (_bare) {
       _pane.clear();
     } else {

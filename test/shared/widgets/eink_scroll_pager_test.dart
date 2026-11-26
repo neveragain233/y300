@@ -9,6 +9,7 @@ import 'package:y300/core/eink/eink_hardware_page_keys.dart';
 import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/core/eink/eink_page_ripple.dart';
 import 'package:y300/core/eink/eink_paging_router.dart';
+import 'package:y300/features/reader_shared/presentation/reader_preferences/hardware_page_keys_provider.dart';
 import 'package:y300/shared/widgets/eink_scroll_pager.dart';
 
 const _upKey = Key('eink-corner-page-up');
@@ -394,4 +395,72 @@ void main() {
     await tester.pump();
     expect(second.offset, greaterThan(0));
   });
+
+  testWidgets(
+    'syncHardwarePageKeys drives scroll and ripple only in eInk mode',
+    (tester) async {
+      final harness = _Harness(edgeTapPaging: false);
+      addTearDown(harness.dispose);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      final scopeEnabled = ValueNotifier<bool>(false);
+      addTearDown(scopeEnabled.dispose);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            eInkPagingRouterProvider.overrideWith((ref) => harness.router),
+            eInkEdgeTapPagingProvider.overrideWithValue(false),
+            hardwarePageKeysEnabledProvider.overrideWith(
+              () => _FixedHardwareKeysController(true),
+            ),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: ValueListenableBuilder<bool>(
+                valueListenable: scopeEnabled,
+                builder: (context, enabled, _) => EInkModeScope(
+                  enabled: enabled,
+                  child: EInkScrollPager(
+                    controller: controller,
+                    syncHardwarePageKeys: true,
+                    child: ListView(
+                      controller: controller,
+                      children: const [SizedBox(height: 2000)],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(harness.keys.enabledCalls, isEmpty);
+
+      scopeEnabled.value = true;
+      await tester.pump();
+      await tester.pump();
+      expect(harness.keys.enabledCalls, [true]);
+
+      harness.keys.controller.add(HardwarePageKeyDirection.next);
+      await tester.pump();
+      await tester.pump();
+      expect(harness.ripple.calls, 1);
+      expect(controller.offset, greaterThan(0));
+
+      scopeEnabled.value = false;
+      await tester.pump();
+      expect(harness.keys.enabledCalls, [true, false]);
+    },
+  );
+}
+
+class _FixedHardwareKeysController extends HardwarePageKeysController {
+  _FixedHardwareKeysController(this._enabled);
+
+  final bool _enabled;
+
+  @override
+  Future<bool> build() async => _enabled;
 }

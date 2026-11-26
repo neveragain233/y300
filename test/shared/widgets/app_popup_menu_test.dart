@@ -4,10 +4,14 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:prism_ui/color.dart';
+import 'package:prism_ui/liquid_glass.dart';
 import 'package:prism_ui/popup.dart' as prism_popup;
 import 'package:prism_ui/theme_data.dart' as prism;
 import 'package:y300/app/settings/app_glass_level.dart';
 import 'package:y300/app/theme/app_theme.dart';
+import 'package:y300/app/theme/app_theme_family.dart';
+import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/shared/widgets/app_glass_environment.dart';
 import 'package:y300/shared/widgets/app_popup_menu.dart';
 import 'package:y300/shared/widgets/app_prism_theme.dart';
@@ -714,6 +718,42 @@ void main() {
         find.byType(prism_popup.PopupMenuCard),
       );
       expect(menuCardRect.right, closeTo(buttonRect.right, 2));
+    },
+  );
+
+  testWidgets(
+    'e-ink popup menu suppresses shadows/scrims and dismisses on outside tap',
+    (tester) async {
+      final eInkTheme = AppTheme.build(
+        family: AppThemeFamily.warmPaper,
+        brightness: Brightness.light,
+        eInkMode: true,
+      );
+      final prismScheme = prismColorSchemeOf(eInkTheme.colorScheme);
+      expect(menuShadows(prismScheme), isEmpty);
+      expect(prismScheme.alertScrim, Colors.transparent);
+
+      var canceled = 0;
+      await tester.pumpWidget(
+        EInkModeScope(
+          enabled: true,
+          child: _menuApp(
+            theme: eInkTheme,
+            reduceMotion: true,
+            items: (context) => const [
+              AppPopupMenuItem<String>(value: 'refresh', label: '刷新页面'),
+            ],
+            onCanceled: () => canceled++,
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(const Key('menu-button')));
+      await tester.pump();
+      expect(find.text('刷新页面'), findsOneWidget);
+      await tester.tapAt(const Offset(8, 8));
+      await tester.pump();
+      expect(canceled, 1);
+      expect(find.text('刷新页面'), findsNothing);
     },
   );
 }

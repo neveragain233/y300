@@ -32,7 +32,9 @@ class AppGroupedSection extends StatelessWidget {
         : scheme.brightness == Brightness.dark
         ? scheme.surfaceContainer
         : scheme.surfaceContainerLowest;
-    final dividerColor = scheme.outlineVariant.withValues(alpha: 0.6);
+    final dividerColor = eInk
+        ? scheme.outlineVariant
+        : scheme.outlineVariant.withValues(alpha: 0.6);
     return Padding(
       padding: margin,
       child: Column(

@@ -8,7 +8,10 @@ final class ForumNativeSurfaceShadows {
   static const double cardBlurRadius = 7;
   static const Offset cardOffset = Offset(0, 2);
 
-  static List<BoxShadow> card(Color stateLayer) {
+  static List<BoxShadow> card(Color stateLayer, {bool eInk = false}) {
+    if (eInk) {
+      return const <BoxShadow>[];
+    }
     return <BoxShadow>[
       BoxShadow(
         color: stateLayer.withValues(alpha: cardAlpha),

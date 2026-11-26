@@ -217,7 +217,7 @@ class _SwitchState extends State<Switch> with TickerProviderStateMixin {
             on,
           )!;
     final shadows = [
-      if (lift > 0)
+      if (lift > 0 && colorScheme.shadow.a > 0)
         BoxShadow(
           color: colorScheme.shadow.withValues(alpha: 0.2 * lift),
           offset: const Offset(0, 2),

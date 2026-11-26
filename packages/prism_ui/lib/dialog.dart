@@ -46,10 +46,11 @@ Future<T?> showFloatingDialog<T>({
   required Widget child,
   bool dismissible = true,
   bool useRootNavigator = false,
+  Color? barrierColor,
 }) {
   return Navigator.of(context, rootNavigator: useRootNavigator).push<T>(
     _AlertRoute<T>(
-      barrierColor: context.colorScheme.alertScrim,
+      barrierColor: barrierColor ?? context.colorScheme.alertScrim,
       barrierDismissible: dismissible,
       barrierLabel: dismissible ? UiLocalizations.of(context).close : null,
       reduceMotion: context.disableAnimations,
@@ -131,7 +132,7 @@ mixin AlertMotionRouteMixin<T> on PopupRoute<T> {
       onDismiss: onBarrierDismiss,
     );
     final barrierColor = this.barrierColor;
-    if (offstage || barrierColor == null) {
+    if (offstage || barrierColor == null || barrierColor.a == 0) {
       return barrier;
     }
     if (reduceMotion) {
@@ -360,7 +361,17 @@ class _AlertFrame extends StatelessWidget {
             constraints: const BoxConstraints(minWidth: _minWidth),
             child: Surface(
               color: color,
-              shape: AppShape.all(AppCorner.alert),
+              shape:
+                  !LiquidGlassScope.of(context) &&
+                      context.colorScheme.shadow.a == 0
+                  ? RoundedSuperellipseBorder(
+                      borderRadius: AppRadius.all(AppCorner.alert),
+                      side: BorderSide(
+                        color: context.colorScheme.outline,
+                        width: 1,
+                      ),
+                    )
+                  : AppShape.all(AppCorner.alert),
               child: child,
             ),
           ),

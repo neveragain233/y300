@@ -95,6 +95,7 @@
         "test/features/novel/presentation/novel_reader_chapter_turn_test.dart",
         "test/features/novel/presentation/novel_reader_complex_html_bounded_fit_renderer_test.dart",
         "test/features/novel/presentation/novel_reader_delayed_loading_boundary_test.dart",
+        "test/features/novel/presentation/novel_reader_eink_paging_test.dart",
         "test/features/novel/presentation/novel_reader_font_integration_test.dart",
         "test/features/novel/presentation/novel_reader_font_settings_test.dart",
         "test/features/novel/presentation/novel_reader_html_document_view_test.dart",

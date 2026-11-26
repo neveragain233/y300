@@ -194,6 +194,7 @@ class EInkScrollPageHandler extends ChangeNotifier implements EInkPageHandler {
   bool _canPageUp = false;
   bool _canPageDown = false;
   bool _disposed = false;
+  int _jumpToken = 0;
 
   ScrollController get controller => _controller;
 
@@ -202,6 +203,7 @@ class EInkScrollPageHandler extends ChangeNotifier implements EInkPageHandler {
     if (identical(_controller, controller)) {
       return;
     }
+    _jumpToken++;
     _controller.removeListener(_syncBounds);
     _controller = controller;
     _controller.addListener(_syncBounds);
@@ -261,7 +263,11 @@ class EInkScrollPageHandler extends ChangeNotifier implements EInkPageHandler {
   }
 
   void _jump(int direction) {
-    if (_controller.positions.length != 1) {
+    unawaited(_performJump(direction));
+  }
+
+  Future<void> _performJump(int direction) async {
+    if (_disposed || _controller.positions.length != 1) {
       return;
     }
     final position = _controller.position;
@@ -280,18 +286,36 @@ class EInkScrollPageHandler extends ChangeNotifier implements EInkPageHandler {
     if ((target - position.pixels).abs() < 0.5) {
       return;
     }
-    _controller.jumpTo(target);
-    unawaited(
-      ripple.triggerPageRipple(
-        forward: direction > 0,
-        speed: EInkRippleSpeed.standard,
-      ),
+    final token = ++_jumpToken;
+    final controller = _controller;
+    await ripple.triggerPageRippleBounded(
+      forward: direction > 0,
+      speed: EInkRippleSpeed.standard,
     );
+    if (_disposed ||
+        token != _jumpToken ||
+        !identical(_controller, controller) ||
+        controller.positions.length != 1) {
+      return;
+    }
+    final latestPosition = controller.position;
+    if (!latestPosition.hasContentDimensions ||
+        !latestPosition.hasViewportDimension) {
+      return;
+    }
+    final clampedTarget = target
+        .clamp(latestPosition.minScrollExtent, latestPosition.maxScrollExtent)
+        .toDouble();
+    if ((clampedTarget - latestPosition.pixels).abs() < 0.5) {
+      return;
+    }
+    controller.jumpTo(clampedTarget);
   }
 
   @override
   void dispose() {
     _disposed = true;
+    _jumpToken++;
     _controller.removeListener(_syncBounds);
     super.dispose();
   }

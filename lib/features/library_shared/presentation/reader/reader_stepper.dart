@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/l10n/app_localizations.dart';
 import 'package:y300/shared/widgets/app_confirm_dialog.dart';
 import 'package:y300/shared/widgets/app_text_input.dart';
@@ -362,12 +363,15 @@ class _StepButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final eInk = EInkModeScope.of(context);
     final foreground = enabled
         ? scheme.onSurface
         : scheme.onSurface.withValues(alpha: 0.32);
     final fill = enabled
         ? scheme.surfaceContainerHigh
-        : scheme.surfaceContainerHigh.withValues(alpha: 0.45);
+        : (eInk
+              ? scheme.surface
+              : scheme.surfaceContainerHigh.withValues(alpha: 0.45));
     return Semantics(
       button: true,
       enabled: enabled,

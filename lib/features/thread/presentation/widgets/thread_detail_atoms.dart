@@ -109,19 +109,25 @@ class ThreadPill extends StatelessWidget {
   }
 }
 
-BoxDecoration _cardDecoration(ThreadDetailNativePalette palette) {
+BoxDecoration _cardDecoration(
+  ThreadDetailNativePalette palette, {
+  bool eInk = false,
+}) {
   return BoxDecoration(
     color: palette.card,
     borderRadius: BorderRadius.circular(12),
-    boxShadow: ForumNativeSurfaceShadows.card(palette.stateLayer),
+    boxShadow: ForumNativeSurfaceShadows.card(palette.stateLayer, eInk: eInk),
   );
 }
 
-BoxDecoration _highlightedCardDecoration(ThreadDetailNativePalette palette) {
+BoxDecoration _highlightedCardDecoration(
+  ThreadDetailNativePalette palette, {
+  bool eInk = false,
+}) {
   return BoxDecoration(
     color: palette.accent.withValues(alpha: 0.10),
     borderRadius: BorderRadius.circular(12),
-    boxShadow: ForumNativeSurfaceShadows.card(palette.stateLayer),
+    boxShadow: ForumNativeSurfaceShadows.card(palette.stateLayer, eInk: eInk),
   );
 }
 

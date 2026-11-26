@@ -336,21 +336,31 @@ class _EditMenuState extends State<_EditMenu>
         borderRadius: AppRadius.all(corner),
         hold: hold,
         steadyFrost: true,
-        shadows: [
-          BoxShadow(
-            color: colorScheme.shadow.withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        shadows: colorScheme.shadow.a == 0
+            ? const []
+            : [
+                BoxShadow(
+                  color: colorScheme.shadow.withValues(alpha: 0.04),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
         child: child,
       );
     }
+    final flatBorder = colorScheme.shadow.a == 0;
     return Surface(
       color: SurfaceLevel.floatingOf(colorScheme).colorOf(colorScheme),
-      shadowColor: colorScheme.shadow.withValues(alpha: 0.6),
-      elevation: 3,
-      shape: AppShape.all(corner),
+      shadowColor: flatBorder
+          ? Colors.transparent
+          : colorScheme.shadow.withValues(alpha: 0.6),
+      elevation: flatBorder ? 0 : 3,
+      shape: flatBorder
+          ? RoundedSuperellipseBorder(
+              borderRadius: AppRadius.all(corner),
+              side: BorderSide(color: colorScheme.outline, width: 1),
+            )
+          : AppShape.all(corner),
       child: child,
     );
   }

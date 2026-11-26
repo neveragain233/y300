@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yamibo_forum_client/yamibo_forum_client_contracts.dart';
 import 'package:y300/app/theme/app_theme_semantics.dart';
+import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/features/composer_shared/presentation/widgets/composer_sticker_input.dart';
 import 'package:y300/features/messages/data/private_message_compose_repository_provider.dart';
 import 'package:y300/features/messages/domain/private_message_recipient_selection.dart';
@@ -277,7 +278,10 @@ class _PrivateMessageBatchComposerState
             child: DecoratedBox(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(24),
-                boxShadow: ForumNativeSurfaceShadows.card(palette.stateLayer),
+                boxShadow: ForumNativeSurfaceShadows.card(
+                  palette.stateLayer,
+                  eInk: EInkModeScope.of(context),
+                ),
               ),
               child: Material(
                 key: const Key('message-compose-dock'),

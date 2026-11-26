@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:y300/app/theme/app_theme.dart';
+import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/features/library_shared/presentation/reader/reader_chrome_palette.dart';
 import 'package:y300/features/library_shared/presentation/reader/reader_models.dart';
 import 'package:y300/features/library_shared/presentation/reader/reader_progress_control.dart';
@@ -26,9 +28,16 @@ class ReaderBottomOverlayPanel extends StatelessWidget {
         onSurface: palette.chromeForeground,
       ),
     );
+    final eInk = EInkModeScope.of(context);
+    final borderColor = AppTheme.eInkBorderColor(
+      ThemeData.estimateBrightnessForColor(palette.chromeBackground),
+    );
     return Material(
       key: const Key('shared-reader-bottom-overlay-panel'),
       color: palette.chromeBackground,
+      shape: eInk
+          ? Border(top: BorderSide(color: borderColor, width: 1))
+          : null,
       child: SafeArea(
         top: false,
         bottom: false,

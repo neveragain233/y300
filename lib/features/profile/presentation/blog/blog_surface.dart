@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:y300/app/theme/app_theme_semantics.dart';
+import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/shared/widgets/forum_native_surface.dart';
 
 /// Shared reading surface for summaries, articles, comments and draft previews.
@@ -25,7 +26,10 @@ class BlogSurface extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: radius,
-        boxShadow: ForumNativeSurfaceShadows.card(native.stateLayer),
+        boxShadow: ForumNativeSurfaceShadows.card(
+          native.stateLayer,
+          eInk: EInkModeScope.of(context),
+        ),
       ),
       child: Material(
         color: native.card,

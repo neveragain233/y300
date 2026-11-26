@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:prism_ui/dialog.dart' as prism;
+import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/l10n/app_localizations.dart';
 import 'package:y300/shared/widgets/app_confirm_dialog.dart';
 import 'package:y300/shared/widgets/app_text_input.dart';
@@ -18,9 +19,13 @@ Future<String?> showLibraryCategoryNameDialog(
   Key? fieldKey,
   Key? confirmKey,
 }) {
+  final eInk =
+      EInkModeScope.of(context) ||
+      Theme.of(context).colorScheme.scrim == Colors.transparent;
   return prism.showFloatingDialog<String>(
     context: context,
     useRootNavigator: true,
+    barrierColor: eInk ? Colors.transparent : null,
     child: _LibraryCategoryNameDialog(
       title: title,
       hintText: hintText,

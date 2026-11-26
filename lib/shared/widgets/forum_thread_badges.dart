@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:yamibo_forum_client/yamibo_forum_client_contracts.dart';
 import 'package:y300/app/theme/forum_thread_badge_theme.dart';
+import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/l10n/app_localizations.dart';
 
 /// Status markers shared by forum, personal-topic and reply directories.
@@ -52,6 +53,7 @@ class _ForumThreadBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final eInk = EInkModeScope.of(context);
     return Container(
       constraints: const BoxConstraints(minWidth: 30, minHeight: 20),
       // Offset the line box slightly upward to balance visible glyph whitespace.
@@ -59,13 +61,15 @@ class _ForumThreadBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.background,
         borderRadius: BorderRadius.circular(8),
-        boxShadow: [
-          BoxShadow(
-            color: colors.foreground.withValues(alpha: 0.05),
-            blurRadius: 7,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        boxShadow: eInk
+            ? null
+            : [
+                BoxShadow(
+                  color: colors.foreground.withValues(alpha: 0.05),
+                  blurRadius: 7,
+                  offset: const Offset(0, 2),
+                ),
+              ],
       ),
       child: Center(
         // Center within the minimum size without expanding the badge in Wrap.

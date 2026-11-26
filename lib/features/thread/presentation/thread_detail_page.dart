@@ -633,6 +633,7 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
                   ? _repliesHeaderHeight
                   : 56,
               edgeBottomInset: _controlsHeight + 16,
+              syncHardwarePageKeys: true,
               child: NotificationListener<ScrollMetricsNotification>(
                 onNotification: _handleThreadMetricsNotification,
                 child: NotificationListener<ScrollNotification>(

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:y300/app/theme/app_theme.dart';
+import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/features/library_shared/presentation/reader/reader_chrome_palette.dart';
 import 'package:y300/features/library_shared/presentation/reader/reader_models.dart';
 import 'package:y300/l10n/app_localizations.dart';
@@ -38,9 +40,16 @@ class ReaderTopOverlayBar extends StatelessWidget {
         onSurface: palette.chromeForeground,
       ),
     );
+    final eInk = EInkModeScope.of(context);
+    final borderColor = AppTheme.eInkBorderColor(
+      ThemeData.estimateBrightnessForColor(palette.chromeBackground),
+    );
     return Material(
       key: const Key('shared-reader-top-overlay-bar'),
       color: palette.chromeBackground,
+      shape: eInk
+          ? Border(bottom: BorderSide(color: borderColor, width: 1))
+          : null,
       child: SafeArea(
         bottom: false,
         // 使用实际文字高度，兼容系统回退字体和大字号的行度量。

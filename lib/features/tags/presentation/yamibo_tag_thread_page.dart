@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:y300/app/navigation/main_shell_bottom_inset.dart';
+import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/shared/widgets/forum_thread_list_tile.dart';
 import 'package:y300/app/navigation/adaptive_detail_host.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -279,7 +280,10 @@ class _TagHeaderCard extends StatelessWidget {
         : AppLocalizations.of(context).commonPageOf(page, total);
     return DecoratedBox(
       key: const Key('yamibo-tag-header-card'),
-      decoration: _tagSurfaceDecoration(palette),
+      decoration: _tagSurfaceDecoration(
+        palette,
+        eInk: EInkModeScope.of(context),
+      ),
       child: Material(
         color: palette.surfaceContainerLow,
         borderRadius: BorderRadius.circular(12),
@@ -571,13 +575,17 @@ class _TagMetric extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final eInk = EInkModeScope.of(context);
     return Semantics(
       label: semanticsLabel,
       child: ExcludeSemantics(
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: palette.surfaceContainerHigh.withValues(alpha: 0.42),
+            color: eInk
+                ? palette.surfaceContainerLow
+                : palette.surfaceContainerHigh.withValues(alpha: 0.42),
             borderRadius: BorderRadius.circular(8),
+            border: eInk ? Border.all(color: palette.outlineSoft) : null,
           ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 24),
@@ -617,10 +625,14 @@ class _TagForumChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final eInk = EInkModeScope.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: palette.surfaceContainerHigh.withValues(alpha: 0.42),
+        color: eInk
+            ? palette.surfaceContainerLow
+            : palette.surfaceContainerHigh.withValues(alpha: 0.42),
         borderRadius: BorderRadius.circular(8),
+        border: eInk ? Border.all(color: palette.outlineSoft) : null,
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
@@ -724,16 +736,19 @@ ButtonStyle _tagPageButtonStyle(
   BuildContext context,
   ForumDisplayThemePalette palette,
 ) {
+  final eInk = EInkModeScope.of(context);
+  final bg = eInk
+      ? palette.surfaceContainerLow
+      : palette.surfaceContainerHigh.withValues(alpha: 0.42);
   return TextButton.styleFrom(
-    backgroundColor: palette.surfaceContainerHigh.withValues(alpha: 0.42),
-    disabledBackgroundColor: palette.surfaceContainerHigh.withValues(
-      alpha: 0.42,
-    ),
+    backgroundColor: bg,
+    disabledBackgroundColor: bg,
     foregroundColor: palette.muted,
     disabledForegroundColor: palette.disabledText,
     padding: const EdgeInsets.symmetric(horizontal: 14),
     minimumSize: const Size(0, 34),
     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    side: eInk ? BorderSide(color: palette.outlineSoft) : null,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
     textStyle: Theme.of(context).textTheme.labelMedium
         ?.copyWith(fontWeight: FontWeight.w700),
@@ -790,7 +805,10 @@ class _BlockedTagThreadList extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return DecoratedBox(
       key: const Key('yamibo-tag-blocked'),
-      decoration: _tagSurfaceDecoration(palette),
+      decoration: _tagSurfaceDecoration(
+        palette,
+        eInk: EInkModeScope.of(context),
+      ),
       child: Material(
         color: palette.surfaceContainerLow,
         borderRadius: BorderRadius.circular(12),
@@ -840,9 +858,12 @@ class _TagPageErrorView extends StatelessWidget {
   }
 }
 
-BoxDecoration _tagSurfaceDecoration(ForumDisplayThemePalette palette) {
+BoxDecoration _tagSurfaceDecoration(
+  ForumDisplayThemePalette palette, {
+  bool eInk = false,
+}) {
   return BoxDecoration(
     borderRadius: BorderRadius.circular(12),
-    boxShadow: ForumNativeSurfaceShadows.card(palette.stateLayer),
+    boxShadow: ForumNativeSurfaceShadows.card(palette.stateLayer, eInk: eInk),
   );
 }

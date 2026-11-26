@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yamibo_forum_client/yamibo_forum_client_contracts.dart';
+import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/core/network/yamibo_forum_transport_providers.dart';
 import 'package:y300/features/cache/data/providers/image_cache_providers.dart';
 import 'package:y300/features/cache/domain/models/forum_image_load_spec.dart';
@@ -66,7 +67,10 @@ class UserThreadCard extends ConsumerWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: radius,
-        boxShadow: ForumNativeSurfaceShadows.card(palette.stateLayer),
+        boxShadow: ForumNativeSurfaceShadows.card(
+          palette.stateLayer,
+          eInk: EInkModeScope.of(context),
+        ),
       ),
       child: Material(
         color: palette.card,
@@ -343,9 +347,8 @@ class _ThreadPreviewImageState extends ConsumerState<_ThreadPreviewImage> {
               );
     final errorPlaceholder = Container(
       alignment: Alignment.center,
-      color: Theme.of(
-        context,
-      ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.38),
+      color: Theme.of(context).colorScheme.surfaceContainerHighest
+          .withValues(alpha: 0.38),
       child: ImageRetryPlaceholder(
         onRetry: _retryImage,
         retryButtonKey: ValueKey(

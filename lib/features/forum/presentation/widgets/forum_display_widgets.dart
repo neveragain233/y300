@@ -19,6 +19,7 @@ import 'package:y300/features/content_filter/presentation/widgets/thread_block_m
 import 'package:y300/features/forum/domain/services/forum_chrome_image_adapter.dart';
 import 'package:y300/features/forum/presentation/forum_display_content_projection.dart';
 import 'package:y300/features/forum/presentation/forum_display_state.dart';
+import 'package:y300/features/forum/presentation/widgets/forum_display_small_badge.dart';
 import 'package:y300/features/forum/presentation/widgets/forum_display_theme.dart';
 import 'package:y300/shared/widgets/app_capsule_tab_bar.dart';
 import 'package:y300/shared/widgets/app_popup_menu.dart';
@@ -552,19 +553,22 @@ class _ForumDisplayGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(12);
+    final eInk = EInkModeScope.of(context);
     final content = DecoratedBox(
       key: keyOverride,
       decoration: BoxDecoration(
         color: palette.surfaceContainer,
         borderRadius: radius,
         border: Border.all(color: palette.outlineSoft),
-        boxShadow: [
-          BoxShadow(
-            color: palette.stateLayer.withValues(alpha: shadowAlpha),
-            blurRadius: shadowBlurRadius,
-            offset: shadowOffset,
-          ),
-        ],
+        boxShadow: eInk
+            ? null
+            : [
+                BoxShadow(
+                  color: palette.stateLayer.withValues(alpha: shadowAlpha),
+                  blurRadius: shadowBlurRadius,
+                  offset: shadowOffset,
+                ),
+              ],
       ),
       child: ClipRRect(borderRadius: radius, child: child),
     );
@@ -1174,7 +1178,7 @@ class _TopEntryTile extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _SmallBadge(
+              ForumDisplaySmallBadge(
                 label: entry.badgeLabel.isNotEmpty
                     ? entry.badgeLabel
                     : (entry.isAnnouncement
@@ -1320,10 +1324,14 @@ class _ThreadCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final badges = thread.effectiveBadges;
     final titleColor = _parseColor(thread.titleColorHex) ?? palette.threadTitle;
+    final eInk = EInkModeScope.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        boxShadow: ForumNativeSurfaceShadows.card(palette.stateLayer),
+        boxShadow: ForumNativeSurfaceShadows.card(
+          palette.stateLayer,
+          eInk: eInk,
+        ),
       ),
       child: Material(
         color: palette.surfaceContainerLow,
@@ -1518,6 +1526,7 @@ class _ThreadTagChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isClickable = thread.sourceTagUrl?.trim().isNotEmpty == true;
+    final eInk = EInkModeScope.of(context);
     return InkWell(
       key: Key('forum-thread-tag-${thread.tid}'),
       borderRadius: BorderRadius.circular(8),
@@ -1531,12 +1540,14 @@ class _ThreadTagChip extends StatelessWidget {
           heightFactor: 1,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: palette.surfaceContainerHigh.withValues(alpha: 0.42),
+              color: eInk
+                  ? palette.surfaceContainerLow
+                  : palette.surfaceContainerHigh.withValues(alpha: 0.42),
               borderRadius: BorderRadius.circular(8),
-              border: isClickable
-                  ? null
-                  : Border.all(color: palette.outlineSoft),
-              boxShadow: isClickable
+              border: !isClickable || eInk
+                  ? Border.all(color: palette.outlineSoft)
+                  : null,
+              boxShadow: isClickable && !eInk
                   ? [
                       BoxShadow(
                         color: palette.stateLayer.withValues(alpha: 0.045),
@@ -1612,12 +1623,16 @@ class _MetricChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final eInk = EInkModeScope.of(context);
     return Container(
       constraints: const BoxConstraints(minHeight: 24),
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
-        color: palette.surfaceContainerHigh.withValues(alpha: 0.42),
+        color: eInk
+            ? palette.surfaceContainerLow
+            : palette.surfaceContainerHigh.withValues(alpha: 0.42),
         borderRadius: BorderRadius.circular(8),
+        border: eInk ? Border.all(color: palette.outlineSoft) : null,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1636,55 +1651,6 @@ class _MetricChip extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _SmallBadge extends StatelessWidget {
-  const _SmallBadge({
-    required this.label,
-    required this.accentColor,
-    required this.palette,
-  });
-
-  final String label;
-  final Color accentColor;
-  final ForumDisplayThemePalette palette;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: palette.surfaceContainerHigh.withValues(alpha: 0.42),
-        borderRadius: BorderRadius.circular(8),
-        boxShadow: [
-          BoxShadow(
-            color: palette.stateLayer.withValues(alpha: 0.045),
-            blurRadius: 5,
-            offset: const Offset(0, 1.5),
-          ),
-        ],
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minWidth: 26, minHeight: 18),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-          child: Center(
-            widthFactor: 1,
-            heightFactor: 1,
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: accentColor,
-                height: 1.1,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }

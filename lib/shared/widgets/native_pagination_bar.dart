@@ -170,19 +170,30 @@ ButtonStyle _pageButtonStyle(ThemeData theme) {
   final scheme = theme.colorScheme;
   final native = theme.y300NativeContent;
   final isDark = theme.brightness == Brightness.dark;
-  final background =
-      (isDark
-              ? scheme.surfaceContainerHighest
-              : Color.lerp(scheme.secondaryContainer, native.card, 0.58)!)
-          .withValues(alpha: 0.42);
+  final eInk = scheme.shadow == Colors.transparent;
+  final background = eInk
+      ? scheme.surface
+      : (isDark
+                ? scheme.surfaceContainerHighest
+                : Color.lerp(scheme.secondaryContainer, native.card, 0.58)!)
+            .withValues(alpha: 0.42);
   return TextButton.styleFrom(
     backgroundColor: background,
     disabledBackgroundColor: background,
-    foregroundColor: isDark ? scheme.primary : native.accent,
+    foregroundColor: eInk
+        ? scheme.onSurface
+        : (isDark ? scheme.primary : native.accent),
     disabledForegroundColor: isDark
         ? scheme.onSurfaceVariant.withValues(alpha: 0.44)
         : native.disabled,
     padding: const EdgeInsets.symmetric(horizontal: 14),
+    side: eInk
+        ? BorderSide(
+            color: scheme.brightness == Brightness.dark
+                ? const Color(0xFFB0B0B0)
+                : const Color(0xFF2E2E2E),
+          )
+        : null,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
     textStyle: theme.textTheme.labelMedium?.copyWith(
       fontWeight: FontWeight.w700,

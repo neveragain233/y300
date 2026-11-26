@@ -4432,7 +4432,7 @@
   "threadControlsGroupNavigation": "导航",
   "threadControlsGroupScrolling": "滚动",
   "readerHardwarePageKeys": "硬件键翻页",
-  "readerHardwarePageKeysSubtitle": "使用音量键或侧边翻页键翻页，仅在阅读器内生效",
+  "readerHardwarePageKeysSubtitle": "使用音量键或侧边翻页键翻页，仅在阅读器与看帖页生效",
   "readerImmersiveFullscreen": "沉浸全屏阅读",
   "readerImmersiveFullscreenSubtitle": "隐藏状态栏与底部导航条，仅在阅读器内生效",
   "appearanceTextSectionTitle": "文字",

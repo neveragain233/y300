@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
+import android.util.Log
 import android.view.KeyEvent
 import android.view.Surface
 import io.flutter.embedding.android.FlutterActivity
@@ -32,6 +33,7 @@ class MainActivity : FlutterActivity() {
         const val EINK_KEYS_CHANNEL = "com.adws.y300/eink_keys"
         const val DISPLAY_METRICS_CHANNEL = "com.adws.y300/display_metrics"
         const val STORAGE_PERMISSION_REQUEST = 7301
+        private const val EPDC_LOG_TAG = "Y300Epdc"
 
         // 掌阅 SmartOS 的 EPDC 翻页模式；方向码按屏幕旋转各取一档。
         private const val EPDC_FORCE_MODE_PAGE_TURN = 0x01000063
@@ -43,6 +45,8 @@ class MainActivity : FlutterActivity() {
 
         @Volatile
         private var epdcAvailable = false
+        @Volatile
+        private var epdcErrorLogged = false
         private var epdcPostMethod: Method? = null
         private var epdcForceMethod: Method? = null
         private var epdcTarget: Any? = null
@@ -194,7 +198,11 @@ class MainActivity : FlutterActivity() {
                 forceMethod.invoke(forceTarget, EPDC_FORCE_MODE_PAGE_TURN)
             }
             true
-        } catch (_: Throwable) {
+        } catch (t: Throwable) {
+            if (!epdcErrorLogged) {
+                epdcErrorLogged = true
+                Log.w(EPDC_LOG_TAG, "triggerPageRipple failed", t)
+            }
             false
         }
     }
@@ -265,11 +273,16 @@ class MainActivity : FlutterActivity() {
                 epdcTarget = target
                 epdcAvailable = postMethod != null &&
                     (Modifier.isStatic(postMethod.modifiers) || target != null)
-            } catch (_: Throwable) {
+                Log.i(
+                    EPDC_LOG_TAG,
+                    "probe: available=$epdcAvailable post=${postMethod?.name} force=${forceMethod?.name} hasTarget=${target != null}",
+                )
+            } catch (t: Throwable) {
                 epdcAvailable = false
                 epdcPostMethod = null
                 epdcForceMethod = null
                 epdcTarget = null
+                Log.i(EPDC_LOG_TAG, "probe failed: ${t.javaClass.simpleName}: ${t.message}")
             } finally {
                 epdcProbed = true
             }

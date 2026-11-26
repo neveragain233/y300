@@ -6576,7 +6576,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerHardwarePageKeys => '硬件键翻页';
 
   @override
-  String get readerHardwarePageKeysSubtitle => '使用音量键或侧边翻页键翻页，仅在阅读器内生效';
+  String get readerHardwarePageKeysSubtitle => '使用音量键或侧边翻页键翻页，仅在阅读器与看帖页生效';
 
   @override
   String get readerImmersiveFullscreen => '沉浸全屏阅读';
@@ -13657,7 +13657,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get readerHardwarePageKeys => '硬體鍵翻頁';
 
   @override
-  String get readerHardwarePageKeysSubtitle => '使用音量鍵或側邊翻頁鍵翻頁，僅在閱讀器內生效';
+  String get readerHardwarePageKeysSubtitle => '使用音量鍵或側邊翻頁鍵翻頁，僅在閱讀器與看帖頁生效';
 
   @override
   String get readerImmersiveFullscreen => '沉浸全屏閱讀';

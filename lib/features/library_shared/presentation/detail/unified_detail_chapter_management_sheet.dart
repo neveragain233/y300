@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:prism_ui/dialog.dart' as prism;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/shared/widgets/app_grouped_list.dart';
 import 'package:y300/features/library_shared/domain/contracts/detail_module_adapter.dart';
 import 'package:y300/features/library_shared/presentation/services/library_detail_text_resolver.dart';
@@ -532,9 +533,13 @@ class _UnifiedDetailChapterManagementSheetState
   Future<void> _promptRename(DetailManagedChapter chapter) async {
     // 取消与「清空以恢复来源名」都会得到空标题，用包装对象区分二者：
     // 返回 null = 用户取消，返回对象且 customTitle 为 null = 用户要求恢复。
+    final eInk =
+        EInkModeScope.of(context) ||
+        Theme.of(context).colorScheme.scrim == Colors.transparent;
     final result = await prism.showFloatingDialog<_ChapterRenameResult>(
       context: context,
       useRootNavigator: true,
+      barrierColor: eInk ? Colors.transparent : null,
       child: _ChapterRenameDialog(
         chapter: chapter,
         initialTitle: LibraryDetailTextResolver.chapterTitle(

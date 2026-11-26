@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/core/media/cover_crop_geometry.dart';
 import 'package:y300/core/media/cover_focal_point.dart';
 import 'package:prism_ui/common_button.dart' as prism_button;
@@ -47,9 +48,13 @@ class CoverFocalPointPicker extends StatefulWidget {
     double aspectRatio = kCoverFocalAspectRatio,
     String? title,
   }) {
+    final eInk =
+        EInkModeScope.of(context) ||
+        Theme.of(context).colorScheme.scrim == Colors.transparent;
     return prism.showFloatingDialog<CoverFocalPoint>(
       context: context,
       useRootNavigator: true,
+      barrierColor: eInk ? Colors.transparent : null,
       child: CoverFocalPointPicker(
         image: image,
         initialFocus: initialFocus,

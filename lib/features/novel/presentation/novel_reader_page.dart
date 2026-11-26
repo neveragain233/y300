@@ -822,16 +822,6 @@ class _NovelReaderPageState extends ConsumerState<_NovelReaderContent>
             _readerSurfaceIdentity(current) != expectedSurfaceIdentity)) {
       return;
     }
-    if (_eInkModeEnabled) {
-      unawaited(
-        ref
-            .read(einkPageRippleServiceProvider)
-            .triggerPageRipple(
-              forward: !backward,
-              speed: EInkRippleSpeed.standard,
-            ),
-      );
-    }
     if (backward) {
       _pagedNavigationController.turnPrevious();
     } else {
@@ -841,6 +831,18 @@ class _NovelReaderPageState extends ConsumerState<_NovelReaderContent>
 
   /// 运行时墨水屏模式；全量模式下不得触发 EPDC 通道消息。
   bool get _eInkModeEnabled => EInkModeScope.of(context);
+
+  Future<void> _triggerEInkPageRipple({required bool forward}) async {
+    if (!mounted || !_eInkModeEnabled) {
+      return;
+    }
+    await ref
+        .read(einkPageRippleServiceProvider)
+        .triggerPageRippleBounded(
+          forward: forward,
+          speed: EInkRippleSpeed.standard,
+        );
+  }
 
   void _turnVerticalByTap({required bool backward}) {
     final current = ref
@@ -874,16 +876,6 @@ class _NovelReaderPageState extends ConsumerState<_NovelReaderContent>
     _overlayController.hideMenu();
     final animationsDisabled = AppMotion.reduceMotion(context);
     final effect = current.preferences.pageEffect;
-    if (_eInkModeEnabled) {
-      unawaited(
-        ref
-            .read(einkPageRippleServiceProvider)
-            .triggerPageRipple(
-              forward: !backward,
-              speed: EInkRippleSpeed.standard,
-            ),
-      );
-    }
     _verticalTapTurn.turn(
       direction: backward
           ? NovelReaderVerticalTurnDirection.backward
@@ -896,6 +888,9 @@ class _NovelReaderPageState extends ConsumerState<_NovelReaderContent>
               current.preferences.pageSpeed,
             ),
       curve: NovelReaderPageMotion.curve(effect),
+      beforeJump: _eInkModeEnabled
+          ? () => _triggerEInkPageRipple(forward: !backward)
+          : null,
       onCommitted: _commitVerticalTapReadingProgress,
     );
   }
@@ -1411,6 +1406,8 @@ class _NovelReaderPageState extends ConsumerState<_NovelReaderContent>
           }
           return _turnToAdjacentChapter(edge, viewState);
         },
+        onBeforeEInkPageJump: (forward) =>
+            _triggerEInkPageRipple(forward: forward),
         onContentReady: () => _markReaderSurfaceReady(surfaceIdentity),
         onContentTerminal: () => _markReaderSurfaceReady(surfaceIdentity),
         onLinkTap: (link) {

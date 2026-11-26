@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:y300/app/theme/app_theme_semantics.dart';
 import 'package:y300/core/clipboard/clipboard_text_writer.dart';
+import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/l10n/app_localizations.dart';
 import 'package:y300/shared/widgets/app_page_app_bar.dart';
 import 'package:y300/shared/widgets/forum_native_surface.dart';
@@ -227,7 +228,10 @@ class _ForumContentSelectionCopyPageState
           decoration: BoxDecoration(
             color: native.card,
             borderRadius: BorderRadius.circular(12),
-            boxShadow: ForumNativeSurfaceShadows.card(native.stateLayer),
+            boxShadow: ForumNativeSurfaceShadows.card(
+              native.stateLayer,
+              eInk: EInkModeScope.of(context),
+            ),
           ),
           child: DefaultTextStyle.merge(
             style: theme.textTheme.bodyMedium?.copyWith(

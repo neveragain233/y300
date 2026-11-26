@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/shared/widgets/forum_native_surface.dart';
 
 /// 帖子卡片的共享布局，业务入口与原文由调用方提供。
@@ -37,7 +38,10 @@ class ForumThreadListTile extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: borderRadius,
-        boxShadow: ForumNativeSurfaceShadows.card(shadowColor),
+        boxShadow: ForumNativeSurfaceShadows.card(
+          shadowColor,
+          eInk: EInkModeScope.of(context),
+        ),
       ),
       child: Material(
         color: surfaceColor,

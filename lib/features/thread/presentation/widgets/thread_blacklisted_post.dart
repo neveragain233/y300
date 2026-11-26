@@ -50,7 +50,7 @@ class ThreadBlacklistedPostPlaceholder extends StatelessWidget {
       ),
       decoration: continuous
           ? BoxDecoration(color: palette.background)
-          : _cardDecoration(palette),
+          : _cardDecoration(palette, eInk: EInkModeScope.of(context)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

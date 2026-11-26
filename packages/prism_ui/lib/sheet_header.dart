@@ -108,6 +108,18 @@ class FloatingHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    if (colorScheme.shadow.a == 0) {
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          border: Border(
+            bottom: BorderSide(color: colorScheme.outlineVariant, width: 1),
+          ),
+        ),
+        child: child,
+      );
+    }
     return Stack(
       clipBehavior: Clip.none,
       children: [

@@ -213,6 +213,7 @@ final class ReaderPanelPalette {
       background: panelSurface,
       card: cardSurface,
       elevatedCard: controlSurface,
+      eInkFlat: eInkFlat,
     );
     final extensions =
         List<ThemeExtension<dynamic>>.of(
@@ -223,6 +224,32 @@ final class ReaderPanelPalette {
           Y300BrandColors(accent: accent, onAccent: onAccent),
           rebuiltExt,
         ]);
+    final baseCardTheme = AppComponentThemeBuilder.cardTheme(scheme);
+    final baseDialogTheme = AppComponentThemeBuilder.dialogTheme(scheme);
+    final baseBottomSheetTheme = AppComponentThemeBuilder.bottomSheetTheme(
+      scheme,
+    );
+    final basePopupMenuTheme = AppComponentThemeBuilder.popupMenuTheme(scheme);
+    final baseMenuTheme = AppComponentThemeBuilder.menuTheme(scheme);
+    final baseDropdownMenuTheme = AppComponentThemeBuilder.dropdownMenuTheme(
+      scheme,
+    );
+    final baseSnackBarTheme = AppComponentThemeBuilder.snackBarTheme(scheme);
+    final baseListTileTheme = AppComponentThemeBuilder.listTileTheme(scheme);
+    const transparentProp = WidgetStatePropertyAll<Color>(Colors.transparent);
+    const zeroElevationProp = WidgetStatePropertyAll<double>(0);
+    final eInkMenuStyle = MenuStyle(
+      backgroundColor: WidgetStatePropertyAll<Color>(scheme.surfaceContainer),
+      surfaceTintColor: transparentProp,
+      shadowColor: transparentProp,
+      elevation: zeroElevationProp,
+      side: WidgetStatePropertyAll<BorderSide>(
+        BorderSide(color: border, width: 1),
+      ),
+      shape: WidgetStatePropertyAll<OutlinedBorder>(
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    );
     return baseTheme.copyWith(
       brightness: brightness,
       colorScheme: scheme,
@@ -240,24 +267,82 @@ final class ReaderPanelPalette {
         selectionHandleColor: accent,
       ),
       extensions: extensions,
-      listTileTheme: AppComponentThemeBuilder.listTileTheme(scheme),
+      listTileTheme: eInkFlat
+          ? baseListTileTheme.copyWith(
+              selectedTileColor: scheme.secondaryContainer,
+            )
+          : baseListTileTheme,
       iconButtonTheme: AppComponentThemeBuilder.iconButtonTheme(scheme),
       dividerTheme: AppComponentThemeBuilder.dividerTheme(scheme),
       inputDecorationTheme: AppComponentThemeBuilder.inputDecorationTheme(
         scheme,
       ),
       chipTheme: AppComponentThemeBuilder.chipTheme(scheme),
-      cardTheme: AppComponentThemeBuilder.cardTheme(scheme),
-      dialogTheme: AppComponentThemeBuilder.dialogTheme(scheme),
-      bottomSheetTheme: AppComponentThemeBuilder.bottomSheetTheme(scheme),
-      popupMenuTheme: AppComponentThemeBuilder.popupMenuTheme(scheme),
-      menuTheme: AppComponentThemeBuilder.menuTheme(scheme),
-      dropdownMenuTheme: AppComponentThemeBuilder.dropdownMenuTheme(scheme),
+      cardTheme: eInkFlat
+          ? baseCardTheme.copyWith(
+              elevation: 0,
+              shadowColor: Colors.transparent,
+            )
+          : baseCardTheme,
+      dialogTheme: eInkFlat
+          ? baseDialogTheme.copyWith(
+              elevation: 0,
+              shadowColor: Colors.transparent,
+              barrierColor: Colors.transparent,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+                side: BorderSide(color: border, width: 1),
+              ),
+            )
+          : baseDialogTheme,
+      bottomSheetTheme: eInkFlat
+          ? baseBottomSheetTheme.copyWith(
+              elevation: 0,
+              modalElevation: 0,
+              shadowColor: Colors.transparent,
+              modalBarrierColor: Colors.transparent,
+              shape: RoundedRectangleBorder(
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(24),
+                ),
+                side: BorderSide(color: border, width: 1),
+              ),
+            )
+          : baseBottomSheetTheme,
+      drawerTheme: eInkFlat
+          ? baseTheme.drawerTheme.copyWith(
+              elevation: 0,
+              shadowColor: Colors.transparent,
+              scrimColor: Colors.transparent,
+            )
+          : baseTheme.drawerTheme,
+      popupMenuTheme: eInkFlat
+          ? basePopupMenuTheme.copyWith(
+              elevation: 0,
+              shadowColor: Colors.transparent,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(color: border, width: 1),
+              ),
+            )
+          : basePopupMenuTheme,
+      menuTheme: eInkFlat ? MenuThemeData(style: eInkMenuStyle) : baseMenuTheme,
+      dropdownMenuTheme: eInkFlat
+          ? baseDropdownMenuTheme.copyWith(menuStyle: eInkMenuStyle)
+          : baseDropdownMenuTheme,
       segmentedButtonTheme: AppComponentThemeBuilder.segmentedButtonTheme(
         scheme,
       ),
       sliderTheme: AppComponentThemeBuilder.sliderTheme(scheme),
-      snackBarTheme: AppComponentThemeBuilder.snackBarTheme(scheme),
+      snackBarTheme: eInkFlat
+          ? baseSnackBarTheme.copyWith(
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(color: border, width: 1),
+              ),
+            )
+          : baseSnackBarTheme,
     );
   }
 
@@ -278,6 +363,7 @@ final class ReaderPanelPalette {
       background: canvasBackground,
       card: contentCard,
       elevatedCard: cardSurface,
+      eInkFlat: eInkFlat,
     );
     final extensions = List<ThemeExtension<dynamic>>.of(
       panelTheme.extensions.values.where((ext) => ext is! Y300ThemeExtension),
@@ -297,6 +383,7 @@ final class ReaderPanelPalette {
     required Color background,
     required Color card,
     required Color elevatedCard,
+    required bool eInkFlat,
   }) {
     final isDark = brightness == Brightness.dark;
     final native = _buildNativeContentColors(
@@ -304,6 +391,7 @@ final class ReaderPanelPalette {
       background: background,
       card: card,
       elevatedCard: elevatedCard,
+      eInkFlat: eInkFlat,
     );
     if (baseExt != null) {
       return baseExt.copyWith(usesDynamicColor: false, nativeContent: native);
@@ -317,7 +405,9 @@ final class ReaderPanelPalette {
       readerChromeBackground: panelSurface,
       readerChromeForeground: foreground,
       readerProgressTrackBackground: controlSurface,
-      readerOverlayScrim: Colors.black.withValues(alpha: isDark ? 0.44 : 0.18),
+      readerOverlayScrim: eInkFlat
+          ? panelSurface
+          : Colors.black.withValues(alpha: isDark ? 0.44 : 0.18),
       contentHighlightBackground: accent.withValues(alpha: 0.24),
       coverPlaceholderBackground: controlSurface,
       nativeContent: native,
@@ -329,6 +419,7 @@ final class ReaderPanelPalette {
     required Color background,
     required Color card,
     required Color elevatedCard,
+    required bool eInkFlat,
   }) {
     final isDark = brightness == Brightness.dark;
     return Y300NativeContentColors(
@@ -336,7 +427,9 @@ final class ReaderPanelPalette {
       card: card,
       elevatedCard: elevatedCard,
       metricBackground: controlSurface,
-      panelBackground: controlSurface.withValues(alpha: isDark ? 0.35 : 0.45),
+      panelBackground: eInkFlat
+          ? controlSurface
+          : controlSurface.withValues(alpha: isDark ? 0.35 : 0.45),
       accent: accent,
       onAccent: onAccent,
       title: foreground,
@@ -356,7 +449,7 @@ final class ReaderPanelPalette {
       selectionBackground: scheme.secondaryContainer,
       selectionForeground: scheme.onSecondaryContainer,
       notificationBadgeBackground: scheme.secondaryContainer,
-      translucentSurface: card.withValues(alpha: 0.72),
+      translucentSurface: eInkFlat ? card : card.withValues(alpha: 0.72),
     );
   }
 

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:y300/app/settings/eink_mode.dart';
 import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/core/eink/eink_paging_router.dart';
+import 'package:y300/features/reader_shared/presentation/reader_preferences/hardware_page_keys_provider.dart';
 import 'package:y300/shared/widgets/eink_corner_paging_buttons.dart';
 
 /// 墨水屏滚动行为：不绘制 overscroll 光效，统一钳制物理，减少整屏重绘。
@@ -39,6 +40,7 @@ class EInkScrollPager extends ConsumerStatefulWidget {
     this.edgeTapAllowed = true,
     this.edgeTopInset = 0,
     this.edgeBottomInset = 0,
+    this.syncHardwarePageKeys = false,
     this.enabled,
   });
 
@@ -58,6 +60,9 @@ class EInkScrollPager extends ConsumerStatefulWidget {
   final double edgeTopInset;
   final double edgeBottomInset;
 
+  /// 是否在激活时把阅读器硬件键开关同步给 [EInkPagingRouter]（如看帖页）。
+  final bool syncHardwarePageKeys;
+
   /// 显式覆盖模式判断；为 null 时读 [EInkModeScope]。
   final bool? enabled;
 
@@ -71,6 +76,7 @@ class _EInkScrollPagerState extends ConsumerState<EInkScrollPager> {
 
   EInkPagingRouter? _router;
   EInkScrollPageHandler? _handler;
+  ProviderSubscription<AsyncValue<bool>>? _hardwarePageKeysSetting;
   bool _active = false;
   bool _visible = false;
   bool _boundsRefreshScheduled = false;
@@ -91,6 +97,15 @@ class _EInkScrollPagerState extends ConsumerState<EInkScrollPager> {
         !identical(oldWidget.controller, widget.controller)) {
       handler.controller = widget.controller;
       _scheduleBoundsRefresh();
+    }
+    if (_active &&
+        oldWidget.syncHardwarePageKeys != widget.syncHardwarePageKeys) {
+      if (widget.syncHardwarePageKeys) {
+        _subscribeHardwarePageKeys();
+      } else {
+        _hardwarePageKeysSetting?.close();
+        _hardwarePageKeysSetting = null;
+      }
     }
     _syncMode();
   }
@@ -118,11 +133,27 @@ class _EInkScrollPagerState extends ConsumerState<EInkScrollPager> {
     _active = true;
     _visible = _computeVisible();
     router.register(this, handler, isVisible: _visible);
+    if (widget.syncHardwarePageKeys) {
+      _subscribeHardwarePageKeys();
+    }
     // 首帧尺寸确定时控制器通常不会再通知，布局完成后主动补算一次边界。
     _scheduleBoundsRefresh();
   }
 
+  void _subscribeHardwarePageKeys() {
+    _hardwarePageKeysSetting?.close();
+    _hardwarePageKeysSetting = ref.listenManual<AsyncValue<bool>>(
+      hardwarePageKeysEnabledProvider,
+      (previous, next) {
+        _router?.setHardwareKeysEnabled(next.value ?? false);
+      },
+      fireImmediately: true,
+    );
+  }
+
   void _deactivate() {
+    _hardwarePageKeysSetting?.close();
+    _hardwarePageKeysSetting = null;
     _router?.unregister(this);
     _router = null;
     _handler?.dispose();
@@ -162,6 +193,8 @@ class _EInkScrollPagerState extends ConsumerState<EInkScrollPager> {
 
   @override
   void dispose() {
+    _hardwarePageKeysSetting?.close();
+    _hardwarePageKeysSetting = null;
     _router?.unregister(this);
     _router = null;
     _handler?.dispose();

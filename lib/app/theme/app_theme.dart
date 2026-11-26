@@ -262,15 +262,72 @@ final class AppTheme {
       bottomSheetTheme: theme.bottomSheetTheme.copyWith(
         elevation: 0,
         modalElevation: 0,
+        shadowColor: shadow,
+        modalBarrierColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          side: BorderSide(color: border, width: 1),
+        ),
       ),
       cardTheme: theme.cardTheme.copyWith(elevation: 0, shadowColor: shadow),
       dialogTheme: theme.dialogTheme.copyWith(
         elevation: 0,
         shadowColor: shadow,
+        barrierColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: border, width: 1),
+        ),
+      ),
+      drawerTheme: theme.drawerTheme.copyWith(
+        elevation: 0,
+        shadowColor: shadow,
+        scrimColor: Colors.transparent,
       ),
       popupMenuTheme: theme.popupMenuTheme.copyWith(
         elevation: 0,
         shadowColor: shadow,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: border, width: 1),
+        ),
+      ),
+      menuTheme: MenuThemeData(
+        style: MenuStyle(
+          backgroundColor: WidgetStatePropertyAll<Color>(
+            palette.surfaceContainer,
+          ),
+          surfaceTintColor: transparentProp,
+          shadowColor: transparentProp,
+          elevation: zeroElevation,
+          side: WidgetStatePropertyAll<BorderSide>(
+            BorderSide(color: border, width: 1),
+          ),
+          shape: WidgetStatePropertyAll<OutlinedBorder>(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        ),
+      ),
+      dropdownMenuTheme: DropdownMenuThemeData(
+        textStyle: TextStyle(color: palette.onSurface),
+        menuStyle: MenuStyle(
+          backgroundColor: WidgetStatePropertyAll<Color>(
+            palette.surfaceContainer,
+          ),
+          surfaceTintColor: transparentProp,
+          shadowColor: transparentProp,
+          elevation: zeroElevation,
+          side: WidgetStatePropertyAll<BorderSide>(
+            BorderSide(color: border, width: 1),
+          ),
+          shape: WidgetStatePropertyAll<OutlinedBorder>(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        ),
+        inputDecorationTheme: theme.inputDecorationTheme,
+      ),
+      listTileTheme: theme.listTileTheme.copyWith(
+        selectedTileColor: palette.secondaryContainer,
       ),
       snackBarTheme: theme.snackBarTheme.copyWith(
         backgroundColor: palette.surface,

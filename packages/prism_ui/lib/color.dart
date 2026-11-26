@@ -314,8 +314,11 @@ extension ColorSchemeExtension on ColorScheme {
   Color get modalScrim => alertScrim;
 
   /// How far iOS 27 dims behind an alert.
-  Color get alertScrim =>
-      scrim.withValues(alpha: brightness == Brightness.dark ? 0.48 : 0.2);
+  Color get alertScrim => scrim.a == 0
+      ? Colors.transparent
+      : scrim.withValues(
+          alpha: scrim.a * (brightness == Brightness.dark ? 0.48 : 0.2),
+        );
 
   /// iOS 27's systemRed, which an alert's destructive action takes.
   Color get destructive =>

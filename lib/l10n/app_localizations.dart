@@ -11122,7 +11122,7 @@ abstract class AppLocalizations {
   /// No description provided for @readerHardwarePageKeysSubtitle.
   ///
   /// In zh, this message translates to:
-  /// **'使用音量键或侧边翻页键翻页，仅在阅读器内生效'**
+  /// **'使用音量键或侧边翻页键翻页，仅在阅读器与看帖页生效'**
   String get readerHardwarePageKeysSubtitle;
 
   /// No description provided for @readerImmersiveFullscreen.

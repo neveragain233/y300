@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:prism_ui/common_button.dart' as prism_button;
 import 'package:prism_ui/dialog.dart' as prism;
+import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/shared/widgets/app_prism_theme.dart';
 
 /// 应用确认框：外观、圆角、按钮排布与开合运动由 prism_ui 浮层对话框提供。
@@ -24,10 +25,14 @@ Future<bool> showAppConfirmDialog({
   bool dismissible = true,
   bool useRootNavigator = true,
 }) async {
+  final eInk =
+      EInkModeScope.of(context) ||
+      Theme.of(context).colorScheme.scrim == Colors.transparent;
   final result = await prism.showFloatingDialog<bool>(
     context: context,
     dismissible: dismissible,
     useRootNavigator: useRootNavigator,
+    barrierColor: eInk ? Colors.transparent : null,
     child: _AppConfirmDialog(
       title: title,
       message: message,
@@ -112,10 +117,14 @@ Future<T?> showAppFormDialog<T>({
   bool useRootNavigator = true,
   Key? dialogKey,
 }) {
+  final eInk =
+      EInkModeScope.of(context) ||
+      Theme.of(context).colorScheme.scrim == Colors.transparent;
   return prism.showFloatingDialog<T>(
     context: context,
     dismissible: dismissible,
     useRootNavigator: useRootNavigator,
+    barrierColor: eInk ? Colors.transparent : null,
     child: AppFormDialog(
       key: dialogKey,
       title: title,

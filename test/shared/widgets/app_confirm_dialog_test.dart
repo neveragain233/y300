@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prism_ui/common_button.dart' as prism_button;
+import 'package:y300/app/theme/app_theme.dart';
+import 'package:y300/app/theme/app_theme_family.dart';
+import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/shared/widgets/app_confirm_dialog.dart';
 
 import '../../test_support/localized_test_app.dart';
@@ -150,6 +153,51 @@ void main() {
     await tester.pumpAndSettle();
     expect(result, isTrue);
   });
+
+  testWidgets(
+    'e-ink confirm dialog uses transparent barrier and dismisses on outside tap',
+    (tester) async {
+      bool? result;
+      await tester.pumpWidget(
+        LocalizedTestApp(
+          theme: AppTheme.build(
+            family: AppThemeFamily.warmPaper,
+            brightness: Brightness.light,
+            eInkMode: true,
+          ),
+          home: EInkModeScope(
+            enabled: true,
+            child: Scaffold(
+              body: Builder(
+                builder: (context) => Center(
+                  child: TextButton(
+                    key: const Key('eink-open-dialog'),
+                    onPressed: () async {
+                      result = await showAppConfirmDialog(
+                        context: context,
+                        title: '确认删除？',
+                        confirmLabel: '删除',
+                        cancelLabel: '取消',
+                      );
+                    },
+                    child: const Text('open'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(const Key('eink-open-dialog')));
+      await tester.pumpAndSettle();
+      final route = ModalRoute.of(tester.element(find.text('确认删除？')))!;
+      expect(route.barrierColor, Colors.transparent);
+      await tester.tapAt(const Offset(4, 4));
+      await tester.pumpAndSettle();
+      expect(result, isFalse);
+      expect(find.text('确认删除？'), findsNothing);
+    },
+  );
 }
 
 class _DialogHarness {

@@ -3147,7 +3147,7 @@
   "threadControlsGroupNavigation": "導覽",
   "threadControlsGroupScrolling": "捲動",
   "readerHardwarePageKeys": "硬體鍵翻頁",
-  "readerHardwarePageKeysSubtitle": "使用音量鍵或側邊翻頁鍵翻頁，僅在閱讀器內生效",
+  "readerHardwarePageKeysSubtitle": "使用音量鍵或側邊翻頁鍵翻頁，僅在閱讀器與看帖頁生效",
   "readerImmersiveFullscreen": "沉浸全屏閱讀",
   "readerImmersiveFullscreenSubtitle": "隱藏狀態列與底部導覽列，僅在閱讀器內生效",
   "appearanceTextSectionTitle": "文字",

@@ -6,6 +6,7 @@ import 'package:y300/features/messages/application/message_channel_access_contro
 import 'package:flutter/material.dart';
 import 'package:prism_ui/dialog.dart' as prism;
 import 'package:y300/app/navigation/adaptive_detail_host.dart';
+import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yamibo_forum_client/yamibo_forum_client_contracts.dart';
 import 'package:y300/app/theme/app_theme_semantics.dart';
@@ -432,10 +433,15 @@ class _NotificationRow extends ConsumerWidget {
                   color: palette.muted,
                   icon: const Icon(Icons.notifications_off_outlined, size: 20),
                   onPressed: () async {
+                    final eInk =
+                        EInkModeScope.of(context) ||
+                        Theme.of(context).colorScheme.scrim ==
+                            Colors.transparent;
                     final receipt = await prism
                         .showFloatingDialog<ForumNotificationIgnoreReceipt>(
                           context: context,
                           useRootNavigator: true,
+                          barrierColor: eInk ? Colors.transparent : null,
                           child: NotificationIgnoreDialog(
                             accountId: accountId,
                             item: item,

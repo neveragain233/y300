@@ -561,6 +561,12 @@ class _DetailHeaderBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (EInkModeScope.of(context)) {
+      return ColoredBox(
+        key: const Key('unified-detail-header-gradient'),
+        color: palette.headerGradientEnd,
+      );
+    }
     final localPath = _preferredLocalPath;
     final remoteUrl = _preferredRemoteUrl;
     final placeholder = LibraryCoverPlaceholder(

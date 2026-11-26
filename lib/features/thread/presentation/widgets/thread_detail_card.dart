@@ -943,8 +943,11 @@ class ThreadPostCard extends StatelessWidget {
         ForumContentSpacing.postCardSingleBottom,
       ),
       decoration: highlighted
-          ? _highlightedCardDecoration(resolvedPalette)
-          : _cardDecoration(resolvedPalette),
+          ? _highlightedCardDecoration(
+              resolvedPalette,
+              eInk: EInkModeScope.of(context),
+            )
+          : _cardDecoration(resolvedPalette, eInk: EInkModeScope.of(context)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

@@ -644,18 +644,26 @@ class _ScrollbarHintPill extends StatelessWidget {
         .of(context, emphasized: true)
         .copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
     final rate = scrubRate;
+    final flatBorder = colorScheme.shadow.a == 0;
     return DecoratedBox(
       key: const ValueKey('scrollbarHintPill'),
       decoration: ShapeDecoration(
         color: SurfaceLevel.floatingOf(colorScheme).colorOf(colorScheme),
-        shape: AppShape.full,
-        shadows: [
-          BoxShadow(
-            color: colorScheme.shadow.withValues(alpha: 0.12),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        shape: flatBorder
+            ? RoundedSuperellipseBorder(
+                borderRadius: AppRadius.full,
+                side: BorderSide(color: colorScheme.outline, width: 1),
+              )
+            : AppShape.full,
+        shadows: flatBorder
+            ? const []
+            : [
+                BoxShadow(
+                  color: colorScheme.shadow.withValues(alpha: 0.12),
+                  blurRadius: 16,
+                  offset: const Offset(0, 4),
+                ),
+              ],
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),

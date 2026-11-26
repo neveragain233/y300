@@ -31,6 +31,7 @@ final class ReaderChromePaletteResolver {
 
   ReaderChromePalette resolve(ThemeData theme) {
     final scheme = theme.colorScheme;
+    final eInkFlat = scheme.shadow == Colors.transparent;
     final appTheme = theme.extension<Y300ThemeExtension>();
     final chromeBase =
         appTheme?.readerChromeBackground ?? scheme.surfaceContainer;
@@ -39,29 +40,36 @@ final class ReaderChromePaletteResolver {
     final progressTrack =
         appTheme?.readerProgressTrackBackground ??
         scheme.surfaceContainerHighest;
-    final overlayScrim =
-        appTheme?.readerOverlayScrim ??
-        Colors.black.withValues(
-          alpha: theme.brightness == Brightness.dark ? 0.48 : 0.24,
-        );
+    final overlayScrim = eInkFlat
+        ? scheme.surface
+        : (appTheme?.readerOverlayScrim ??
+              Colors.black.withValues(
+                alpha: theme.brightness == Brightness.dark ? 0.48 : 0.24,
+              ));
 
     return ReaderChromePalette(
-      chromeBackground: chromeBase.withValues(alpha: 0.94),
+      chromeBackground: eInkFlat
+          ? chromeBase
+          : chromeBase.withValues(alpha: 0.94),
       chromeForeground: chromeForeground,
       progressTrackBackground: progressTrack,
       overlayScrim: overlayScrim,
-      transitionCardBackground: Color.alphaBlend(
-        chromeBase.withValues(
-          alpha: theme.brightness == Brightness.dark ? 0.92 : 0.88,
-        ),
-        scheme.surface,
-      ),
-      imageLoadingPlaceholderBackground: Color.alphaBlend(
-        progressTrack.withValues(
-          alpha: theme.brightness == Brightness.dark ? 0.54 : 0.38,
-        ),
-        scheme.surface,
-      ),
+      transitionCardBackground: eInkFlat
+          ? chromeBase
+          : Color.alphaBlend(
+              chromeBase.withValues(
+                alpha: theme.brightness == Brightness.dark ? 0.92 : 0.88,
+              ),
+              scheme.surface,
+            ),
+      imageLoadingPlaceholderBackground: eInkFlat
+          ? progressTrack
+          : Color.alphaBlend(
+              progressTrack.withValues(
+                alpha: theme.brightness == Brightness.dark ? 0.54 : 0.38,
+              ),
+              scheme.surface,
+            ),
       onChromeVariant: scheme.onSurfaceVariant,
     );
   }

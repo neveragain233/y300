@@ -112,7 +112,7 @@ class _NovelReaderDisplaySettingsSheetState
           eInk: eInk,
           effectivePreset: effectivePreset,
         ),
-        readingChildren: _buildReadingTab(l10n),
+        readingChildren: _buildReadingTab(l10n, eInk: eInk),
       ),
     );
   }
@@ -263,7 +263,7 @@ class _NovelReaderDisplaySettingsSheetState
     ];
   }
 
-  List<Widget> _buildReadingTab(AppLocalizations l10n) {
+  List<Widget> _buildReadingTab(AppLocalizations l10n, {required bool eInk}) {
     return [
       ReaderOptionRow<NovelReaderFlowMode>(
         key: const Key('novel-reader-flow-mode-control'),
@@ -276,7 +276,7 @@ class _NovelReaderDisplaySettingsSheetState
         onChanged: (value) =>
             _applyPreferences(_draft.copyWith(flowMode: value)),
       ),
-      if (_draft.flowMode != NovelReaderFlowMode.vertical)
+      if (_draft.flowMode != NovelReaderFlowMode.vertical && !eInk)
         _PagedEffectSpeedRow(
           effectLabel: l10n.novelPageEffect,
           effect: _draft.pageEffect,

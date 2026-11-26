@@ -7,8 +7,8 @@ import 'package:y300/app/theme/app_system_ui.dart';
 import 'package:y300/core/eink/eink_hardware_page_keys.dart';
 import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/core/eink/eink_paging_router.dart';
-import 'package:y300/core/eink/eink_page_ripple.dart';
 import 'package:y300/core/motion/app_motion.dart';
+import 'package:y300/features/reader_shared/presentation/engine/image_reader_eink_turn_helper.dart';
 import 'package:y300/shared/widgets/adaptive_panel.dart';
 import 'package:flutter/rendering.dart'
     show RenderAbstractViewport, ScrollCacheExtent;
@@ -123,6 +123,7 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
   late ScrollController _scrollController;
   int _scrollControllerSessionGeneration = -1;
   PageController? _pageController;
+  int _eInkPagedTurnToken = 0;
   ReaderPaperClock? _paperClock;
   String? _pageControllerOwnerId;
   late final ReaderOverlayController _overlayController;
@@ -385,6 +386,7 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
 
   @override
   void dispose() {
+    _eInkPagedTurnToken++;
     _hardwarePageKeysSetting?.close();
     _hardwarePageKeysRouter.unregister(this);
     _verticalCompensation.close();
@@ -1194,7 +1196,7 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
     if (target < content.length) {
       _promoteSessionSeekTarget(target);
     }
-    _animatePagedTurn(expectedPageController, target);
+    _animatePagedTurn(expectedPageController, target, forward: delta > 0);
   }
 
   void _syncVerticalItemAnchors(List<ContinuousImageItem> items) {
@@ -1855,6 +1857,7 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
       // The page controller belongs to one reader owner. Persisting its
       // scroll offset would restore a previous chapter's tail/sentinel page
       // and clamp it to the new chapter's last image.
+      _eInkPagedTurnToken++;
       _pageController = PageController(
         initialPage: initialPage,
         keepPage: false,
@@ -2507,46 +2510,27 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
     if (target < total) {
       _promoteSessionSeekTarget(target);
     }
-    // 全量模式不触碰 EPDC 通道；翻页动画本身保持原样。
-    if (EInkModeScope.of(context)) {
-      unawaited(
-        ref
-            .read(einkPageRippleServiceProvider)
-            .triggerPageRipple(
-              forward: forward,
-              speed: EInkRippleSpeed.standard,
-            ),
-      );
-    }
-    _animatePagedTurn(pageController, target);
+    _animatePagedTurn(pageController, target, forward: forward);
   }
 
-  void _animatePagedTurn(PageController pageController, int target) {
-    if (AppMotion.reduceMotion(context)) {
-      pageController.jumpToPage(target);
-      return;
-    }
-    if (!_supportsPagedPageTurnEffects) {
-      unawaited(
-        pageController.animateToPage(
-          target,
-          duration: ReaderPagedTurnMotion.animationDuration,
-          curve: ReaderPagedTurnMotion.animationCurve,
-        ),
-      );
-      return;
-    }
-    final preferences =
-        _lastKnownReaderPreferences ?? ReaderPreferences.defaults();
-    unawaited(
-      pageController.animateToPage(
-        target,
-        duration: ReaderPageMotion.duration(
-          preferences.pageEffect,
-          preferences.pageSpeed,
-        ),
-        curve: ReaderPageMotion.curve(preferences.pageEffect),
-      ),
+  void _animatePagedTurn(
+    PageController pageController,
+    int target, {
+    required bool forward,
+  }) {
+    final token = ++_eInkPagedTurnToken;
+    animateOrJumpImageReaderPage(
+      context: context,
+      ref: ref,
+      controller: pageController,
+      target: target,
+      forward: forward,
+      supportsEffects: _supportsPagedPageTurnEffects,
+      preferences: _lastKnownReaderPreferences ?? ReaderPreferences.defaults(),
+      canCommit: () =>
+          mounted &&
+          token == _eInkPagedTurnToken &&
+          identical(_pageController, pageController),
     );
   }
 
@@ -3297,6 +3281,7 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
       if (nextMode == ReaderModePreference.vertical) {
         _paperClock?.dispose();
         _paperClock = null;
+        _eInkPagedTurnToken++;
         _pageController?.dispose();
         _pageController = null;
         _pageControllerOwnerId = null;
