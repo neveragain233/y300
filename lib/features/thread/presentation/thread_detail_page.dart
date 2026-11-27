@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:y300/features/thread/presentation/services/thread_image_reader_return_coordinator.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:y300/features/thread/presentation/services/thread_post_actions.dart';
 import 'package:y300/features/thread/presentation/services/thread_post_navigation.dart';
 import 'package:y300/features/auth/application/verified_session_owner.dart';
@@ -907,7 +908,7 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
                     ? const SizedBox(
                         width: 18,
                         height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                        child: AppProgressSpinner(strokeWidth: 2),
                       )
                     : Icon(
                         state.isThreadFavorited

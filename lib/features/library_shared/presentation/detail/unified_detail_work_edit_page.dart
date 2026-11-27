@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:y300/features/library_shared/domain/contracts/detail_module_adapter.dart';
 import 'package:y300/features/library_shared/domain/models/library_models.dart';
 import 'package:y300/features/library_shared/presentation/services/library_detail_text_resolver.dart';
@@ -207,7 +208,7 @@ class _UnifiedDetailWorkEditPageState extends State<UnifiedDetailWorkEditPage> {
             icon: _saving
                 ? const SizedBox.square(
                     dimension: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: AppProgressSpinner(strokeWidth: 2),
                   )
                 : const Icon(Icons.check),
           ),

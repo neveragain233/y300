@@ -4,6 +4,7 @@ import 'package:y300/features/comic/domain/services/comic_source_tag_reader.dart
 import 'package:y300/features/tags/presentation/yamibo_tag_thread_page.dart';
 import 'package:y300/l10n/app_localizations.dart';
 import 'package:y300/shared/widgets/adaptive_panel.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 
 /// Lists a comic's source-thread tags and opens the native tag directory.
 Future<void> showComicSourceTagsSheet(
@@ -38,7 +39,7 @@ Future<void> showComicSourceTagsSheet(
                   future: loadTags(),
                   builder: (context, snapshot) {
                     if (snapshot.connectionState != ConnectionState.done) {
-                      return const Center(child: CircularProgressIndicator());
+                      return const AppCenteredLoadingView();
                     }
                     if (snapshot.hasError) {
                       return Center(

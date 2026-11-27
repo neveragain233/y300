@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:y300/shared/widgets/app_grouped_list.dart';
 import 'package:y300/features/fonts/application/font_library_providers.dart';
@@ -102,7 +103,7 @@ class BodyFontSelector extends StatelessWidget {
                       icon: controller.isImporting
                           ? SizedBox.square(
                               dimension: 18,
-                              child: CircularProgressIndicator(
+                              child: AppProgressSpinner(
                                 strokeWidth: 2,
                                 semanticsLabel: l10n.fontSelectorLoading,
                               ),
@@ -303,7 +304,7 @@ class BodyFontSelector extends StatelessWidget {
             leading: SizedBox.square(
               dimension: 18,
               child: pending
-                  ? CircularProgressIndicator(
+                  ? AppProgressSpinner(
                       key: Key('body-font-loading-$id'),
                       strokeWidth: 2,
                       semanticsLabel: AppLocalizations.of(context)
@@ -333,7 +334,7 @@ class BodyFontSelector extends StatelessWidget {
                     icon: controller.deletingFontId == id
                         ? SizedBox.square(
                             dimension: 20,
-                            child: CircularProgressIndicator(
+                            child: AppProgressSpinner(
                               strokeWidth: 2,
                               semanticsLabel: AppLocalizations.of(context)
                                   .fontSelectorLoading,

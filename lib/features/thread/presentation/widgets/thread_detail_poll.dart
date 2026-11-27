@@ -310,7 +310,7 @@ class _ThreadPollFooter extends StatelessWidget {
               if (isSubmitting)
                 SizedBox.square(
                   dimension: 16,
-                  child: CircularProgressIndicator(
+                  child: AppProgressSpinner(
                     strokeWidth: 2,
                     color: palette.muted,
                   ),
@@ -437,7 +437,7 @@ class ThreadPollOptionTile extends StatelessWidget {
           const SizedBox(height: 5),
           ClipRRect(
             borderRadius: BorderRadius.circular(999),
-            child: LinearProgressIndicator(
+            child: AppLinearLoadingBar(
               value: (percent / 100).clamp(0.0, 1.0),
               minHeight: 4,
               backgroundColor: palette.pollTrack,

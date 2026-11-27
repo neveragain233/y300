@@ -129,7 +129,10 @@ void _themeCases() {
     await tester.pump(const Duration(milliseconds: 1));
 
     final bar = tester.widget<LinearProgressIndicator>(
-      find.byKey(const Key('unified-shelf-task-progress-bar')),
+      find.descendant(
+        of: find.byKey(const Key('unified-shelf-task-progress-bar')),
+        matching: find.byType(LinearProgressIndicator),
+      ),
     );
     expect(bar.value, isNull);
     expect(

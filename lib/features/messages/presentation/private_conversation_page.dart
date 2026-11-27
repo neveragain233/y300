@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:y300/features/messages/presentation/widgets/message_channel_closed_page.dart';
 import 'package:y300/features/messages/application/message_channel_access_controller.dart';
 import 'package:flutter/material.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yamibo_forum_client/yamibo_forum_client_contracts.dart';
 import 'package:y300/app/theme/app_theme_semantics.dart';
@@ -157,7 +158,7 @@ class _ConversationBodyState extends ConsumerState<_ConversationBody> {
                     ),
                   Expanded(
                     child: state.data == null
-                        ? RefreshIndicator(
+                        ? AppRefreshIndicator(
                             onRefresh: controller.refresh,
                             child: CustomScrollView(
                               physics: const AlwaysScrollableScrollPhysics(),
@@ -282,7 +283,7 @@ class _ConversationTimelineState extends State<_ConversationTimeline> {
   Widget build(BuildContext context) {
     final items = widget.page.items;
     if (items.isEmpty) {
-      return RefreshIndicator(
+      return AppRefreshIndicator(
         onRefresh: widget.controller.refresh,
         child: ConversationScrollView(
           key: const Key('private-conversation-list'),
@@ -327,7 +328,7 @@ class _ConversationTimelineState extends State<_ConversationTimeline> {
     // rows of different heights. Avoid estimated scroll-offset corrections.
     return Stack(
       children: [
-        RefreshIndicator(
+        AppRefreshIndicator(
           onRefresh: widget.controller.refresh,
           // The physical top belongs to history until it is exhausted. A pull
           // there must not start a latest-page refresh that cancels pagination.

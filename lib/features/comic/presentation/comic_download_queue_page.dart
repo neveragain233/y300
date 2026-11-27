@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:y300/features/comic/data/providers/comic_download_queue_providers.dart';
 import 'package:y300/features/comic/domain/models/comic_download_queue_models.dart';
@@ -180,7 +181,7 @@ class _ActiveDownloadRow extends StatelessWidget {
           const SizedBox(height: 8),
           Padding(
             padding: const EdgeInsetsDirectional.only(end: 8),
-            child: LinearProgressIndicator(
+            child: AppLinearLoadingBar(
               key: ValueKey<String>('comic-download-progress-${entry.id}'),
               value: _progressValue(entry),
             ),

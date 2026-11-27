@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/features/novel/presentation/widgets/novel_reader_delayed_loading_boundary.dart';
+import 'package:y300/l10n/app_localizations.dart';
 
 void main() {
   testWidgets('delays the neutral loading surface', (tester) async {
@@ -164,20 +166,48 @@ void main() {
     await tester.tapAt(const Offset(50, 50));
     expect(taps, 0);
   });
+
+  testWidgets('renders static text instead of spinner in eInk mode', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        identity: 'chapter-1',
+        isLoading: true,
+        eInkMode: true,
+        child: const Text('old chapter'),
+      ),
+    );
+
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const Key('novel-reader-delayed-loading-text')),
+      findsOneWidget,
+    );
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
 }
 
 Widget _host({
   required Object identity,
   required bool isLoading,
   required Widget child,
+  bool eInkMode = false,
 }) {
   return MaterialApp(
-    home: Scaffold(
-      body: NovelReaderDelayedLoadingBoundary(
-        identity: identity,
-        isLoading: isLoading,
-        backgroundColor: const Color(0xFFF4EAD7),
-        child: child,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: EInkModeScope(
+      enabled: eInkMode,
+      child: Scaffold(
+        body: NovelReaderDelayedLoadingBoundary(
+          identity: identity,
+          isLoading: isLoading,
+          backgroundColor: const Color(0xFFF4EAD7),
+          child: child,
+        ),
       ),
     ),
   );

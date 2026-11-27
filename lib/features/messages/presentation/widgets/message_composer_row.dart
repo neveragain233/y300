@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:y300/app/theme/app_theme_semantics.dart';
 import 'package:y300/l10n/app_localizations.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 
 /// Shared action geometry for conversations and the new-message form.
 class MessageComposerRow extends StatelessWidget {
@@ -49,7 +50,7 @@ class MessageComposerRow extends StatelessWidget {
             icon: busy
                 ? SizedBox.square(
                     dimension: 24,
-                    child: CircularProgressIndicator(
+                    child: AppProgressSpinner(
                       strokeWidth: 2,
                       color: emphasized ? palette.onAccent : palette.accent,
                     ),

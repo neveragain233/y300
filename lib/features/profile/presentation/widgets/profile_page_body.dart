@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 
 /// Keep the scrollable mounted across the initial read and subsequent refreshes.
 class ProfilePageBody extends StatelessWidget {
@@ -33,7 +34,7 @@ class ProfilePageBody extends StatelessWidget {
           left: 0,
           right: 0,
           child: IgnorePointer(
-            child: LinearProgressIndicator(
+            child: AppLinearLoadingBar(
               key: Key('user-profile-refresh-progress'),
               minHeight: 2,
             ),

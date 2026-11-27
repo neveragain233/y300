@@ -201,7 +201,7 @@ class ThreadFilteredRepliesTailBanner extends StatelessWidget {
                         const SizedBox(width: 8),
                         const SizedBox.square(
                           dimension: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+                          child: AppProgressSpinner(strokeWidth: 2),
                         ),
                       ],
                       if (count > 0) ...[

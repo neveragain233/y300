@@ -5,6 +5,7 @@ import 'package:prism_ui/dialog.dart' as prism;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/shared/widgets/app_grouped_list.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:y300/features/library_shared/domain/contracts/detail_module_adapter.dart';
 import 'package:y300/features/library_shared/presentation/services/library_detail_text_resolver.dart';
 import 'package:y300/features/recent_search/application/recent_searches_controller.dart';
@@ -247,7 +248,7 @@ class _UnifiedDetailChapterManagementSheetState
               child: SizedBox(
                 width: 16,
                 height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2),
+                child: AppProgressSpinner(strokeWidth: 2),
               ),
             )
           : IconButton(
@@ -385,7 +386,7 @@ class _UnifiedDetailChapterManagementSheetState
           ? const SizedBox(
               width: 20,
               height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
+              child: AppProgressSpinner(strokeWidth: 2),
             )
           : Row(
               mainAxisSize: MainAxisSize.min,

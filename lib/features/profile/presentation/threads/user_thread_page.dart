@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:yamibo_forum_client/yamibo_forum_client_contracts.dart';
 import 'package:y300/app/theme/app_theme_semantics.dart';
 import 'package:y300/features/auth/presentation/login_page.dart';
@@ -385,7 +386,7 @@ class _UserThreadFeedState extends State<_UserThreadFeed> {
                             },
                           )
                         : state.operation == UserThreadReadOperation.more
-                        ? const Center(child: CircularProgressIndicator())
+                        ? const AppCenteredLoadingView()
                         : const SizedBox.shrink(),
                   ),
                 ),

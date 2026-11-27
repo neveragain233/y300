@@ -3,6 +3,7 @@ import 'dart:io' as io;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:y300/shared/widgets/app_grouped_list.dart';
 import 'package:y300/shared/widgets/app_toolbar_actions.dart';
 import 'package:y300/app/navigation/adaptive_detail_host.dart';
@@ -18,7 +19,6 @@ import 'package:y300/shared/widgets/app_status_views.dart';
 import 'package:y300/shared/widgets/transient_feedback_layout.dart';
 import 'package:y300/features/library_shared/domain/services/chapter_search_index.dart';
 import 'package:y300/features/library_shared/presentation/widgets/library_chapter_browser.dart';
-
 import 'package:y300/core/config/app_config.dart';
 import 'package:y300/features/library_shared/domain/contracts/detail_module_adapter.dart';
 import 'package:y300/features/library_shared/domain/models/library_filter_models.dart';
@@ -826,7 +826,7 @@ class _UnifiedDetailPageState extends State<_UnifiedDetailPageContent> {
               return Stack(
                 children: [
                   Positioned.fill(
-                    child: RefreshIndicator(
+                    child: AppRefreshIndicator(
                       // 从屏幕顶部出现刷新指示器。
                       edgeOffset: 0,
                       displacement: 28,

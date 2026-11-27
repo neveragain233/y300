@@ -1,4 +1,5 @@
 import 'package:y300/features/messages/application/message_channel_access_controller.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:y300/shared/widgets/app_page_app_bar.dart';
 
 import 'dart:async';
@@ -500,7 +501,7 @@ class _ForumHomeContentState extends ConsumerState<_ForumHomeContent> {
         widget.state.viewData.sections.isEmpty && carouselItems.isEmpty;
     // 空态要占满可视区又保留下拉刷新，因此按视口高度放在列表里滚动。
     return LayoutBuilder(
-      builder: (context, constraints) => RefreshIndicator(
+      builder: (context, constraints) => AppRefreshIndicator(
         edgeOffset: 64,
         onRefresh: () => ref
             .read(forumHomeControllerProvider.notifier)

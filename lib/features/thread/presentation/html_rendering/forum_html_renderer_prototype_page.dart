@@ -1,5 +1,6 @@
 import 'package:y300/shared/widgets/adaptive_panel.dart';
 import 'package:flutter/material.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:y300/features/reader_shared/domain/rich_text/text_conversion/html_text_node_conversion_service.dart';
@@ -118,7 +119,7 @@ class _ForumHtmlRendererPrototypePageState
                 builder: (context, snapshot) {
                   if (snapshot.connectionState != ConnectionState.done) {
                     return const Center(
-                      child: CircularProgressIndicator(
+                      child: AppProgressSpinner(
                         key: Key('forum-html-prototype-loading'),
                       ),
                     );

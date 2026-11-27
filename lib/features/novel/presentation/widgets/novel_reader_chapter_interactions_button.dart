@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:y300/app/theme/app_theme.dart';
 import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/l10n/app_localizations.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 
 class NovelReaderChapterInteractionsButton extends StatelessWidget {
   const NovelReaderChapterInteractionsButton({
@@ -90,9 +91,14 @@ class NovelReaderChapterInteractionsButton extends StatelessWidget {
                           child: busy
                               ? SizedBox.square(
                                   dimension: 18,
-                                  child: CircularProgressIndicator(
+                                  child: AppProgressSpinner(
                                     strokeWidth: 2,
                                     color: resolvedProgressColor,
+                                    fallback: Icon(
+                                      Icons.hourglass_empty,
+                                      size: 18,
+                                      color: resolvedProgressColor,
+                                    ),
                                   ),
                                 )
                               : Icon(

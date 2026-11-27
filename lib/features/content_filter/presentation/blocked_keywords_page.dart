@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:y300/features/content_filter/application/blocked_keywords_controller.dart';
 import 'package:y300/features/content_filter/domain/models/blocked_keyword.dart';
 import 'package:y300/features/content_filter/presentation/widgets/keyword_rule_tester_card.dart';
@@ -101,11 +102,9 @@ class _BlockedKeywordsPageState extends ConsumerState<BlockedKeywordsPage> {
                 const SizedBox(height: 12),
                 ...asyncRules.when(
                   loading: () => const [
-                    Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(24),
-                        child: CircularProgressIndicator(),
-                      ),
+                    Padding(
+                      padding: EdgeInsets.all(24),
+                      child: AppCenteredLoadingView(),
                     ),
                   ],
                   error: (_, _) => [

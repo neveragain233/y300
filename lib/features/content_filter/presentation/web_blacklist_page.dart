@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:y300/features/auth/application/verified_session_owner.dart';
@@ -210,7 +211,7 @@ class _WebBlacklistPageState extends ConsumerState<WebBlacklistPage> {
                       trailing: syncing
                           ? const SizedBox.square(
                               dimension: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                              child: AppProgressSpinner(strokeWidth: 2),
                             )
                           : null,
                       enabled: owner != null && !syncing,
@@ -231,9 +232,7 @@ class _WebBlacklistPageState extends ConsumerState<WebBlacklistPage> {
                             : _busyUserIds.contains(member.userId)
                             ? const SizedBox.square(
                                 dimension: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
+                                child: AppProgressSpinner(strokeWidth: 2),
                               )
                             : TextButton(
                                 key: Key(
@@ -368,7 +367,7 @@ class _PendingMutationRow extends StatelessWidget {
       trailing: busy
           ? const SizedBox.square(
               dimension: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
+              child: AppProgressSpinner(strokeWidth: 2),
             )
           : Row(
               mainAxisSize: MainAxisSize.min,

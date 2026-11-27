@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:y300/features/composer_shared/data/providers/composer_providers.dart';
 import 'package:y300/features/composer_shared/presentation/widgets/composer_sticker_group_panel.dart';
@@ -28,9 +29,7 @@ class StickerPickerSheet extends ConsumerWidget {
         height: MediaQuery.sizeOf(context).height * 0.48,
         child: asyncGroups.when(
           loading: () => const Center(
-            child: CircularProgressIndicator(
-              key: Key('reply-sticker-picker-loading'),
-            ),
+            child: AppProgressSpinner(key: Key('reply-sticker-picker-loading')),
           ),
           error: (error, _) => Center(
             child: Padding(
@@ -60,7 +59,7 @@ class StickerPickerSheet extends ConsumerWidget {
             }
             return asyncLastGroupId.when(
               loading: () => const Center(
-                child: CircularProgressIndicator(
+                child: AppProgressSpinner(
                   key: Key('reply-sticker-picker-loading'),
                 ),
               ),

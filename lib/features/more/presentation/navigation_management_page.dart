@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:y300/features/messages/application/message_channel_access_controller.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:y300/app/navigation/main_navigation_grouping.dart';
@@ -45,7 +46,7 @@ class NavigationManagementPage extends ConsumerWidget {
         ],
       ),
       body: asyncState.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const AppCenteredLoadingView(),
         error: (_, _) => Center(
           child: FilledButton.icon(
             key: const Key('navigation-management-load-retry'),
@@ -209,7 +210,7 @@ class NavigationManagementPage extends ConsumerWidget {
               if (state.isSaving)
                 const Align(
                   alignment: Alignment.topCenter,
-                  child: LinearProgressIndicator(
+                  child: AppLinearLoadingBar(
                     key: Key('navigation-management-saving'),
                   ),
                 ),

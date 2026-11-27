@@ -1,4 +1,5 @@
 import 'package:y300/shared/widgets/app_grouped_list.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:y300/features/more/presentation/data_storage_controller.dart';
@@ -38,7 +39,7 @@ class DataStoragePage extends ConsumerWidget {
                 .retry(),
           ),
           data: (migrationResult) => state.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
+            loading: () => const AppCenteredLoadingView(),
             error: (error, _) => Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -234,7 +235,7 @@ class _StorageMigrationStatusCard extends StatelessWidget {
             ],
             if (retrying) ...[
               const SizedBox(height: 16),
-              const LinearProgressIndicator(
+              const AppLinearLoadingBar(
                 key: Key('data-storage-migration-progress'),
               ),
             ] else if (onRetry != null) ...[

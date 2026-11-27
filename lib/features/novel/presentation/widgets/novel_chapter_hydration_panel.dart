@@ -3,6 +3,7 @@ import 'package:y300/features/novel/domain/models/novel_chapter_sync_models.dart
 import 'package:y300/features/novel/presentation/controllers/novel_chapter_hydration_controller.dart';
 import 'package:y300/features/novel/presentation/novel_text_resolver.dart';
 import 'package:y300/l10n/app_localizations.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 
 class NovelChapterHydrationPanel extends StatelessWidget {
   const NovelChapterHydrationPanel({
@@ -41,13 +42,12 @@ class NovelChapterHydrationPanel extends StatelessWidget {
                       state,
                     ),
                     key: const Key('novel-chapter-hydration-message'),
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: failed ? colorScheme.error : null,
-                    ),
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: failed ? colorScheme.error : null),
                   ),
                   if (!failed) ...[
                     const SizedBox(height: 8),
-                    LinearProgressIndicator(
+                    AppLinearLoadingBar(
                       key: const Key('novel-chapter-hydration-progress'),
                       value: _progressValue(state.progress),
                     ),

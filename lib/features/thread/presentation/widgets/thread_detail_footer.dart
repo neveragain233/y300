@@ -625,7 +625,7 @@ class _ThreadPostRatingSectionState extends State<ThreadPostRatingSection> {
               key: const Key('thread-post-rating-loading-indicator'),
               width: 20,
               height: 20,
-              child: CircularProgressIndicator(
+              child: AppProgressSpinner(
                 strokeWidth: 2.2,
                 color: widget.palette.accent,
               ),

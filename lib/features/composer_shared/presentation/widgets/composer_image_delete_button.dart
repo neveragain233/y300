@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 
 /// Shared delete affordance for composer image cards.
 ///
@@ -62,9 +63,7 @@ class ComposerImageDeleteButton extends StatelessWidget {
                         child: isBusy
                             ? const Padding(
                                 padding: EdgeInsets.all(5),
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
+                                child: AppProgressSpinner(strokeWidth: 2),
                               )
                             : const Icon(Icons.close, size: 14),
                       ),

@@ -63,10 +63,24 @@ class _ActivityIndicatorState extends State<ActivityIndicator>
         _clock.elapsedMicroseconds %
         _loop.inMicroseconds /
         _loop.inMicroseconds,
-  )..repeat();
-  late final Animation<double> _rise = context.disableAnimations
-      ? kAlwaysCompleteAnimation
-      : _Rise(_progress, _loop);
+  );
+  late Animation<double> _rise = kAlwaysCompleteAnimation;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final still = context.disableAnimations;
+    if (still) {
+      _progress.stop();
+      _progress.value = 0;
+      _rise = kAlwaysCompleteAnimation;
+    } else {
+      _rise = _Rise(_progress, _loop);
+      if (!_progress.isAnimating) {
+        _progress.repeat();
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -185,11 +199,10 @@ class _ArcPainter extends CustomPainter {
       ..color = color.withValues(alpha: color.a * _trackInk);
     canvas.drawCircle(center, radius, stroke);
     if (still) {
-      final breath = 0.5 - 0.5 * math.cos(t * 4 * math.pi);
       canvas.drawCircle(
         center,
         radius,
-        stroke..color = color.withValues(alpha: color.a * (0.3 + 0.5 * breath)),
+        stroke..color = color.withValues(alpha: color.a * 0.6),
       );
       return;
     }
@@ -307,10 +320,7 @@ class _RelayPainter extends CustomPainter {
         ),
         ground,
       );
-      final breath = 0.5 - 0.5 * math.cos(phase * 2 * math.pi);
-      solid.color = color.withValues(
-        alpha: color.a * fade * (still ? 0.4 + 0.6 * breath : 1),
-      );
+      solid.color = color.withValues(alpha: color.a * fade * (still ? 0.7 : 1));
       canvas.save();
       canvas.translate(x, _shapeY - (still ? 0 : _height(phase) * _hop));
       canvas.scale(_shapeRadius);
@@ -366,7 +376,23 @@ class _LoadingBarState extends State<LoadingBar> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    if (widget.active) {
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncAnimationState();
+  }
+
+  void _syncAnimationState() {
+    final still = context.disableAnimations;
+    if (still) {
+      _loop.stop();
+      _loop.value = 0;
+      _presence.value = widget.active ? 1 : 0;
+      return;
+    }
+    if (widget.active && !_loop.isAnimating) {
       _loop.repeat();
     }
   }
@@ -375,6 +401,11 @@ class _LoadingBarState extends State<LoadingBar> with TickerProviderStateMixin {
   void didUpdateWidget(LoadingBar oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.active == oldWidget.active) {
+      return;
+    }
+    if (context.disableAnimations) {
+      _loop.stop();
+      _presence.value = widget.active ? 1 : 0;
       return;
     }
     if (widget.active) {
@@ -452,10 +483,7 @@ class _LoadingBarPainter extends CustomPainter {
     canvas.drawRect(Offset.zero & Size(size.width, barHeight), paint);
     final t = loop.value;
     if (still) {
-      final breath = 0.5 - 0.5 * math.cos(t * 2 * math.pi);
-      paint.color = color.withValues(
-        alpha: color.a * fade * (0.3 + 0.5 * breath),
-      );
+      paint.color = color.withValues(alpha: color.a * fade * 0.7);
       canvas.drawRect(Offset.zero & Size(size.width, barHeight), paint);
       return;
     }

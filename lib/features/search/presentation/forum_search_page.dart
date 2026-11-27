@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:y300/app/navigation/main_shell_bottom_inset.dart';
 import 'package:y300/app/navigation/adaptive_detail_host.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -433,7 +434,7 @@ class _ForumSearchPageState extends ConsumerState<ForumSearchPage> {
       ),
       body: Column(
         children: [
-          if (_loading) const LinearProgressIndicator(),
+          if (_loading) const AppLinearLoadingBar(),
           if (_notice != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
@@ -547,9 +548,7 @@ class _ForumSearchPageState extends ConsumerState<ForumSearchPage> {
                           child: Center(
                             child: SizedBox.square(
                               dimension: 22,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.4,
-                              ),
+                              child: AppProgressSpinner(strokeWidth: 2.4),
                             ),
                           ),
                         );

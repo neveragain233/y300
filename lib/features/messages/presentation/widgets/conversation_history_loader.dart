@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:yamibo_forum_client/yamibo_forum_client_contracts.dart';
 import 'package:y300/features/messages/presentation/message_feed_controller.dart';
 import 'package:y300/features/messages/presentation/widgets/message_read_status.dart';
@@ -209,7 +210,7 @@ class ConversationHistoryEntry extends StatelessWidget {
             if (loading)
               SizedBox.square(
                 dimension: 24,
-                child: CircularProgressIndicator(
+                child: AppProgressSpinner(
                   strokeWidth: 2,
                   semanticsLabel: l10n.messageOlder,
                 ),

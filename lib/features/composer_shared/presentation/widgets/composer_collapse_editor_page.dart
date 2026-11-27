@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:y300/features/composer_shared/domain/models/composer_insertion_models.dart';
@@ -522,7 +523,7 @@ class _CollapseUploadStatus extends StatelessWidget {
                 .composerUploadingImages(current, total),
           ),
           const SizedBox(height: 6),
-          LinearProgressIndicator(value: total > 0 ? progress : null),
+          AppLinearLoadingBar(value: total > 0 ? progress : null),
         ],
       ),
     );

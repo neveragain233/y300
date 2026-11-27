@@ -1,6 +1,7 @@
 import '../../application/forum_html_render_preferences_projection.dart';
 
 import 'package:flutter/material.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:y300/features/cache/domain/models/forum_image_load_spec.dart';
@@ -256,7 +257,7 @@ class ForumHtmlPreparationPlaceholder extends StatelessWidget {
     child: Center(
       child: SizedBox.square(
         dimension: 18,
-        child: CircularProgressIndicator(strokeWidth: 2),
+        child: AppProgressSpinner(strokeWidth: 2),
       ),
     ),
   );

@@ -10,6 +10,7 @@ import 'package:y300/shared/widgets/app_confirm_dialog.dart';
 import 'package:y300/features/library_shared/presentation/widgets/library_category_name_dialog.dart';
 import 'package:y300/features/library_shared/presentation/widgets/shelf_work_type_badge.dart';
 import 'package:y300/shared/widgets/app_glass_fab.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:y300/shared/widgets/app_status_views.dart';
 import 'package:y300/shared/widgets/eink_scroll_pager.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -241,7 +242,7 @@ class _UnifiedShelfPageState extends ConsumerState<UnifiedShelfPage> {
         body: Stack(
           children: [
             Positioned.fill(
-              child: RefreshIndicator(
+              child: AppRefreshIndicator(
                 // 书架内容位于 PageView 内部，垂直列表/网格滚动通知深度通常 > 0。
                 // 显式放宽 predicate，确保网格/列表场景都能触发下拉刷新。
                 notificationPredicate: (notification) {
@@ -1722,7 +1723,7 @@ class _ShelfTaskProgressBanner extends StatelessWidget {
             ],
             if (progress.active) ...[
               const SizedBox(height: 8),
-              LinearProgressIndicator(
+              AppLinearLoadingBar(
                 key: const Key('unified-shelf-task-progress-bar'),
                 value: progress.fraction,
               ),

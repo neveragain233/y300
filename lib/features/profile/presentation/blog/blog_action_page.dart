@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:y300/app/theme/app_theme_semantics.dart';
 import 'package:y300/features/auth/presentation/login_page.dart';
@@ -167,7 +168,7 @@ class _BlogActionPageState extends ConsumerState<BlogActionPage> {
                 ),
                 if (!MediaQuery.disableAnimationsOf(context)) ...[
                   const SizedBox(height: 8),
-                  const LinearProgressIndicator(),
+                  const AppLinearLoadingBar(),
                 ],
               ],
               if (state.phase == BlogActionPhase.unknown ||

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:y300/features/composer_shared/data/providers/composer_providers.dart';
 import 'package:y300/features/composer_shared/domain/models/composer_preferences.dart';
 import 'package:y300/features/composer_shared/domain/models/composer_insertion_models.dart';
@@ -150,7 +151,7 @@ class _ReplyComposerPageState extends ConsumerState<ReplyComposerPage> {
           ],
         ),
         body: asyncState.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const AppCenteredLoadingView(),
           error: (error, _) => ComposerLoadErrorView(
             message: l10n.composerLoadDraftFailed(
               ComposerErrorSummary.sanitize(error) ??

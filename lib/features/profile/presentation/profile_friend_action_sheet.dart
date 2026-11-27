@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:yamibo_forum_client/yamibo_forum_client_contracts.dart';
 import 'package:y300/core/config/app_config.dart';
 import 'package:y300/features/forum/presentation/webview/forum_webview_driver.dart';
@@ -197,7 +198,7 @@ class _ProfileFriendActionSheetState
                   else if (state.phase == ProfileFriendActionPhase.preparing)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 24),
-                      child: Center(child: CircularProgressIndicator()),
+                      child: AppCenteredLoadingView(),
                     )
                   else ...[
                     Text(switch (action) {

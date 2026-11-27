@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:y300/core/motion/app_motion.dart';
+import 'package:y300/l10n/app_localizations.dart';
 
 /// Provides one page-level loading boundary for a reader surface.
 ///
@@ -59,6 +61,10 @@ class _NovelReaderDelayedLoadingBoundaryState
   @override
   Widget build(BuildContext context) {
     final isLoading = widget.isLoading;
+    final reduceMotion = AppMotion.reduceMotion(context);
+    final isDark =
+        ThemeData.estimateBrightnessForColor(widget.backgroundColor) ==
+        Brightness.dark;
     return AbsorbPointer(
       absorbing: isLoading,
       child: Stack(
@@ -71,14 +77,36 @@ class _NovelReaderDelayedLoadingBoundaryState
                 key: const Key('novel-reader-delayed-loading-surface'),
                 color: widget.backgroundColor,
                 child: _showIndicator
-                    ? const Center(
-                        child: SizedBox(
-                          key: Key('novel-reader-delayed-loading-indicator'),
-                          width: 28,
-                          height: 28,
-                          child: CircularProgressIndicator(strokeWidth: 2.4),
-                        ),
-                      )
+                    ? (reduceMotion
+                          ? Center(
+                              child: Semantics(
+                                liveRegion: true,
+                                child: Text(
+                                  AppLocalizations.of(context).commonLoading,
+                                  key: const Key(
+                                    'novel-reader-delayed-loading-text',
+                                  ),
+                                  style: Theme.of(context).textTheme.bodyMedium
+                                      ?.copyWith(
+                                        color: isDark
+                                            ? Colors.white
+                                            : Colors.black,
+                                      ),
+                                ),
+                              ),
+                            )
+                          : const Center(
+                              child: SizedBox(
+                                key: Key(
+                                  'novel-reader-delayed-loading-indicator',
+                                ),
+                                width: 28,
+                                height: 28,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.4,
+                                ),
+                              ),
+                            ))
                     : const SizedBox.expand(),
               ),
             ),

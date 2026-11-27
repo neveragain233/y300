@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:y300/features/messages/application/message_channel_access_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:y300/app/theme/app_theme_semantics.dart';
 import 'package:y300/core/network/yamibo_forum_transport_providers.dart';
@@ -246,7 +247,7 @@ class _ProfilePageState extends ConsumerState<_ProfilePage> {
                 MaterialPageRoute(builder: (_) => const LoginPage()),
               ),
             )
-          : RefreshIndicator(
+          : AppRefreshIndicator(
               // Scroll and gesture state belong to this target and verified session.
               key: ValueKey((widget.userId, owner)),
               onRefresh: waitingForOwner ? () async {} : _refresh,

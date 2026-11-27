@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:y300/app/navigation/main_shell_bottom_inset.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:y300/features/messages/presentation/message_feed_controller.dart';
 import 'package:y300/features/messages/presentation/widgets/message_feed_view.dart';
 import 'package:y300/features/messages/presentation/widgets/message_read_status.dart';
@@ -47,7 +48,7 @@ class MessageFeedList<P, T> extends StatelessWidget {
         final dockPadding = EdgeInsets.only(
           bottom: mainShellBottomScrollInset(context),
         );
-        return RefreshIndicator(
+        return AppRefreshIndicator(
           onRefresh: controller.refresh,
           child: CustomScrollView(
             key: listKey,

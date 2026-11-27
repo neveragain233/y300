@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:version/version.dart';
 import 'package:y300/features/app_update/data/providers/app_update_providers.dart';
 import 'package:y300/features/app_update/domain/models/app_release_notes_load_result.dart';
@@ -48,12 +49,9 @@ class _AppReleaseNotesPageState extends ConsumerState<AppReleaseNotesPage> {
 
   Widget _buildBody(BuildContext context) {
     if (_isLoading) {
-      return const Center(
-        child: SizedBox.square(
-          key: Key('app-release-notes-loading'),
-          dimension: 24,
-          child: CircularProgressIndicator(strokeWidth: 2.4),
-        ),
+      return const KeyedSubtree(
+        key: Key('app-release-notes-loading'),
+        child: AppCenteredLoadingView(strokeWidth: 2.4),
       );
     }
 

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:y300/features/composer_shared/data/providers/composer_providers.dart';
 import 'package:y300/features/profile/presentation/blog/blog_editor_media_controller.dart';
@@ -742,7 +743,7 @@ class _BlogEditorPageState extends ConsumerState<BlogEditorPage>
                       const SizedBox(height: 8),
                     ],
                     if (_media?.value.busy == true) ...[
-                      LinearProgressIndicator(
+                      AppLinearLoadingBar(
                         value: _media!.value.total == 0
                             ? null
                             : ((_media!.value.current - 1) +
@@ -763,7 +764,7 @@ class _BlogEditorPageState extends ConsumerState<BlogEditorPage>
                       ),
                       if (!MediaQuery.disableAnimationsOf(context)) ...[
                         const SizedBox(height: 8),
-                        const LinearProgressIndicator(),
+                        const AppLinearLoadingBar(),
                       ],
                       const SizedBox(height: 12),
                     ],

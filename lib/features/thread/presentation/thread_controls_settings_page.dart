@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:y300/l10n/app_localizations.dart';
 import 'package:y300/shared/widgets/app_grouped_list.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:y300/shared/widgets/app_page_app_bar.dart';
 import 'package:y300/shared/widgets/app_select_menu.dart';
 import 'package:y300/shared/widgets/app_switch_row.dart';
@@ -31,7 +32,7 @@ class ThreadControlsSettingsPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppPageAppBar(title: l10n.threadControlsTitle),
       body: preferences == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const AppCenteredLoadingView()
           : ListView(
               key: const Key('thread-controls-settings-list'),
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),

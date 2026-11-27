@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:y300/app/navigation/main_shell_bottom_inset.dart';
 import 'package:y300/core/eink/eink_mode_scope.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:y300/shared/widgets/forum_thread_list_tile.dart';
 import 'package:y300/app/navigation/adaptive_detail_host.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -139,7 +140,7 @@ class _YamiboTagThreadPageState extends ConsumerState<YamiboTagThreadPage> {
               ),
               onRetry: controller.refresh,
             )
-          : RefreshIndicator(
+          : AppRefreshIndicator(
               onRefresh: controller.refresh,
               child: EInkScrollPager(
                 controller: _scrollController,
@@ -715,7 +716,7 @@ class _TagPager extends StatelessWidget {
                 child: SizedBox(
                   width: 16,
                   height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  child: AppProgressSpinner(strokeWidth: 2),
                 ),
               ),
             )

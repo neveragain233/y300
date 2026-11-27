@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:y300/features/composer_shared/domain/models/composer_attachment_preview_models.dart';
 import 'package:y300/features/image_loading/domain/app_image_source.dart';
@@ -127,7 +128,7 @@ class ComposerAttachmentPreviewImage extends ConsumerWidget {
         placeholder: const SizedBox(
           width: 32,
           height: 32,
-          child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+          child: Center(child: AppProgressSpinner(strokeWidth: 2)),
         ),
         errorPlaceholder: const Icon(Icons.broken_image_outlined),
       ),

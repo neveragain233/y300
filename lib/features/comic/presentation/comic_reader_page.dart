@@ -13,7 +13,10 @@ import 'package:y300/features/library_shared/domain/services/chapter_search_inde
 import 'package:y300/features/library_shared/presentation/widgets/library_chapter_browser.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:y300/app/theme/app_theme.dart';
 import 'package:y300/core/eink/eink_mode_scope.dart';
+import 'package:y300/core/motion/app_motion.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:y300/core/network/yamibo_forum_transport_providers.dart';
 import 'package:y300/features/comic/domain/models/comic_reader_exit_result.dart';
 import 'package:y300/features/comic/domain/services/comic_episode_sequence.dart';
@@ -784,9 +787,15 @@ class _ComicReaderSwitchOverlay extends StatelessWidget {
       child: ColoredBox(
         color: background,
         child: Center(
-          child: CircularProgressIndicator(
-            color: onDark ? Colors.white70 : null,
-          ),
+          child: AppMotion.reduceMotion(context)
+              ? Text(
+                  AppLocalizations.of(context).comicSwitchingEpisode,
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: onDark ? Colors.white : Colors.black),
+                )
+              : CircularProgressIndicator(
+                  color: onDark ? Colors.white70 : null,
+                ),
         ),
       ),
     );
@@ -818,12 +827,18 @@ class _ReaderNextChapterTransition extends StatelessWidget {
     final scheme = theme.colorScheme;
     final chromePalette = const ReaderChromePaletteResolver().resolve(theme);
     final canOpen = !isSwitchingEpisode;
+    final eInk = EInkModeScope.of(context);
     return Padding(
       key: const Key('comic-reader-next-chapter-transition'),
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
       child: Material(
         color: chromePalette.transitionCardBackground,
-        borderRadius: BorderRadius.circular(8),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: eInk
+              ? BorderSide(color: AppTheme.eInkBorderColor(theme.brightness))
+              : BorderSide.none,
+        ),
         child: InkWell(
           key: const Key('comic-reader-next-chapter-transition-button'),
           borderRadius: BorderRadius.circular(8),
@@ -869,7 +884,7 @@ class _ReaderNextChapterTransition extends StatelessWidget {
                 if (isSwitchingEpisode)
                   const SizedBox.square(
                     dimension: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: AppProgressSpinner(strokeWidth: 2),
                   )
                 else
                   Icon(

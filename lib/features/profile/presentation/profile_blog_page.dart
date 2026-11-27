@@ -1,7 +1,7 @@
-import 'package:y300/app/navigation/adaptive_detail_host.dart';
-
 import 'dart:async';
 
+import 'package:y300/app/navigation/adaptive_detail_host.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:y300/app/content_rendering/native_forum_html_render_theme_factory.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -209,7 +209,7 @@ class _ProfileBlogFeedPage extends ConsumerWidget {
           ),
         Expanded(
           child: state.data != null
-              ? RefreshIndicator(
+              ? AppRefreshIndicator(
                   onRefresh: _refresh,
                   child: _ProfileBlogListContent(
                     key: ValueKey((
@@ -385,7 +385,7 @@ class _ProfileBlogDetailPageState extends ConsumerState<ProfileBlogDetailPage> {
               ],
             ),
             body: state.data != null
-                ? RefreshIndicator(
+                ? AppRefreshIndicator(
                     onRefresh: controller.refresh,
                     child: _ProfileBlogDetailContent(
                       data: state.data!,

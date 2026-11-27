@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart' as inapp;
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:y300/core/network/browser_user_agents.dart';
 import 'package:y300/core/network/yamibo_forum_transport_providers.dart';
@@ -92,7 +93,7 @@ class _LoginWebViewPageState extends ConsumerState<LoginWebViewPage> {
             ),
           Expanded(
             child: !_isPrepared
-                ? const Center(child: CircularProgressIndicator())
+                ? const AppCenteredLoadingView()
                 : inapp.InAppWebView(
                     initialUrlRequest: inapp.URLRequest(
                       url: inapp.WebUri(LoginWebViewPage.loginUri.toString()),

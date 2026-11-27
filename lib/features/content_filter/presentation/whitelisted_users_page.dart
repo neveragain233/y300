@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:y300/features/blacklist/application/blacklist_sync_controller.dart';
 import 'package:y300/features/content_filter/application/whitelisted_users_controller.dart';
 import 'package:y300/features/content_filter/domain/models/whitelisted_user.dart';
@@ -48,7 +49,7 @@ class _WhitelistedUsersPageState extends ConsumerState<WhitelistedUsersPage> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
             child: asyncUsers.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const AppCenteredLoadingView(),
               error: (_, _) => Center(
                 child: Padding(
                   padding: const EdgeInsets.all(24),

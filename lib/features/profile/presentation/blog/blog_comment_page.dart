@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:y300/app/theme/app_theme_semantics.dart';
@@ -244,7 +245,7 @@ class _BlogCommentPageState extends ConsumerState<BlogCommentPage> {
                             ),
                             if (!MediaQuery.disableAnimationsOf(context)) ...[
                               const SizedBox(height: 8),
-                              const LinearProgressIndicator(),
+                              const AppLinearLoadingBar(),
                             ],
                             const SizedBox(height: 12),
                           ],

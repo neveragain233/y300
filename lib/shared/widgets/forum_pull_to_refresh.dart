@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 
 /// 论坛系原生页面共用的下拉刷新外壳（版块帖子列表、帖子详情等）。
 ///
@@ -27,7 +28,7 @@ class ForumPullToRefresh extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return RefreshIndicator(
+    return AppRefreshIndicator(
       color: Theme.of(context).colorScheme.primary,
       onRefresh: onRefresh,
       child: child,

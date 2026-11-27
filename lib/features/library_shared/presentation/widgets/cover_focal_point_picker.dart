@@ -9,6 +9,7 @@ import 'package:prism_ui/dialog.dart' as prism;
 import 'package:prism_ui/shape.dart';
 import 'package:prism_ui/surface.dart';
 import 'package:y300/l10n/app_localizations.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:y300/shared/widgets/app_prism_theme.dart';
 
 /// 封面焦点选区对话框结果。
@@ -198,11 +199,9 @@ class _CoverFocalPointPickerState extends State<CoverFocalPointPicker> {
     }
     final imageSize = _imageSize;
     if (imageSize == null) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(40),
-          child: CircularProgressIndicator(),
-        ),
+      return const Padding(
+        padding: EdgeInsets.all(40),
+        child: AppCenteredLoadingView(),
       );
     }
     return LayoutBuilder(

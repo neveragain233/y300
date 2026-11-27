@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yamibo_forum_client/yamibo_forum_client_contracts.dart';
 import 'package:y300/app/theme/app_theme_semantics.dart';
@@ -269,7 +270,7 @@ class _MessageFriendPickerSheetState
                             padding: const EdgeInsets.all(12),
                             child: state.isBusy
                                 ? Center(
-                                    child: CircularProgressIndicator(
+                                    child: AppProgressSpinner(
                                       color: palette.accent,
                                     ),
                                   )
@@ -317,7 +318,7 @@ class _MessageFriendPickerSheetState
                 heightFactor: 1,
                 child: SizedBox.square(
                   dimension: 24,
-                  child: CircularProgressIndicator(color: palette.accent),
+                  child: AppProgressSpinner(color: palette.accent),
                 ),
               )
             : Column(

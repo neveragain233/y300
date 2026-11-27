@@ -5,6 +5,7 @@ import 'package:y300/features/comic/presentation/controllers/comic_comment_sessi
 import 'package:y300/features/thread/presentation/services/thread_post_actions.dart';
 import 'package:y300/features/thread/presentation/widgets/thread_detail_theme.dart';
 import 'package:y300/l10n/app_localizations.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 
 class ComicCommentActionBar extends ConsumerWidget {
   const ComicCommentActionBar({
@@ -78,7 +79,7 @@ class ComicCommentActionBar extends ConsumerWidget {
                     ),
                   ),
                 if (session.state.isRefreshing)
-                  const LinearProgressIndicator(
+                  const AppLinearLoadingBar(
                     key: Key('comic-comment-refresh-progress'),
                   ),
                 OverflowBar(
@@ -147,9 +148,12 @@ class ComicCommentActionBar extends ConsumerWidget {
     },
   );
   Widget _icon(bool loading, IconData icon) => loading
-      ? const SizedBox.square(
+      ? SizedBox.square(
           dimension: 18,
-          child: CircularProgressIndicator(strokeWidth: 2),
+          child: AppProgressSpinner(
+            strokeWidth: 2,
+            fallback: Icon(icon, size: 18),
+          ),
         )
       : Icon(icon, size: 18);
   Future<void> _perform(

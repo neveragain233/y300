@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:y300/l10n/app_localizations.dart';
 
 /// 编辑器顶部的"状态条"——给 reply / posting 共用。
@@ -103,7 +104,7 @@ class ComposerStatusBanner extends StatelessWidget {
             const SizedBox(
               width: 18,
               height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
+              child: AppProgressSpinner(strokeWidth: 2),
             ),
             const SizedBox(width: 12),
             Expanded(child: Text(text, key: textKey)),

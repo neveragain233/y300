@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:y300/features/composer_shared/domain/models/composer_unused_image_models.dart';
 import 'package:y300/features/composer_shared/presentation/controllers/composer_unused_image_management_controller.dart';
 import 'package:y300/features/composer_shared/presentation/widgets/composer_image_delete_button.dart';
@@ -48,7 +49,7 @@ class _UnusedImagesLoadError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return RefreshIndicator(
+    return AppRefreshIndicator(
       onRefresh: onRetry,
       child: CustomScrollView(
         key: const Key('unused-images-error-scroll'),
@@ -80,7 +81,7 @@ class _UnusedImagesCatalog extends ConsumerWidget {
       composerUnusedImageManagementControllerProvider.notifier,
     );
     if (state.images.isEmpty) {
-      return RefreshIndicator(
+      return AppRefreshIndicator(
         onRefresh: controller.refreshCatalog,
         child: CustomScrollView(
           key: const Key('unused-images-empty-scroll'),
@@ -96,7 +97,7 @@ class _UnusedImagesCatalog extends ConsumerWidget {
         ),
       );
     }
-    return RefreshIndicator(
+    return AppRefreshIndicator(
       onRefresh: controller.refreshCatalog,
       child: GridView.builder(
         key: const Key('unused-images-grid'),

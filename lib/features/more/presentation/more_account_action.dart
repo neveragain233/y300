@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:y300/features/auth/application/auth_session_controller.dart';
 import 'package:y300/features/auth/application/verified_session_owner.dart';
@@ -38,7 +39,7 @@ class MoreAccountAction extends ConsumerWidget {
         icon: loggingOut
             ? const SizedBox.square(
                 dimension: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
+                child: AppProgressSpinner(strokeWidth: 2),
               )
             : const Icon(Icons.logout, size: 20),
       );

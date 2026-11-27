@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:y300/features/app_update/data/providers/app_update_providers.dart';
 import 'package:y300/features/app_update/domain/models/app_update_check_result.dart';
@@ -41,7 +42,7 @@ class _AppUpdateCheckTileState extends ConsumerState<AppUpdateCheckTile> {
           trailing: _checking
               ? const SizedBox.square(
                   dimension: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  child: AppProgressSpinner(strokeWidth: 2),
                 )
               : null,
           enabled: !_checking,

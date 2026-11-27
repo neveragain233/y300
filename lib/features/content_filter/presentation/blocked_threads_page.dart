@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:y300/features/content_filter/application/blocked_threads_controller.dart';
 import 'package:y300/features/content_filter/domain/models/blocked_thread.dart';
 import 'package:y300/l10n/app_localizations.dart';
@@ -37,11 +38,9 @@ class _BlockedThreadsPageState extends ConsumerState<BlockedThreadsPage> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
               children: asyncRules.when(
                 loading: () => const [
-                  Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: CircularProgressIndicator(),
-                    ),
+                  Padding(
+                    padding: EdgeInsets.all(24),
+                    child: AppCenteredLoadingView(),
                   ),
                 ],
                 error: (_, _) => [
