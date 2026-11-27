@@ -6627,6 +6627,25 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsSectionGeneralNetwork => '通用与网络';
 
   @override
+  String get settingsSectionGeneral => '通用';
+
+  @override
+  String get settingsSectionNetworkStorage => '网络与存储';
+
+  @override
+  String get settingsSearchSummaryGeneral => '界面语言、外部链接与消息提醒通道';
+
+  @override
+  String get settingsSearchKeywordsGeneral => '设置主页、通用、语言、浏览器、外部链接、消息、提醒、分组';
+
+  @override
+  String get settingsSearchSummaryNetworkStorage => '本地缓存浏览、缓存上限与离线数据管理';
+
+  @override
+  String get settingsSearchKeywordsNetworkStorage =>
+      '设置主页、网络、存储、缓存、离线、数据、备份、分组';
+
+  @override
   String get settingsSearchSummaryDisplayInterface => '外观样式、墨水屏模式与导航栏管理';
 
   @override
@@ -13758,6 +13777,25 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get settingsSectionGeneralNetwork => '通用與網路';
+
+  @override
+  String get settingsSectionGeneral => '通用';
+
+  @override
+  String get settingsSectionNetworkStorage => '網路與儲存';
+
+  @override
+  String get settingsSearchSummaryGeneral => '介面語言、外部連結與訊息提醒通道';
+
+  @override
+  String get settingsSearchKeywordsGeneral => '設定主頁、通用、語言、瀏覽器、外部連結、訊息、提醒、分組';
+
+  @override
+  String get settingsSearchSummaryNetworkStorage => '本機快取瀏覽、快取上限與離線資料管理';
+
+  @override
+  String get settingsSearchKeywordsNetworkStorage =>
+      '設定主頁、網路、儲存、快取、離線、資料、備份、分組';
 
   @override
   String get settingsSearchSummaryDisplayInterface => '外觀樣式、墨水屏模式與導覽列管理';

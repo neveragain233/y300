@@ -11221,6 +11221,42 @@ abstract class AppLocalizations {
   /// **'通用与网络'**
   String get settingsSectionGeneralNetwork;
 
+  /// No description provided for @settingsSectionGeneral.
+  ///
+  /// In zh, this message translates to:
+  /// **'通用'**
+  String get settingsSectionGeneral;
+
+  /// No description provided for @settingsSectionNetworkStorage.
+  ///
+  /// In zh, this message translates to:
+  /// **'网络与存储'**
+  String get settingsSectionNetworkStorage;
+
+  /// No description provided for @settingsSearchSummaryGeneral.
+  ///
+  /// In zh, this message translates to:
+  /// **'界面语言、外部链接与消息提醒通道'**
+  String get settingsSearchSummaryGeneral;
+
+  /// No description provided for @settingsSearchKeywordsGeneral.
+  ///
+  /// In zh, this message translates to:
+  /// **'设置主页、通用、语言、浏览器、外部链接、消息、提醒、分组'**
+  String get settingsSearchKeywordsGeneral;
+
+  /// No description provided for @settingsSearchSummaryNetworkStorage.
+  ///
+  /// In zh, this message translates to:
+  /// **'本地缓存浏览、缓存上限与离线数据管理'**
+  String get settingsSearchSummaryNetworkStorage;
+
+  /// No description provided for @settingsSearchKeywordsNetworkStorage.
+  ///
+  /// In zh, this message translates to:
+  /// **'设置主页、网络、存储、缓存、离线、数据、备份、分组'**
+  String get settingsSearchKeywordsNetworkStorage;
+
   /// No description provided for @settingsSearchSummaryDisplayInterface.
   ///
   /// In zh, this message translates to:

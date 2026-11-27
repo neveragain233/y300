@@ -10,8 +10,8 @@ enum SettingsSearchPageKind { settings, appearance }
 enum SettingsSearchTarget {
   settingsDisplayInterface,
   settingsReadingPosts,
-  settingsGeneralNetwork,
-  settingsStorageAbout,
+  settingsGeneral,
+  settingsNetworkStorage,
   settingsDebug,
   eInkSettings,
   appearanceTop,
@@ -30,8 +30,8 @@ enum SettingsSearchTarget {
   SettingsSearchPageKind get page => switch (this) {
     settingsDisplayInterface ||
     settingsReadingPosts ||
-    settingsGeneralNetwork ||
-    settingsStorageAbout ||
+    settingsGeneral ||
+    settingsNetworkStorage ||
     settingsDebug ||
     eInkSettings ||
     navigationManagement ||
@@ -150,33 +150,34 @@ List<SettingsSearchEntry> buildSettingsSearchIndex(
       keywords: l10n.settingsSearchKeywordsContentFilter,
     ),
     SettingsSearchEntry(
-      id: 'settings-section-general-network',
-      target: SettingsSearchTarget.settingsGeneralNetwork,
-      title: l10n.settingsSectionGeneralNetwork,
-      summary: l10n.settingsSearchSummaryGeneralNetwork,
+      id: 'settings-section-general',
+      target: SettingsSearchTarget.settingsGeneral,
+      title: l10n.settingsSectionGeneral,
+      summary: l10n.settingsSearchSummaryGeneral,
       keywords:
-          '${l10n.settingsSearchKeywordsGeneralNetwork} ${l10n.externalBrowserPreference} ${l10n.networkForceCache}',
+          '${l10n.settingsSearchKeywordsGeneral} ${l10n.externalBrowserPreference}',
     ),
     SettingsSearchEntry(
       id: 'settings-language',
-      target: SettingsSearchTarget.settingsGeneralNetwork,
+      target: SettingsSearchTarget.settingsGeneral,
       title: l10n.appLanguageSectionTitle,
       summary: l10n.settingsSearchSummaryLanguage,
       keywords: l10n.settingsSearchKeywordsLanguage,
     ),
     SettingsSearchEntry(
       id: 'message-channel',
-      target: SettingsSearchTarget.settingsGeneralNetwork,
+      target: SettingsSearchTarget.settingsGeneral,
       title: l10n.messageChannelDisable,
       summary: l10n.messageChannelDisableHint,
       keywords: l10n.messageChannelClosed,
     ),
     SettingsSearchEntry(
-      id: 'settings-section-storage-about',
-      target: SettingsSearchTarget.settingsStorageAbout,
-      title: l10n.settingsSectionStorageAbout,
-      summary: l10n.settingsSearchSummaryStorageAbout,
-      keywords: l10n.settingsSearchKeywordsStorageAbout,
+      id: 'settings-section-network-storage',
+      target: SettingsSearchTarget.settingsNetworkStorage,
+      title: l10n.settingsSectionNetworkStorage,
+      summary: l10n.settingsSearchSummaryNetworkStorage,
+      keywords:
+          '${l10n.settingsSearchKeywordsNetworkStorage} ${l10n.networkForceCache}',
     ),
     SettingsSearchEntry(
       id: 'data-storage',

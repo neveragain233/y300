@@ -46,8 +46,8 @@ void main() {
     for (final title in [
       l10n.settingsSectionDisplayInterface,
       l10n.settingsSectionReadingPosts,
-      l10n.settingsSectionGeneralNetwork,
-      l10n.settingsSectionStorageAbout,
+      l10n.settingsSectionGeneral,
+      l10n.settingsSectionNetworkStorage,
       l10n.settingsSectionDebug,
     ]) {
       await _scrollTo(tester, find.text(title));

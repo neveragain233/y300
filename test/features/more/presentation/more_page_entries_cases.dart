@@ -166,9 +166,9 @@ void _entriesCases() {
     await expectVisible(find.text(l10n.settingsSectionReadingPosts));
     await expectVisible(find.byKey(const Key('more-thread-controls-entry')));
     await expectVisible(find.byKey(const Key('more-content-filter-entry')));
-    await expectVisible(find.text(l10n.settingsSectionGeneralNetwork));
+    await expectVisible(find.text(l10n.settingsSectionGeneral));
     await expectVisible(find.byKey(const Key('settings-language-entry')));
-    await expectVisible(find.text(l10n.settingsSectionStorageAbout));
+    await expectVisible(find.text(l10n.settingsSectionNetworkStorage));
     await expectVisible(find.byKey(const Key('more-data-storage-entry')));
     expect(
       find.descendant(

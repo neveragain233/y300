@@ -217,9 +217,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     ),
                   ),
                   _anchor(
-                    SettingsSearchTarget.settingsGeneralNetwork,
+                    SettingsSearchTarget.settingsGeneral,
                     AppGroupedSection(
-                      title: l10n.settingsSectionGeneralNetwork,
+                      title: l10n.settingsSectionGeneral,
                       margin: EdgeInsets.zero,
                       children: [
                         AppGroupedRow(
@@ -299,6 +299,15 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                             }
                           },
                         ),
+                      ],
+                    ),
+                  ),
+                  _anchor(
+                    SettingsSearchTarget.settingsNetworkStorage,
+                    AppGroupedSection(
+                      title: l10n.settingsSectionNetworkStorage,
+                      margin: EdgeInsets.zero,
+                      children: [
                         AppSwitchRow(
                           key: const Key('settings-cache-only'),
                           title: l10n.networkForceCache,
@@ -308,15 +317,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                               .read(forumAvailabilityProvider)
                               .setManual,
                         ),
-                      ],
-                    ),
-                  ),
-                  _anchor(
-                    SettingsSearchTarget.settingsStorageAbout,
-                    AppGroupedSection(
-                      title: l10n.settingsSectionStorageAbout,
-                      margin: EdgeInsets.zero,
-                      children: [
                         AppGroupedRow(
                           key: const Key('more-data-storage-entry'),
                           leading: const Icon(Icons.storage_outlined),
@@ -324,6 +324,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                           showChevron: true,
                           onTap: () => _pushPage(const DataStoragePage()),
                         ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: AppGroupedSection(
+                      margin: EdgeInsets.zero,
+                      children: [
                         AppGroupedRow(
                           key: const Key('more-about-entry'),
                           leading: const Icon(Icons.info_outline),

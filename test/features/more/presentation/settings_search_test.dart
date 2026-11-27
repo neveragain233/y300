@@ -63,10 +63,10 @@ void main() {
       SettingsSearchTarget.settingsReadingPosts,
       SettingsSearchTarget.threadControls,
       SettingsSearchTarget.contentFilter,
-      SettingsSearchTarget.settingsGeneralNetwork,
-      SettingsSearchTarget.settingsGeneralNetwork,
-      SettingsSearchTarget.settingsGeneralNetwork,
-      SettingsSearchTarget.settingsStorageAbout,
+      SettingsSearchTarget.settingsGeneral,
+      SettingsSearchTarget.settingsGeneral,
+      SettingsSearchTarget.settingsGeneral,
+      SettingsSearchTarget.settingsNetworkStorage,
       SettingsSearchTarget.dataStorage,
       SettingsSearchTarget.about,
       SettingsSearchTarget.settingsDebug,
@@ -107,7 +107,7 @@ void main() {
     }
 
     expect(await search('缓存'), [
-      'settings-search-result-settings-section-general-network',
+      'settings-search-result-settings-section-network-storage',
       'settings-search-result-data-storage',
     ]);
     expect(await search('黑名单'), ['settings-search-result-content-filter']);
@@ -170,10 +170,10 @@ void main() {
 
     await _pumpSettings(tester);
     await _openSearch(tester);
-    await _search(tester, '存储与关于');
+    await _search(tester, '网络与存储');
     await tester.tap(
       find.byKey(
-        const Key('settings-search-result-settings-section-storage-about'),
+        const Key('settings-search-result-settings-section-network-storage'),
       ),
     );
     await tester.pumpAndSettle();
@@ -184,7 +184,7 @@ void main() {
       greaterThan(0),
     );
     final highlight = find.byKey(
-      const Key('settings-search-highlight-settingsStorageAbout'),
+      const Key('settings-search-highlight-settingsNetworkStorage'),
     );
     expect(_highlightOpacity(tester, highlight), 1);
 
