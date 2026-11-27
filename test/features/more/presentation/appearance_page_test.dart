@@ -144,6 +144,8 @@ void main() {
     await controller.setNavigationLensMotion(
       AppNavigationLensMotion.fromSelection,
     );
+    await controller.setEInkMode(true);
+    await controller.setEInkCornerButtons(false);
     await tester.pumpAndSettle();
 
     final reset = find.byKey(const Key('appearance-reset'));
@@ -165,6 +167,8 @@ void main() {
     expect(settings.navigationBarStyle, AppNavigationBarStyle.immersive);
     expect(settings.navigationSwipeEnabled, isTrue);
     expect(settings.navigationLensMotion, AppNavigationLensMotion.followPress);
+    expect(settings.eInkMode, isTrue);
+    expect(settings.eInkCornerButtons, isFalse);
     expect(settings.languagePreference, AppLanguage.traditionalChinese);
     expect(find.text(l10n.appearanceResetDone), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -309,53 +313,49 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('runtime e-ink switch applies immediately and confines options', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          authSessionControllerProvider.overrideWith(_AnonymousSession.new),
-        ],
-        child: const Y300App(
-          enableAppUpdatePrompt: false,
-          home: AppearancePage(),
+  testWidgets(
+    'e-ink mode confines navigation style options on appearance page',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authSessionControllerProvider.overrideWith(_AnonymousSession.new),
+          ],
+          child: const Y300App(
+            enableAppUpdatePrompt: false,
+            home: AppearancePage(),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    final modeSwitch = find.byKey(const Key('appearance-eink-mode-switch'));
-    final edgeSwitch = find.byKey(const Key('appearance-eink-edge-tap-switch'));
-    await _scrollTo(tester, modeSwitch);
-    expect(tester.widget<AppSwitchRow>(modeSwitch).value, isFalse);
-    expect(tester.widget<AppSwitchRow>(edgeSwitch).onChanged, isNull);
+      expect(
+        find.byKey(const Key('appearance-eink-mode-switch')),
+        findsNothing,
+      );
+      final pageContext = tester.element(
+        find.byKey(const Key('appearance-page')),
+      );
+      await ProviderScope.containerOf(pageContext)
+          .read(appAppearanceControllerProvider.notifier)
+          .setEInkMode(true);
+      await tester.pumpAndSettle();
 
-    await tester.tap(modeSwitch);
-    await tester.pumpAndSettle();
-
-    final pageContext = tester.element(
-      find.byKey(const Key('appearance-page')),
-    );
-    final settings = ProviderScope.containerOf(pageContext)
-        .read(appAppearanceControllerProvider)
-        .value!;
-    expect(settings.eInkMode, isTrue);
-    expect(
-      Theme.of(pageContext).scaffoldBackgroundColor,
-      AppThemePalette.eInk().scaffoldBackground,
-    );
-    expect(tester.widget<AppSwitchRow>(edgeSwitch).onChanged, isNotNull);
-    expect(
-      find.byKey(const Key('appearance-navigation-style-immersive')),
-      findsNothing,
-    );
-    expect(
-      find.byKey(const Key('appearance-navigation-style-legacy')),
-      findsOneWidget,
-    );
-    expect(tester.takeException(), isNull);
-  });
+      expect(
+        Theme.of(pageContext).scaffoldBackgroundColor,
+        AppThemePalette.eInk().scaffoldBackground,
+      );
+      expect(
+        find.byKey(const Key('appearance-navigation-style-immersive')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const Key('appearance-navigation-style-legacy')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
 
 Future<void> _pumpAppearancePage(WidgetTester tester) async {

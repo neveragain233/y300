@@ -150,7 +150,7 @@ void _entriesCases() {
       expect(finder, findsOneWidget);
     }
 
-    await expectVisible(find.text(l10n.settingsSectionAppearanceNavigation));
+    await expectVisible(find.text(l10n.settingsSectionDisplayInterface));
     await expectVisible(find.byKey(const Key('more-appearance-entry')));
     expect(
       find.descendant(
@@ -159,12 +159,15 @@ void _entriesCases() {
       ),
       findsOneWidget,
     );
+    await expectVisible(find.byKey(const Key('more-eink-entry')));
     await expectVisible(
       find.byKey(const Key('more-navigation-management-entry')),
     );
-    await expectVisible(find.text(l10n.settingsSectionBrowsingPosts));
-    await expectVisible(find.byKey(const Key('more-content-filter-entry')));
+    await expectVisible(find.text(l10n.settingsSectionReadingPosts));
     await expectVisible(find.byKey(const Key('more-thread-controls-entry')));
+    await expectVisible(find.byKey(const Key('more-content-filter-entry')));
+    await expectVisible(find.text(l10n.settingsSectionGeneralNetwork));
+    await expectVisible(find.byKey(const Key('settings-language-entry')));
     await expectVisible(find.text(l10n.settingsSectionStorageAbout));
     await expectVisible(find.byKey(const Key('more-data-storage-entry')));
     expect(

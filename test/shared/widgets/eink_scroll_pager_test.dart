@@ -50,11 +50,17 @@ class _FakeRippleService implements EInkPageRippleService {
 }
 
 class _Harness {
-  _Harness({required this.edgeTapPaging}) {
+  _Harness({
+    required this.edgeTapPaging,
+    this.cornerButtons = true,
+    this.verticalSwipePaging = false,
+  }) {
     router = EInkPagingRouter(keys, ripple);
   }
 
+  final bool cornerButtons;
   final bool edgeTapPaging;
+  final bool verticalSwipePaging;
   final _FakeKeysService keys = _FakeKeysService();
   final _FakeRippleService ripple = _FakeRippleService();
   late final EInkPagingRouter router;
@@ -63,7 +69,9 @@ class _Harness {
       routerReads += 1;
       return router;
     }),
+    eInkCornerButtonsProvider.overrideWithValue(cornerButtons),
     eInkEdgeTapPagingProvider.overrideWithValue(edgeTapPaging),
+    eInkVerticalSwipePagingProvider.overrideWithValue(verticalSwipePaging),
   ];
   int routerReads = 0;
 
@@ -224,7 +232,7 @@ void main() {
     expect(find.byKey(_edgePreviousKey), findsNothing);
     expect(find.byKey(_edgeNextKey), findsOneWidget);
     final size = tester.getSize(find.byKey(_edgeNextKey));
-    expect(size.width, 24);
+    expect(size.width, 36);
     expect(size.height, 600 - 12 - 20);
 
     controller.jumpTo(200);
@@ -452,6 +460,99 @@ void main() {
       scopeEnabled.value = false;
       await tester.pump();
       expect(harness.keys.enabledCalls, [true, false]);
+    },
+  );
+
+  testWidgets(
+    'eInkCornerButtonsProvider false hides corner buttons while keeping edge tap and hardware keys',
+    (tester) async {
+      final harness = _Harness(edgeTapPaging: true, cornerButtons: false);
+      addTearDown(harness.dispose);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      final enabled = ValueNotifier<bool?>(true);
+      addTearDown(enabled.dispose);
+
+      await _pumpPager(
+        tester,
+        harness: harness,
+        controller: controller,
+        enabled: enabled,
+      );
+
+      expect(find.byKey(_upKey), findsNothing);
+      expect(find.byKey(_downKey), findsNothing);
+      expect(find.byKey(_edgeNextKey), findsOneWidget);
+
+      harness.router.setHardwareKeysEnabled(true);
+      await tester.pump();
+      harness.keys.controller.add(HardwarePageKeyDirection.next);
+      await tester.pump();
+      await tester.pump();
+      expect(controller.offset, greaterThan(0));
+      expect(harness.ripple.calls, 1);
+    },
+  );
+
+  testWidgets(
+    'vertical discrete swipe jumps one page without continuous drag and preserves taps and top pull-to-refresh',
+    (tester) async {
+      final harness = _Harness(edgeTapPaging: false, verticalSwipePaging: true);
+      addTearDown(harness.dispose);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      var tapped = 0;
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: harness.overrides,
+          child: MaterialApp(
+            home: Scaffold(
+              body: EInkScrollPager(
+                controller: controller,
+                enabled: true,
+                child: ListView(
+                  controller: controller,
+                  children: [
+                    GestureDetector(
+                      key: const Key('vertical-swipe-child-button'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => tapped += 1,
+                      child: const SizedBox(height: 120),
+                    ),
+                    const SizedBox(height: 2000),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // 普通点按仍正常触发子组件点击。
+      await tester.tap(find.byKey(const Key('vertical-swipe-child-button')));
+      await tester.pump();
+      expect(tapped, 1);
+      expect(controller.offset, 0);
+
+      // 在顶部向下拖动放行（不阻止下拉刷新，也不触发翻页）。
+      await tester.drag(find.byType(ListView), const Offset(0, 80));
+      await tester.pump();
+      expect(controller.offset, 0);
+      expect(harness.ripple.calls, 0);
+
+      // 向上轻划触发一次离散向下翻页，而非跟手滚停在中间位置。
+      await tester.fling(find.byType(ListView), const Offset(0, -120), 600);
+      await tester.pump();
+      expect(controller.offset, closeTo(600 * 0.85, 1.0));
+      expect(harness.ripple.calls, 1);
+
+      // 向下轻划触发一次离散向上翻页。
+      await tester.fling(find.byType(ListView), const Offset(0, 120), 600);
+      await tester.pump();
+      expect(controller.offset, 0);
+      expect(harness.ripple.calls, 2);
     },
   );
 }

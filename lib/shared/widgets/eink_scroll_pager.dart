@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:y300/app/settings/eink_mode.dart';
@@ -71,8 +72,8 @@ class EInkScrollPager extends ConsumerStatefulWidget {
 }
 
 class _EInkScrollPagerState extends ConsumerState<EInkScrollPager> {
-  /// 规格宽度 24dp、上限 32dp；固定取下限，避免抢占正文链接与横向手势。
-  static const double _edgeTapWidth = 24;
+  /// 单手盲按舒适热区宽度（36dp），兼顾边缘点击命中率与正文留白。
+  static const double _edgeTapWidth = 36;
 
   EInkPagingRouter? _router;
   EInkScrollPageHandler? _handler;
@@ -208,29 +209,47 @@ class _EInkScrollPagerState extends ConsumerState<EInkScrollPager> {
     if (!_active || handler == null) {
       return widget.child;
     }
+    final showCornerButtons =
+        widget.cornerButtons && ref.watch(eInkCornerButtonsProvider);
     final showEdgeTap =
         widget.edgeTapAllowed && ref.watch(eInkEdgeTapPagingProvider);
+    final verticalSwipeEnabled = ref.watch(eInkVerticalSwipePagingProvider);
     final mediaPadding = MediaQuery.paddingOf(context);
+    Widget scrollChild = NotificationListener<ScrollMetricsNotification>(
+      onNotification: (metrics) {
+        // 异步正文替换占位页后，即使还没滚动，翻页角标也要取得新的边界。
+        if (metrics.depth == 0) handler.refreshBounds();
+        return false;
+      },
+      child: widget.child,
+    );
+    if (verticalSwipeEnabled) {
+      scrollChild = RawGestureDetector(
+        behavior: HitTestBehavior.translucent,
+        gestures: <Type, GestureRecognizerFactory>{
+          _EInkDiscreteVerticalSwipeRecognizer:
+              GestureRecognizerFactoryWithHandlers<
+                _EInkDiscreteVerticalSwipeRecognizer
+              >(
+                () => _EInkDiscreteVerticalSwipeRecognizer(
+                  canPageUp: () => handler.canPageUp,
+                  onVerticalSwipe: (direction) =>
+                      direction > 0 ? handler.pageDown() : handler.pageUp(),
+                ),
+                (instance) {
+                  instance.canPageUp = () => handler.canPageUp;
+                  instance.onVerticalSwipe = (direction) =>
+                      direction > 0 ? handler.pageDown() : handler.pageUp();
+                },
+              ),
+        },
+        child: scrollChild,
+      );
+    }
     return Stack(
       fit: StackFit.expand,
       children: [
-        NotificationListener<ScrollMetricsNotification>(
-          onNotification: (metrics) {
-            // 异步正文替换占位页后，即使还没滚动，翻页角标也要取得新的边界。
-            if (metrics.depth == 0) handler.refreshBounds();
-            return false;
-          },
-          child: widget.child,
-        ),
-        if (widget.cornerButtons)
-          PositionedDirectional(
-            end: 0,
-            bottom: 0,
-            child: EInkCornerPagingButtons(
-              handler: handler,
-              padding: widget.cornerPadding,
-            ),
-          ),
+        scrollChild,
         if (showEdgeTap)
           Positioned.fill(
             child: _EInkEdgeTapOverlay(
@@ -238,6 +257,15 @@ class _EInkScrollPagerState extends ConsumerState<EInkScrollPager> {
               top: mediaPadding.top + widget.edgeTopInset,
               bottom: mediaPadding.bottom + widget.edgeBottomInset,
               width: _edgeTapWidth,
+            ),
+          ),
+        if (showCornerButtons)
+          PositionedDirectional(
+            end: 0,
+            bottom: 0,
+            child: EInkCornerPagingButtons(
+              handler: handler,
+              padding: widget.cornerPadding,
             ),
           ),
       ],
@@ -308,5 +336,124 @@ class _EdgeTapLayer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(behavior: HitTestBehavior.translucent, onTap: onTap);
+  }
+}
+
+/// 墨水屏纵向轻划离散翻页识别器。
+///
+/// 在子级滚动列表超过 `touchSlop` 开始跟手滑动前提前胜出，避免电泳屏
+/// 连续重绘；同时放行点按、横向滑动与列表顶部的下拉刷新手势。
+class _EInkDiscreteVerticalSwipeRecognizer
+    extends OneSequenceGestureRecognizer {
+  _EInkDiscreteVerticalSwipeRecognizer({
+    required this.canPageUp,
+    required this.onVerticalSwipe,
+  });
+
+  static const double _minSwipeDistance = 36.0;
+  static const double _minFlingVelocity = 220.0;
+
+  bool Function() canPageUp;
+  ValueChanged<int> onVerticalSwipe;
+
+  int? _pointer;
+  Offset _startPosition = Offset.zero;
+  bool _accepted = false;
+  VelocityTracker? _velocityTracker;
+
+  @override
+  String get debugDescription => 'einkDiscreteVerticalSwipe';
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    if (_pointer != null) {
+      stopTrackingPointer(event.pointer);
+      resolve(GestureDisposition.rejected);
+      _reset();
+      return;
+    }
+    _pointer = event.pointer;
+    _startPosition = event.position;
+    _accepted = false;
+    _velocityTracker = VelocityTracker.withKind(event.kind)
+      ..addPosition(event.timeStamp, event.position);
+    startTrackingPointer(event.pointer, event.transform);
+  }
+
+  @override
+  void handleEvent(PointerEvent event) {
+    if (event.pointer != _pointer) {
+      return;
+    }
+    if (event is PointerMoveEvent) {
+      _velocityTracker?.addPosition(event.timeStamp, event.position);
+      if (_accepted) {
+        return;
+      }
+      final delta = event.position - _startPosition;
+      final slop = gestureSettings?.touchSlop ?? kTouchSlop;
+      final claimDistance = (slop * 0.65).clamp(8.0, 14.0);
+      if (delta.dx.abs() >= claimDistance && delta.dx.abs() >= delta.dy.abs()) {
+        resolve(GestureDisposition.rejected);
+        stopTrackingPointer(event.pointer);
+        _reset();
+        return;
+      }
+      if (delta.dy.abs() >= claimDistance &&
+          delta.dy.abs() > delta.dx.abs() * 1.2) {
+        if (delta.dy > 0 && !canPageUp()) {
+          resolve(GestureDisposition.rejected);
+          stopTrackingPointer(event.pointer);
+          _reset();
+          return;
+        }
+        _accepted = true;
+        resolve(GestureDisposition.accepted);
+      }
+    } else if (event is PointerUpEvent) {
+      _velocityTracker?.addPosition(event.timeStamp, event.position);
+      final delta = event.position - _startPosition;
+      final vy = _velocityTracker?.getVelocity().pixelsPerSecond.dy ?? 0;
+      final accepted = _accepted;
+      stopTrackingPointer(event.pointer);
+      if (!accepted) {
+        resolve(GestureDisposition.rejected);
+      } else if (delta.dy.abs() >= _minSwipeDistance ||
+          vy.abs() >= _minFlingVelocity) {
+        final swipeUp = delta.dy != 0 ? delta.dy < 0 : vy < 0;
+        onVerticalSwipe(swipeUp ? 1 : -1);
+      }
+      _reset();
+    } else if (event is PointerCancelEvent) {
+      stopTrackingPointer(event.pointer);
+      resolve(GestureDisposition.rejected);
+      _reset();
+    }
+  }
+
+  @override
+  void rejectGesture(int pointer) {
+    super.rejectGesture(pointer);
+    if (pointer == _pointer) {
+      stopTrackingPointer(pointer);
+      _reset();
+    }
+  }
+
+  @override
+  void didStopTrackingLastPointer(int pointer) {
+    _reset();
+  }
+
+  @override
+  void dispose() {
+    _reset();
+    super.dispose();
+  }
+
+  void _reset() {
+    _pointer = null;
+    _accepted = false;
+    _velocityTracker = null;
   }
 }

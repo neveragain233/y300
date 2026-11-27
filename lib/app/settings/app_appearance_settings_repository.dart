@@ -46,7 +46,11 @@ class SharedPrefsAppAppearanceSettingsRepository
             ),
             languagePreference: _parseLanguage(json['language']),
             eInkMode: _parseBool(json['eInkMode']),
+            eInkCornerButtons: _parseBoolDefaultTrue(json['eInkCornerButtons']),
             eInkEdgeTapPaging: _parseBool(json['eInkEdgeTapPaging']),
+            eInkVerticalSwipePaging: _parseBool(
+              json['eInkVerticalSwipePaging'],
+            ),
           );
         }
       } on FormatException {
@@ -123,7 +127,9 @@ class SharedPrefsAppAppearanceSettingsRepository
     'brightness': settings.brightnessPreference.name,
     'language': settings.languagePreference.name,
     'eInkMode': settings.eInkMode,
+    'eInkCornerButtons': settings.eInkCornerButtons,
     'eInkEdgeTapPaging': settings.eInkEdgeTapPaging,
+    'eInkVerticalSwipePaging': settings.eInkVerticalSwipePaging,
   });
 
   AppThemeColorSource _parseColorSource(Object? raw) {
@@ -158,6 +164,11 @@ class SharedPrefsAppAppearanceSettingsRepository
   /// 墨水屏开关只在用户显式打开时为 true；旧快照与损坏值都回退为关闭。
   bool _parseBool(Object? raw) {
     return raw is bool ? raw : false;
+  }
+
+  /// 旧快照缺少右下角翻页按钮字段时保持默认开启，兼容已有墨水屏行为。
+  bool _parseBoolDefaultTrue(Object? raw) {
+    return raw is bool ? raw : true;
   }
 
   /// 旧快照没有透镜方式，未知值或损坏值都回退到“按下即跟随”。

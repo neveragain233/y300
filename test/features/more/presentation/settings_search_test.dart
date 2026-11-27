@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:y300/features/more/presentation/appearance_page.dart';
+import 'package:y300/features/more/presentation/eink_settings_page.dart';
 import 'package:y300/features/more/presentation/navigation_management_page.dart';
 import 'package:y300/features/more/presentation/settings_page.dart';
 import 'package:y300/features/more/presentation/settings_search/settings_search_index.dart';
@@ -55,12 +56,16 @@ void main() {
 
     final index = buildSettingsSearchIndex(l10n, includeDebug: true);
     expect(index.map((entry) => entry.target).toList(), const [
-      SettingsSearchTarget.settingsAppearanceNavigation,
+      SettingsSearchTarget.settingsDisplayInterface,
       SettingsSearchTarget.appearanceTop,
+      SettingsSearchTarget.eInkSettings,
       SettingsSearchTarget.navigationManagement,
-      SettingsSearchTarget.settingsBrowsingPosts,
-      SettingsSearchTarget.contentFilter,
+      SettingsSearchTarget.settingsReadingPosts,
       SettingsSearchTarget.threadControls,
+      SettingsSearchTarget.contentFilter,
+      SettingsSearchTarget.settingsGeneralNetwork,
+      SettingsSearchTarget.settingsGeneralNetwork,
+      SettingsSearchTarget.settingsGeneralNetwork,
       SettingsSearchTarget.settingsStorageAbout,
       SettingsSearchTarget.dataStorage,
       SettingsSearchTarget.about,
@@ -69,9 +74,7 @@ void main() {
       SettingsSearchTarget.appearanceColorTheme,
       SettingsSearchTarget.appearanceBoldFont,
       SettingsSearchTarget.appearanceGlass,
-      SettingsSearchTarget.appearanceEInk,
       SettingsSearchTarget.appearanceNavigation,
-      SettingsSearchTarget.appearanceLanguage,
       SettingsSearchTarget.appearanceReset,
     ]);
     expect(
@@ -103,16 +106,22 @@ void main() {
       ];
     }
 
-    expect(await search('缓存'), ['settings-search-result-data-storage']);
+    expect(await search('缓存'), [
+      'settings-search-result-settings-section-general-network',
+      'settings-search-result-data-storage',
+    ]);
     expect(await search('黑名单'), ['settings-search-result-content-filter']);
     expect(await search('评分'), [
-      'settings-search-result-settings-section-browsing-posts',
+      'settings-search-result-settings-section-reading-posts',
     ]);
     expect(await search('浅色'), [
       'settings-search-result-appearance',
       'settings-search-result-appearance-theme-mode',
     ]);
-    expect(await search('墨水屏'), ['settings-search-result-appearance-eink']);
+    expect(await search('墨水屏'), [
+      'settings-search-result-settings-section-display-interface',
+      'settings-search-result-eink-settings',
+    ]);
 
     final l10n = _l10n(tester, searchPage: true);
     await tester.enterText(
@@ -217,28 +226,21 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('e-ink search result reveals the new appearance group', (
+  testWidgets('e-ink search result opens standalone e-ink settings page', (
     tester,
   ) async {
     await _pumpSettings(tester);
     await _openSearch(tester);
     await _search(tester, '墨水屏');
     await tester.tap(
-      find.byKey(const Key('settings-search-result-appearance-eink')),
+      find.byKey(const Key('settings-search-result-eink-settings')),
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(AppearancePage), findsOneWidget);
+    expect(find.byType(EInkSettingsPage), findsOneWidget);
     expect(
       find.byKey(const Key('appearance-eink-mode-switch')),
       findsOneWidget,
-    );
-    expect(
-      _highlightOpacity(
-        tester,
-        find.byKey(const Key('settings-search-highlight-appearanceEInk')),
-      ),
-      1,
     );
     expect(tester.takeException(), isNull);
   });

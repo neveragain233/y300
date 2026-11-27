@@ -10,8 +10,11 @@ import 'package:y300/features/auth/application/verified_session_owner.dart';
 import 'package:y300/features/blacklist/data/providers/blacklist_providers.dart';
 import 'package:y300/features/forum/domain/models/forum_webview_launch_models.dart';
 import 'package:y300/features/forum/presentation/webview/forum_webview_route_factory.dart';
+import 'package:y300/app/settings/app_appearance_controller.dart';
+import 'package:y300/app/settings/app_appearance_settings.dart';
 import 'package:y300/features/more/presentation/about_page.dart';
 import 'package:y300/features/more/presentation/appearance_page.dart';
+import 'package:y300/features/more/presentation/eink_settings_page.dart';
 import 'package:y300/features/more/presentation/more_debug_tools.dart';
 import 'package:y300/features/more/presentation/navigation_management_page.dart';
 import 'package:y300/features/more/presentation/settings_page.dart';
@@ -41,8 +44,9 @@ void main() {
     );
 
     for (final title in [
-      l10n.settingsSectionAppearanceNavigation,
-      l10n.settingsSectionBrowsingPosts,
+      l10n.settingsSectionDisplayInterface,
+      l10n.settingsSectionReadingPosts,
+      l10n.settingsSectionGeneralNetwork,
       l10n.settingsSectionStorageAbout,
       l10n.settingsSectionDebug,
     ]) {
@@ -52,10 +56,16 @@ void main() {
 
     for (final key in [
       'more-appearance-entry',
+      'more-eink-entry',
       'more-navigation-management-entry',
-      'more-content-filter-entry',
-      'settings-expand-ratings-by-default',
       'more-thread-controls-entry',
+      'settings-expand-ratings-by-default',
+      'more-content-filter-entry',
+      'settings-restore-active-reader',
+      'settings-language-entry',
+      'settings-external-browser',
+      'settings-message-channel-disabled',
+      'settings-cache-only',
       'more-data-storage-entry',
       'more-about-entry',
       'more-composer-quill-prototype-entry',
@@ -72,6 +82,7 @@ void main() {
 
     for (final key in [
       'more-appearance-entry',
+      'more-eink-entry',
       'more-navigation-management-entry',
       'more-content-filter-entry',
       'more-thread-controls-entry',
@@ -104,6 +115,10 @@ void main() {
     await openAndReturn(
       find.byKey(const Key('more-appearance-entry')),
       find.byType(AppearancePage),
+    );
+    await openAndReturn(
+      find.byKey(const Key('more-eink-entry')),
+      find.byType(EInkSettingsPage),
     );
     await openAndReturn(
       find.byKey(const Key('more-navigation-management-entry')),
@@ -206,6 +221,36 @@ void main() {
       );
     },
   );
+
+  testWidgets('language row updates and persists app language from settings', (
+    tester,
+  ) async {
+    await _pumpSettings(tester);
+    final page = find.byKey(const Key('settings-page'));
+    final l10n = AppLocalizations.of(tester.element(page));
+    final languageRow = find.byKey(const Key('settings-language-entry'));
+    await _scrollTo(tester, languageRow);
+    expect(
+      tester.widget<AppGroupedRow>(languageRow).subtitle,
+      l10n.appLanguageSystem,
+    );
+
+    await tester.tap(languageRow);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AppFormDialog),
+        matching: find.text(l10n.appLanguageTraditionalChinese),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final container = ProviderScope.containerOf(tester.element(page));
+    expect(
+      container.read(appAppearanceControllerProvider).value?.languagePreference,
+      AppLanguage.traditionalChinese,
+    );
+  });
 
   testWidgets('debug group disappears when debug tools provide no rows', (
     tester,

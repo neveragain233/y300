@@ -84,18 +84,34 @@ class AppAppearanceController extends AsyncNotifier<AppAppearanceSettings> {
     await _saveOrRollback(previous.copyWith(eInkMode: enabled));
   }
 
+  Future<void> setEInkCornerButtons(bool enabled) async {
+    final previous = state.value ?? AppAppearanceSettings.defaults();
+    if (previous.eInkCornerButtons == enabled) return;
+    await _saveOrRollback(previous.copyWith(eInkCornerButtons: enabled));
+  }
+
   Future<void> setEInkEdgeTapPaging(bool enabled) async {
     final previous = state.value ?? AppAppearanceSettings.defaults();
     if (previous.eInkEdgeTapPaging == enabled) return;
     await _saveOrRollback(previous.copyWith(eInkEdgeTapPaging: enabled));
   }
 
-  /// 恢复默认外观：只重置外观字段，语言与账号数据保持原样。
+  Future<void> setEInkVerticalSwipePaging(bool enabled) async {
+    final previous = state.value ?? AppAppearanceSettings.defaults();
+    if (previous.eInkVerticalSwipePaging == enabled) return;
+    await _saveOrRollback(previous.copyWith(eInkVerticalSwipePaging: enabled));
+  }
+
+  /// 恢复默认外观：只重置视觉外观字段，墨水屏配置、语言与账号数据保持原样。
   Future<void> resetAppearance() async {
     final previous = state.value ?? AppAppearanceSettings.defaults();
     final defaults = AppAppearanceSettings.defaults();
     final next = defaults.copyWith(
       languagePreference: previous.languagePreference,
+      eInkMode: previous.eInkMode,
+      eInkCornerButtons: previous.eInkCornerButtons,
+      eInkEdgeTapPaging: previous.eInkEdgeTapPaging,
+      eInkVerticalSwipePaging: previous.eInkVerticalSwipePaging,
     );
     if (_sameAppearanceFields(previous, next)) return;
     await _saveOrRollback(next);
@@ -139,9 +155,7 @@ class AppAppearanceController extends AsyncNotifier<AppAppearanceSettings> {
         a.navigationSwipeEnabled == b.navigationSwipeEnabled &&
         a.navigationLensMotion == b.navigationLensMotion &&
         a.glassLevel == b.glassLevel &&
-        a.brightnessPreference == b.brightnessPreference &&
-        a.eInkMode == b.eInkMode &&
-        a.eInkEdgeTapPaging == b.eInkEdgeTapPaging;
+        a.brightnessPreference == b.brightnessPreference;
   }
 
   Future<void> setLanguagePreference(AppLanguage preference) async {

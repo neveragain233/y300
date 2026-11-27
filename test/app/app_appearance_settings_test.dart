@@ -34,7 +34,9 @@ void main() {
           AppNavigationLensMotion.followPress,
         );
         expect(settings.eInkMode, isFalse);
+        expect(settings.eInkCornerButtons, isTrue);
         expect(settings.eInkEdgeTapPaging, isFalse);
+        expect(settings.eInkVerticalSwipePaging, isFalse);
       },
     );
 
@@ -47,13 +49,17 @@ void main() {
           await repository.save(
             AppAppearanceSettings(
               eInkMode: eInkMode,
+              eInkCornerButtons: !edgeTap,
               eInkEdgeTapPaging: edgeTap,
+              eInkVerticalSwipePaging: eInkMode && edgeTap,
               languagePreference: AppLanguage.system,
             ),
           );
           final settings = await repository.load();
           expect(settings.eInkMode, eInkMode);
+          expect(settings.eInkCornerButtons, !edgeTap);
           expect(settings.eInkEdgeTapPaging, edgeTap);
+          expect(settings.eInkVerticalSwipePaging, eInkMode && edgeTap);
         }
       }
     });
@@ -67,7 +73,9 @@ void main() {
       final settings = await SharedPrefsAppAppearanceSettingsRepository()
           .load();
       expect(settings.eInkMode, isFalse);
+      expect(settings.eInkCornerButtons, isTrue);
       expect(settings.eInkEdgeTapPaging, isFalse);
+      expect(settings.eInkVerticalSwipePaging, isFalse);
     });
 
     test('saves and loads every glass level', () async {
@@ -476,7 +484,9 @@ void main() {
             navigationSwipeEnabled: false,
             navigationLensMotion: AppNavigationLensMotion.fromSelection,
             eInkMode: true,
+            eInkCornerButtons: false,
             eInkEdgeTapPaging: true,
+            eInkVerticalSwipePaging: true,
             languagePreference: AppLanguage.traditionalChinese,
           ),
         );
@@ -504,8 +514,10 @@ void main() {
           settings.navigationLensMotion,
           AppNavigationLensMotion.followPress,
         );
-        expect(settings.eInkMode, isFalse);
-        expect(settings.eInkEdgeTapPaging, isFalse);
+        expect(settings.eInkMode, isTrue);
+        expect(settings.eInkCornerButtons, isFalse);
+        expect(settings.eInkEdgeTapPaging, isTrue);
+        expect(settings.eInkVerticalSwipePaging, isTrue);
         expect(settings.languagePreference, AppLanguage.traditionalChinese);
         expect(
           repository.savedSettings.single.languagePreference,
@@ -531,14 +543,24 @@ void main() {
           .setEInkMode(true);
       await container
           .read(appAppearanceControllerProvider.notifier)
+          .setEInkCornerButtons(false);
+      await container
+          .read(appAppearanceControllerProvider.notifier)
           .setEInkEdgeTapPaging(true);
+      await container
+          .read(appAppearanceControllerProvider.notifier)
+          .setEInkVerticalSwipePaging(true);
 
       final settings = container.read(appAppearanceControllerProvider).value!;
       expect(settings.eInkMode, isTrue);
+      expect(settings.eInkCornerButtons, isFalse);
       expect(settings.eInkEdgeTapPaging, isTrue);
-      expect(repository.savedSettings, hasLength(2));
+      expect(settings.eInkVerticalSwipePaging, isTrue);
+      expect(repository.savedSettings, hasLength(4));
       expect(repository.savedSettings.first.eInkMode, isTrue);
-      expect(repository.savedSettings.last.eInkEdgeTapPaging, isTrue);
+      expect(repository.savedSettings[1].eInkCornerButtons, isFalse);
+      expect(repository.savedSettings[2].eInkEdgeTapPaging, isTrue);
+      expect(repository.savedSettings.last.eInkVerticalSwipePaging, isTrue);
     });
 
     test('save failure rolls back state and rethrows', () async {

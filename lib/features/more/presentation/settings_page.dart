@@ -8,6 +8,8 @@ import 'package:y300/core/links/external_link_opener.dart';
 import 'package:y300/core/network/forum_availability.dart';
 import 'package:y300/features/reader_shared/application/active_reader_session.dart';
 import 'package:y300/app/navigation/main_navigation_settings_controller.dart';
+import 'package:y300/app/settings/app_appearance_controller.dart';
+import 'package:y300/app/settings/app_appearance_settings.dart';
 import 'package:y300/core/config/app_config.dart';
 import 'package:y300/features/auth/application/verified_session_owner.dart';
 import 'package:y300/features/content_filter/presentation/content_filter_page.dart';
@@ -16,6 +18,7 @@ import 'package:y300/features/forum/presentation/webview/forum_webview_route_fac
 import 'package:y300/features/more/presentation/about_page.dart';
 import 'package:y300/features/more/presentation/appearance_page.dart';
 import 'package:y300/features/more/presentation/data_storage_page.dart';
+import 'package:y300/features/more/presentation/eink_settings_page.dart';
 import 'package:y300/features/more/presentation/more_debug_tools.dart';
 import 'package:y300/features/more/presentation/navigation_management_page.dart';
 import 'package:y300/features/more/presentation/settings_search/settings_search_anchor.dart';
@@ -70,6 +73,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         .value;
     final access = ref.watch(messageChannelAccessProvider);
     final externalBrowser = ref.watch(externalBrowserPreferenceProvider).value;
+    final appearance =
+        ref.watch(appAppearanceControllerProvider).asData?.value ??
+        AppAppearanceSettings.defaults();
     final debugTiles = widget.debugTools.buildTiles(context, l10n);
     return Scaffold(
       key: const Key('settings-page'),
@@ -98,9 +104,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _anchor(
-                    SettingsSearchTarget.settingsAppearanceNavigation,
+                    SettingsSearchTarget.settingsDisplayInterface,
                     AppGroupedSection(
-                      title: l10n.settingsSectionAppearanceNavigation,
+                      title: l10n.settingsSectionDisplayInterface,
                       margin: EdgeInsets.zero,
                       children: [
                         AppGroupedRow(
@@ -109,6 +115,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                           title: l10n.appearanceTitle,
                           showChevron: true,
                           onTap: () => _pushPage(const AppearancePage()),
+                        ),
+                        AppGroupedRow(
+                          key: const Key('more-eink-entry'),
+                          leading: const Icon(
+                            Icons.chrome_reader_mode_outlined,
+                          ),
+                          title: l10n.appearanceEInkSectionTitle,
+                          subtitle: appearance.eInkMode
+                              ? l10n.eInkStatusEnabled
+                              : l10n.eInkStatusDisabled,
+                          showChevron: true,
+                          onTap: () => _pushPage(const EInkSettingsPage()),
                         ),
                         AppGroupedRow(
                           key: const Key('more-navigation-management-entry'),
@@ -125,40 +143,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     ),
                   ),
                   _anchor(
-                    SettingsSearchTarget.settingsBrowsingPosts,
+                    SettingsSearchTarget.settingsReadingPosts,
                     AppGroupedSection(
-                      title: l10n.settingsSectionBrowsingPosts,
+                      title: l10n.settingsSectionReadingPosts,
                       margin: EdgeInsets.zero,
                       children: [
-                        AppGroupedRow(
-                          key: const Key('more-content-filter-entry'),
-                          leading: const Icon(Icons.visibility_off_outlined),
-                          title: l10n.contentFilterEntry,
-                          showChevron: true,
-                          onTap: _pushContentFilter,
-                        ),
-                        AppSwitchRow(
-                          key: const Key('settings-message-channel-disabled'),
-                          leading: const Icon(Icons.notifications_off_outlined),
-                          title: l10n.messageChannelDisable,
-                          subtitle: l10n.messageChannelDisableHint,
-                          value: access.value ?? false,
-                          disabled: !access.hasValue,
-                          onChanged: (value) async {
-                            try {
-                              await ref
-                                  .read(messageChannelAccessProvider.notifier)
-                                  .setDisabled(value);
-                            } catch (_) {
-                              if (context.mounted) {
-                                showTransientSnackBar(
-                                  context,
-                                  l10n.threadControlsSaveFailed,
-                                );
-                              }
-                            }
-                          },
-                        ),
                         AppGroupedRow(
                           key: const Key('more-thread-controls-entry'),
                           leading: const Icon(Icons.touch_app_outlined),
@@ -166,6 +155,34 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                           showChevron: true,
                           onTap: () =>
                               _pushPage(const ThreadControlsSettingsPage()),
+                        ),
+                        AppSwitchRow(
+                          key: const Key('settings-expand-ratings-by-default'),
+                          leading: const Icon(Icons.favorite_outline),
+                          title: l10n.threadExpandRatingsByDefault,
+                          subtitle: l10n.threadExpandRatingsByDefaultHint,
+                          disabled: controlsPreferences == null,
+                          value:
+                              controlsPreferences?.expandRatingsByDefault ??
+                              true,
+                          onChanged: controlsPreferences == null
+                              ? null
+                              : (value) => unawaited(
+                                  _saveThreadPreferences(
+                                    context,
+                                    l10n,
+                                    controlsPreferences.copyWith(
+                                      expandRatingsByDefault: value,
+                                    ),
+                                  ),
+                                ),
+                        ),
+                        AppGroupedRow(
+                          key: const Key('more-content-filter-entry'),
+                          leading: const Icon(Icons.visibility_off_outlined),
+                          title: l10n.contentFilterEntry,
+                          showChevron: true,
+                          onTap: _pushContentFilter,
                         ),
                         AppSwitchRow(
                           key: const Key('settings-restore-active-reader'),
@@ -196,14 +213,24 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                             }
                           },
                         ),
-                        AppSwitchRow(
-                          key: const Key('settings-cache-only'),
-                          title: l10n.networkForceCache,
-                          leading: const Icon(Icons.offline_bolt_outlined),
-                          value: ref.watch(forumAvailabilityProvider).forced,
-                          onChanged: ref
-                              .read(forumAvailabilityProvider)
-                              .setManual,
+                      ],
+                    ),
+                  ),
+                  _anchor(
+                    SettingsSearchTarget.settingsGeneralNetwork,
+                    AppGroupedSection(
+                      title: l10n.settingsSectionGeneralNetwork,
+                      margin: EdgeInsets.zero,
+                      children: [
+                        AppGroupedRow(
+                          key: const Key('settings-language-entry'),
+                          leading: const Icon(Icons.language_outlined),
+                          title: l10n.appLanguageSectionTitle,
+                          subtitle: _languageLabel(
+                            l10n,
+                            appearance.languagePreference,
+                          ),
+                          onTap: () => _pickLanguage(context, l10n),
                         ),
                         AppGroupedRow(
                           leading: const Icon(Icons.open_in_browser),
@@ -251,25 +278,35 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                 },
                         ),
                         AppSwitchRow(
-                          key: const Key('settings-expand-ratings-by-default'),
-                          leading: const Icon(Icons.favorite_outline),
-                          title: l10n.threadExpandRatingsByDefault,
-                          subtitle: l10n.threadExpandRatingsByDefaultHint,
-                          disabled: controlsPreferences == null,
-                          value:
-                              controlsPreferences?.expandRatingsByDefault ??
-                              true,
-                          onChanged: controlsPreferences == null
-                              ? null
-                              : (value) => unawaited(
-                                  _saveThreadPreferences(
-                                    context,
-                                    l10n,
-                                    controlsPreferences.copyWith(
-                                      expandRatingsByDefault: value,
-                                    ),
-                                  ),
-                                ),
+                          key: const Key('settings-message-channel-disabled'),
+                          leading: const Icon(Icons.notifications_off_outlined),
+                          title: l10n.messageChannelDisable,
+                          subtitle: l10n.messageChannelDisableHint,
+                          value: access.value ?? false,
+                          disabled: !access.hasValue,
+                          onChanged: (value) async {
+                            try {
+                              await ref
+                                  .read(messageChannelAccessProvider.notifier)
+                                  .setDisabled(value);
+                            } catch (_) {
+                              if (context.mounted) {
+                                showTransientSnackBar(
+                                  context,
+                                  l10n.threadControlsSaveFailed,
+                                );
+                              }
+                            }
+                          },
+                        ),
+                        AppSwitchRow(
+                          key: const Key('settings-cache-only'),
+                          title: l10n.networkForceCache,
+                          leading: const Icon(Icons.offline_bolt_outlined),
+                          value: ref.watch(forumAvailabilityProvider).forced,
+                          onChanged: ref
+                              .read(forumAvailabilityProvider)
+                              .setManual,
                         ),
                       ],
                     ),
@@ -352,6 +389,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       return;
     }
     switch (target) {
+      case SettingsSearchTarget.eInkSettings:
+        await _pushPage(const EInkSettingsPage());
       case SettingsSearchTarget.navigationManagement:
         await _pushPage(const NavigationManagementPage());
       case SettingsSearchTarget.contentFilter:
@@ -364,6 +403,42 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         await _pushPage(const AboutPage());
       default:
         break;
+    }
+  }
+
+  String _languageLabel(AppLocalizations l10n, AppLanguage language) {
+    return switch (language) {
+      AppLanguage.system => l10n.appLanguageSystem,
+      AppLanguage.simplifiedChinese => l10n.appLanguageSimplifiedChinese,
+      AppLanguage.traditionalChinese => l10n.appLanguageTraditionalChinese,
+    };
+  }
+
+  Future<void> _pickLanguage(
+    BuildContext context,
+    AppLocalizations l10n,
+  ) async {
+    final next = await showAppFormDialog<AppLanguage>(
+      context: context,
+      title: l10n.appLanguageSectionTitle,
+      actions: [
+        for (final language in AppLanguage.values)
+          AppDialogAction(
+            label: _languageLabel(l10n, language),
+            onPressed: () =>
+                Navigator.of(context, rootNavigator: true).pop(language),
+          ),
+      ],
+    );
+    if (next == null || !mounted) return;
+    try {
+      await ref
+          .read(appAppearanceControllerProvider.notifier)
+          .setLanguagePreference(next);
+    } catch (error) {
+      if (context.mounted) {
+        showTransientSnackBar(context, l10n.appLanguageSaveFailed('$error'));
+      }
     }
   }
 

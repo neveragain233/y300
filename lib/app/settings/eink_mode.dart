@@ -10,8 +10,20 @@ final eInkModeProvider = Provider<bool>((ref) {
   return settings.asData?.value.eInkMode ?? false;
 });
 
+/// 列表与看帖页右下角上/下翻页按钮开关；只在墨水屏模式下生效。
+final eInkCornerButtonsProvider = Provider<bool>((ref) {
+  final settings = ref.watch(appAppearanceControllerProvider);
+  return settings.asData?.value.eInkCornerButtons ?? true;
+});
+
 /// 边缘点击翻页开关；只在墨水屏模式下有意义。
 final eInkEdgeTapPagingProvider = Provider<bool>((ref) {
   final settings = ref.watch(appAppearanceControllerProvider);
   return settings.asData?.value.eInkEdgeTapPaging ?? false;
+});
+
+/// 纵向轻划离散翻页开关；只在墨水屏模式下生效。
+final eInkVerticalSwipePagingProvider = Provider<bool>((ref) {
+  final settings = ref.watch(appAppearanceControllerProvider);
+  return settings.asData?.value.eInkVerticalSwipePaging ?? false;
 });

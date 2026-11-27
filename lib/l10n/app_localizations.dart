@@ -10828,7 +10828,7 @@ abstract class AppLocalizations {
   /// 恢复默认外观确认框正文
   ///
   /// In zh, this message translates to:
-  /// **'将重置主题、配色、明暗、玻璃、底栏样式、滑动和透镜跟随方式；语言与账号数据保持不变。'**
+  /// **'将重置主题、配色、明暗、玻璃、底栏样式、滑动和透镜跟随方式；语言、墨水屏设置与账号数据保持不变。'**
   String get appearanceResetConfirmBody;
 
   /// 恢复默认外观确认按钮
@@ -11203,16 +11203,112 @@ abstract class AppLocalizations {
   /// **'在列表左右边缘轻点翻动；含横向手势的页面不启用'**
   String get appearanceEInkEdgeTapSubtitle;
 
+  /// No description provided for @settingsSectionDisplayInterface.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示与界面'**
+  String get settingsSectionDisplayInterface;
+
+  /// No description provided for @settingsSectionReadingPosts.
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读与帖子'**
+  String get settingsSectionReadingPosts;
+
+  /// No description provided for @settingsSectionGeneralNetwork.
+  ///
+  /// In zh, this message translates to:
+  /// **'通用与网络'**
+  String get settingsSectionGeneralNetwork;
+
+  /// No description provided for @settingsSearchSummaryDisplayInterface.
+  ///
+  /// In zh, this message translates to:
+  /// **'外观样式、墨水屏模式与导航栏管理'**
+  String get settingsSearchSummaryDisplayInterface;
+
+  /// No description provided for @settingsSearchKeywordsDisplayInterface.
+  ///
+  /// In zh, this message translates to:
+  /// **'设置主页、显示、界面、外观、墨水屏、导航管理、分组'**
+  String get settingsSearchKeywordsDisplayInterface;
+
+  /// No description provided for @settingsSearchSummaryReadingPosts.
+  ///
+  /// In zh, this message translates to:
+  /// **'帖子悬浮操作、评分折叠、内容屏蔽与恢复阅读器'**
+  String get settingsSearchSummaryReadingPosts;
+
+  /// No description provided for @settingsSearchKeywordsReadingPosts.
+  ///
+  /// In zh, this message translates to:
+  /// **'设置主页、阅读、帖子、屏蔽、评分、折叠、悬浮操作、恢复阅读器、分组'**
+  String get settingsSearchKeywordsReadingPosts;
+
+  /// No description provided for @settingsSearchSummaryGeneralNetwork.
+  ///
+  /// In zh, this message translates to:
+  /// **'界面语言、外部链接、消息提醒与本地缓存浏览'**
+  String get settingsSearchSummaryGeneralNetwork;
+
+  /// No description provided for @settingsSearchKeywordsGeneralNetwork.
+  ///
+  /// In zh, this message translates to:
+  /// **'设置主页、通用、网络、语言、浏览器、消息、缓存、离线、分组'**
+  String get settingsSearchKeywordsGeneralNetwork;
+
+  /// No description provided for @eInkStatusEnabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'已开启'**
+  String get eInkStatusEnabled;
+
+  /// No description provided for @eInkStatusDisabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'已关闭'**
+  String get eInkStatusDisabled;
+
+  /// No description provided for @eInkPagingSectionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'列表与看帖翻页'**
+  String get eInkPagingSectionTitle;
+
+  /// No description provided for @eInkCornerButtonsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'右下角翻页按钮'**
+  String get eInkCornerButtonsTitle;
+
+  /// No description provided for @eInkCornerButtonsSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'在列表与看帖页右下角显示上/下翻页键；带实体翻页键的设备可关闭'**
+  String get eInkCornerButtonsSubtitle;
+
+  /// No description provided for @eInkVerticalSwipeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'纵向轻划离散翻页'**
+  String get eInkVerticalSwipeTitle;
+
+  /// No description provided for @eInkVerticalSwipeSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'在列表中上下轻划直接整屏翻页，减少低刷屏拖影；顶部下拉仍可刷新'**
+  String get eInkVerticalSwipeSubtitle;
+
   /// No description provided for @settingsSearchSummaryEInk.
   ///
   /// In zh, this message translates to:
-  /// **'墨水屏模式与边缘点击翻页'**
+  /// **'墨水屏模式、翻页按钮、边缘点击、纵向轻划与硬件键'**
   String get settingsSearchSummaryEInk;
 
   /// No description provided for @settingsSearchKeywordsEInk.
   ///
   /// In zh, this message translates to:
-  /// **'墨水屏 eink 电子书 电纸书 边缘 翻页 动画 玻璃 灰度'**
+  /// **'墨水屏 eink 电子书 电纸书 翻页按钮 右下角 边缘点击 纵向轻划 离散 硬件键 音量键 动画 玻璃 灰度'**
   String get settingsSearchKeywordsEInk;
 
   /// No description provided for @readerStepperDecrease.

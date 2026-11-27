@@ -31,7 +31,9 @@ class AppAppearanceSettings {
     this.glassLevel = AppGlassLevel.standard,
     this.brightnessPreference = AppBrightnessPreference.light,
     this.eInkMode = false,
+    this.eInkCornerButtons = true,
     this.eInkEdgeTapPaging = false,
+    this.eInkVerticalSwipePaging = false,
     required this.languagePreference,
   });
 
@@ -44,7 +46,9 @@ class AppAppearanceSettings {
       glassLevel: AppGlassLevel.standard,
       brightnessPreference: AppBrightnessPreference.light,
       eInkMode: false,
+      eInkCornerButtons: true,
       eInkEdgeTapPaging: false,
+      eInkVerticalSwipePaging: false,
       languagePreference: AppLanguage.system,
     );
   }
@@ -61,10 +65,17 @@ class AppAppearanceSettings {
   final AppLanguage languagePreference;
 
   /// 运行时墨水屏模式：关闭动画、玻璃、彩色表面并启用翻页交互。
+  /// 运行时墨水屏模式：关闭动画、玻璃与彩色表面并启用翻页交互。
   final bool eInkMode;
+
+  /// 列表与看帖页右下角上/下翻页按钮；默认开启，带实体键设备可关闭。
+  final bool eInkCornerButtons;
 
   /// 边缘点击翻页；默认关闭，只在墨水屏模式下生效。
   final bool eInkEdgeTapPaging;
+
+  /// 纵向轻划离散翻页；默认关闭，只在墨水屏模式下生效。
+  final bool eInkVerticalSwipePaging;
 
   ThemeMode get themeMode => brightnessPreference.themeMode;
 
@@ -77,7 +88,9 @@ class AppAppearanceSettings {
     AppGlassLevel? glassLevel,
     AppBrightnessPreference? brightnessPreference,
     bool? eInkMode,
+    bool? eInkCornerButtons,
     bool? eInkEdgeTapPaging,
+    bool? eInkVerticalSwipePaging,
     AppLanguage? languagePreference,
   }) {
     return AppAppearanceSettings(
@@ -90,7 +103,10 @@ class AppAppearanceSettings {
       glassLevel: glassLevel ?? this.glassLevel,
       brightnessPreference: brightnessPreference ?? this.brightnessPreference,
       eInkMode: eInkMode ?? this.eInkMode,
+      eInkCornerButtons: eInkCornerButtons ?? this.eInkCornerButtons,
       eInkEdgeTapPaging: eInkEdgeTapPaging ?? this.eInkEdgeTapPaging,
+      eInkVerticalSwipePaging:
+          eInkVerticalSwipePaging ?? this.eInkVerticalSwipePaging,
       languagePreference: languagePreference ?? this.languagePreference,
     );
   }

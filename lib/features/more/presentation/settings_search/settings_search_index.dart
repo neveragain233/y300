@@ -8,18 +8,18 @@ enum SettingsSearchPageKind { settings, appearance }
 /// 设置主页四组与外观页五组、恢复默认各有锚点；导航管理、内容屏蔽、
 /// 帖子悬浮操作、数据与存储和关于是整页打开，没有分组锚点。
 enum SettingsSearchTarget {
-  settingsAppearanceNavigation,
-  settingsBrowsingPosts,
+  settingsDisplayInterface,
+  settingsReadingPosts,
+  settingsGeneralNetwork,
   settingsStorageAbout,
   settingsDebug,
+  eInkSettings,
   appearanceTop,
   appearanceThemeMode,
   appearanceColorTheme,
   appearanceGlass,
-  appearanceEInk,
   appearanceBoldFont,
   appearanceNavigation,
-  appearanceLanguage,
   appearanceReset,
   navigationManagement,
   contentFilter,
@@ -28,10 +28,12 @@ enum SettingsSearchTarget {
   about;
 
   SettingsSearchPageKind get page => switch (this) {
-    settingsAppearanceNavigation ||
-    settingsBrowsingPosts ||
+    settingsDisplayInterface ||
+    settingsReadingPosts ||
+    settingsGeneralNetwork ||
     settingsStorageAbout ||
     settingsDebug ||
+    eInkSettings ||
     navigationManagement ||
     contentFilter ||
     threadControls ||
@@ -41,15 +43,14 @@ enum SettingsSearchTarget {
     appearanceThemeMode ||
     appearanceColorTheme ||
     appearanceGlass ||
-    appearanceEInk ||
     appearanceBoldFont ||
     appearanceNavigation ||
-    appearanceLanguage ||
     appearanceReset => SettingsSearchPageKind.appearance,
   };
 
   /// 目标是否为页面内分组：true 时滚动到锚点，false 时整页打开。
   bool get isSectionAnchor => switch (this) {
+    eInkSettings ||
     navigationManagement ||
     contentFilter ||
     threadControls ||
@@ -99,11 +100,11 @@ List<SettingsSearchEntry> buildSettingsSearchIndex(
 }) {
   return <SettingsSearchEntry>[
     SettingsSearchEntry(
-      id: 'settings-section-appearance-navigation',
-      target: SettingsSearchTarget.settingsAppearanceNavigation,
-      title: l10n.settingsSectionAppearanceNavigation,
-      summary: l10n.settingsSearchSummaryAppearanceNavigation,
-      keywords: l10n.settingsSearchKeywordsAppearanceNavigation,
+      id: 'settings-section-display-interface',
+      target: SettingsSearchTarget.settingsDisplayInterface,
+      title: l10n.settingsSectionDisplayInterface,
+      summary: l10n.settingsSearchSummaryDisplayInterface,
+      keywords: l10n.settingsSearchKeywordsDisplayInterface,
     ),
     SettingsSearchEntry(
       id: 'appearance',
@@ -113,6 +114,13 @@ List<SettingsSearchEntry> buildSettingsSearchIndex(
       keywords: l10n.settingsSearchKeywordsAppearance,
     ),
     SettingsSearchEntry(
+      id: 'eink-settings',
+      target: SettingsSearchTarget.eInkSettings,
+      title: l10n.appearanceEInkSectionTitle,
+      summary: l10n.settingsSearchSummaryEInk,
+      keywords: l10n.settingsSearchKeywordsEInk,
+    ),
+    SettingsSearchEntry(
       id: 'navigation-management',
       target: SettingsSearchTarget.navigationManagement,
       title: l10n.moreNavigationManagement,
@@ -120,12 +128,19 @@ List<SettingsSearchEntry> buildSettingsSearchIndex(
       keywords: l10n.settingsSearchKeywordsNavigationManagement,
     ),
     SettingsSearchEntry(
-      id: 'settings-section-browsing-posts',
-      target: SettingsSearchTarget.settingsBrowsingPosts,
-      title: l10n.settingsSectionBrowsingPosts,
-      summary: l10n.settingsSearchSummaryBrowsingPosts,
+      id: 'settings-section-reading-posts',
+      target: SettingsSearchTarget.settingsReadingPosts,
+      title: l10n.settingsSectionReadingPosts,
+      summary: l10n.settingsSearchSummaryReadingPosts,
       keywords:
-          '${l10n.settingsSearchKeywordsBrowsingPosts} ${l10n.externalBrowserPreference} ${l10n.restoreActiveReader} ${l10n.networkForceCache}',
+          '${l10n.settingsSearchKeywordsReadingPosts} ${l10n.threadExpandRatingsByDefault} ${l10n.restoreActiveReader}',
+    ),
+    SettingsSearchEntry(
+      id: 'thread-controls',
+      target: SettingsSearchTarget.threadControls,
+      title: l10n.threadControlsTitle,
+      summary: l10n.settingsSearchSummaryThreadControls,
+      keywords: l10n.settingsSearchKeywordsThreadControls,
     ),
     SettingsSearchEntry(
       id: 'content-filter',
@@ -135,18 +150,26 @@ List<SettingsSearchEntry> buildSettingsSearchIndex(
       keywords: l10n.settingsSearchKeywordsContentFilter,
     ),
     SettingsSearchEntry(
+      id: 'settings-section-general-network',
+      target: SettingsSearchTarget.settingsGeneralNetwork,
+      title: l10n.settingsSectionGeneralNetwork,
+      summary: l10n.settingsSearchSummaryGeneralNetwork,
+      keywords:
+          '${l10n.settingsSearchKeywordsGeneralNetwork} ${l10n.externalBrowserPreference} ${l10n.networkForceCache}',
+    ),
+    SettingsSearchEntry(
+      id: 'settings-language',
+      target: SettingsSearchTarget.settingsGeneralNetwork,
+      title: l10n.appLanguageSectionTitle,
+      summary: l10n.settingsSearchSummaryLanguage,
+      keywords: l10n.settingsSearchKeywordsLanguage,
+    ),
+    SettingsSearchEntry(
       id: 'message-channel',
-      target: SettingsSearchTarget.settingsBrowsingPosts,
+      target: SettingsSearchTarget.settingsGeneralNetwork,
       title: l10n.messageChannelDisable,
       summary: l10n.messageChannelDisableHint,
       keywords: l10n.messageChannelClosed,
-    ),
-    SettingsSearchEntry(
-      id: 'thread-controls',
-      target: SettingsSearchTarget.threadControls,
-      title: l10n.threadControlsTitle,
-      summary: l10n.settingsSearchSummaryThreadControls,
-      keywords: l10n.settingsSearchKeywordsThreadControls,
     ),
     SettingsSearchEntry(
       id: 'settings-section-storage-about',
@@ -206,25 +229,11 @@ List<SettingsSearchEntry> buildSettingsSearchIndex(
       keywords: l10n.settingsSearchKeywordsGlass,
     ),
     SettingsSearchEntry(
-      id: 'appearance-eink',
-      target: SettingsSearchTarget.appearanceEInk,
-      title: l10n.appearanceEInkSectionTitle,
-      summary: l10n.settingsSearchSummaryEInk,
-      keywords: l10n.settingsSearchKeywordsEInk,
-    ),
-    SettingsSearchEntry(
       id: 'appearance-navigation',
       target: SettingsSearchTarget.appearanceNavigation,
       title: l10n.moreNavigationSectionTitle,
       summary: l10n.settingsSearchSummaryNavigation,
       keywords: l10n.settingsSearchKeywordsNavigation,
-    ),
-    SettingsSearchEntry(
-      id: 'appearance-language',
-      target: SettingsSearchTarget.appearanceLanguage,
-      title: l10n.appLanguageSectionTitle,
-      summary: l10n.settingsSearchSummaryLanguage,
-      keywords: l10n.settingsSearchKeywordsLanguage,
     ),
     SettingsSearchEntry(
       id: 'appearance-reset',

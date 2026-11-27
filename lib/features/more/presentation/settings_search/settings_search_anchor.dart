@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:y300/core/eink/eink_mode_scope.dart';
+import 'package:y300/core/motion/app_motion.dart';
 import 'package:y300/features/more/presentation/settings_search/settings_search_index.dart';
 
 /// 设置搜索的定位请求：页面把目标分组滚到可见区并短暂高亮。
@@ -77,7 +79,7 @@ class _SettingsSearchSectionAnchorState
     if (widget.revealController.target != widget.target) {
       return;
     }
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final reduceMotion = AppMotion.reduceMotion(context);
     Scrollable.ensureVisible(
       context,
       alignment: 0.05,
@@ -97,6 +99,8 @@ class _SettingsSearchSectionAnchorState
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final eInk = EInkModeScope.of(context);
+    final reduceMotion = AppMotion.reduceMotion(context);
     return Stack(
       children: [
         widget.child,
@@ -107,14 +111,18 @@ class _SettingsSearchSectionAnchorState
               child: AnimatedOpacity(
                 key: Key('settings-search-highlight-${widget.target.name}'),
                 opacity: _highlighted ? 1 : 0,
-                duration: _fadeDuration,
+                duration: reduceMotion ? Duration.zero : _fadeDuration,
                 curve: Curves.easeOut,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: scheme.primary.withValues(alpha: 0.06),
+                    color: eInk
+                        ? Colors.transparent
+                        : scheme.primary.withValues(alpha: 0.06),
                     borderRadius: BorderRadius.circular(24),
                     border: Border.all(
-                      color: scheme.primary.withValues(alpha: 0.7),
+                      color: eInk
+                          ? scheme.onSurface
+                          : scheme.primary.withValues(alpha: 0.7),
                       width: 2,
                     ),
                   ),

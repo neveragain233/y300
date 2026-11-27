@@ -4243,7 +4243,7 @@
   "@appearanceResetConfirmTitle": {
     "description": "恢复默认外观确认框标题"
   },
-  "appearanceResetConfirmBody": "将重置主题、配色、明暗、玻璃、底栏样式、滑动和透镜跟随方式；语言与账号数据保持不变。",
+  "appearanceResetConfirmBody": "将重置主题、配色、明暗、玻璃、底栏样式、滑动和透镜跟随方式；语言、墨水屏设置与账号数据保持不变。",
   "@appearanceResetConfirmBody": {
     "description": "恢复默认外观确认框正文"
   },
@@ -4446,8 +4446,24 @@
   "appearanceEInkModeCaption": "切换立即生效；阅读器内仍保留翻页动画，硬件键翻页继续由阅读偏好控制。",
   "appearanceEInkEdgeTapTitle": "边缘点击翻页",
   "appearanceEInkEdgeTapSubtitle": "在列表左右边缘轻点翻动；含横向手势的页面不启用",
-  "settingsSearchSummaryEInk": "墨水屏模式与边缘点击翻页",
-  "settingsSearchKeywordsEInk": "墨水屏 eink 电子书 电纸书 边缘 翻页 动画 玻璃 灰度",
+  "settingsSectionDisplayInterface": "显示与界面",
+  "settingsSectionReadingPosts": "阅读与帖子",
+  "settingsSectionGeneralNetwork": "通用与网络",
+  "settingsSearchSummaryDisplayInterface": "外观样式、墨水屏模式与导航栏管理",
+  "settingsSearchKeywordsDisplayInterface": "设置主页、显示、界面、外观、墨水屏、导航管理、分组",
+  "settingsSearchSummaryReadingPosts": "帖子悬浮操作、评分折叠、内容屏蔽与恢复阅读器",
+  "settingsSearchKeywordsReadingPosts": "设置主页、阅读、帖子、屏蔽、评分、折叠、悬浮操作、恢复阅读器、分组",
+  "settingsSearchSummaryGeneralNetwork": "界面语言、外部链接、消息提醒与本地缓存浏览",
+  "settingsSearchKeywordsGeneralNetwork": "设置主页、通用、网络、语言、浏览器、消息、缓存、离线、分组",
+  "eInkStatusEnabled": "已开启",
+  "eInkStatusDisabled": "已关闭",
+  "eInkPagingSectionTitle": "列表与看帖翻页",
+  "eInkCornerButtonsTitle": "右下角翻页按钮",
+  "eInkCornerButtonsSubtitle": "在列表与看帖页右下角显示上/下翻页键；带实体翻页键的设备可关闭",
+  "eInkVerticalSwipeTitle": "纵向轻划离散翻页",
+  "eInkVerticalSwipeSubtitle": "在列表中上下轻划直接整屏翻页，减少低刷屏拖影；顶部下拉仍可刷新",
+  "settingsSearchSummaryEInk": "墨水屏模式、翻页按钮、边缘点击、纵向轻划与硬件键",
+  "settingsSearchKeywordsEInk": "墨水屏 eink 电子书 电纸书 翻页按钮 右下角 边缘点击 纵向轻划 离散 硬件键 音量键 动画 玻璃 灰度",
   "readerStepperDecrease": "减小{label}",
   "@readerStepperDecrease": {
     "placeholders": {

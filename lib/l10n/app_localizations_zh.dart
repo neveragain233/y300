@@ -6426,7 +6426,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get appearanceResetConfirmBody =>
-      '将重置主题、配色、明暗、玻璃、底栏样式、滑动和透镜跟随方式；语言与账号数据保持不变。';
+      '将重置主题、配色、明暗、玻璃、底栏样式、滑动和透镜跟随方式；语言、墨水屏设置与账号数据保持不变。';
 
   @override
   String get appearanceResetConfirmAction => '恢复';
@@ -6618,10 +6618,62 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appearanceEInkEdgeTapSubtitle => '在列表左右边缘轻点翻动；含横向手势的页面不启用';
 
   @override
-  String get settingsSearchSummaryEInk => '墨水屏模式与边缘点击翻页';
+  String get settingsSectionDisplayInterface => '显示与界面';
 
   @override
-  String get settingsSearchKeywordsEInk => '墨水屏 eink 电子书 电纸书 边缘 翻页 动画 玻璃 灰度';
+  String get settingsSectionReadingPosts => '阅读与帖子';
+
+  @override
+  String get settingsSectionGeneralNetwork => '通用与网络';
+
+  @override
+  String get settingsSearchSummaryDisplayInterface => '外观样式、墨水屏模式与导航栏管理';
+
+  @override
+  String get settingsSearchKeywordsDisplayInterface =>
+      '设置主页、显示、界面、外观、墨水屏、导航管理、分组';
+
+  @override
+  String get settingsSearchSummaryReadingPosts => '帖子悬浮操作、评分折叠、内容屏蔽与恢复阅读器';
+
+  @override
+  String get settingsSearchKeywordsReadingPosts =>
+      '设置主页、阅读、帖子、屏蔽、评分、折叠、悬浮操作、恢复阅读器、分组';
+
+  @override
+  String get settingsSearchSummaryGeneralNetwork => '界面语言、外部链接、消息提醒与本地缓存浏览';
+
+  @override
+  String get settingsSearchKeywordsGeneralNetwork =>
+      '设置主页、通用、网络、语言、浏览器、消息、缓存、离线、分组';
+
+  @override
+  String get eInkStatusEnabled => '已开启';
+
+  @override
+  String get eInkStatusDisabled => '已关闭';
+
+  @override
+  String get eInkPagingSectionTitle => '列表与看帖翻页';
+
+  @override
+  String get eInkCornerButtonsTitle => '右下角翻页按钮';
+
+  @override
+  String get eInkCornerButtonsSubtitle => '在列表与看帖页右下角显示上/下翻页键；带实体翻页键的设备可关闭';
+
+  @override
+  String get eInkVerticalSwipeTitle => '纵向轻划离散翻页';
+
+  @override
+  String get eInkVerticalSwipeSubtitle => '在列表中上下轻划直接整屏翻页，减少低刷屏拖影；顶部下拉仍可刷新';
+
+  @override
+  String get settingsSearchSummaryEInk => '墨水屏模式、翻页按钮、边缘点击、纵向轻划与硬件键';
+
+  @override
+  String get settingsSearchKeywordsEInk =>
+      '墨水屏 eink 电子书 电纸书 翻页按钮 右下角 边缘点击 纵向轻划 离散 硬件键 音量键 动画 玻璃 灰度';
 
   @override
   String readerStepperDecrease(String label) {
@@ -13506,7 +13558,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get appearanceResetConfirmBody =>
-      '將重設主題、配色、明暗、玻璃、底欄樣式、滑動和透鏡跟隨方式；語言與帳號資料保持不變。';
+      '將重設主題、配色、明暗、玻璃、底欄樣式、滑動和透鏡跟隨方式；語言、墨水屏設定與帳號資料保持不變。';
 
   @override
   String get appearanceResetConfirmAction => '恢復';
@@ -13699,10 +13751,62 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get appearanceEInkEdgeTapSubtitle => '在列表左右邊緣輕點翻動；含橫向手勢的頁面不啟用';
 
   @override
-  String get settingsSearchSummaryEInk => '墨水屏模式與邊緣點擊翻頁';
+  String get settingsSectionDisplayInterface => '顯示與介面';
 
   @override
-  String get settingsSearchKeywordsEInk => '墨水屏 eink 電子書 電紙書 邊緣 翻頁 動畫 玻璃 灰階';
+  String get settingsSectionReadingPosts => '閱讀與帖子';
+
+  @override
+  String get settingsSectionGeneralNetwork => '通用與網路';
+
+  @override
+  String get settingsSearchSummaryDisplayInterface => '外觀樣式、墨水屏模式與導覽列管理';
+
+  @override
+  String get settingsSearchKeywordsDisplayInterface =>
+      '設定主頁、顯示、介面、外觀、墨水屏、導覽列管理、分組';
+
+  @override
+  String get settingsSearchSummaryReadingPosts => '帖子懸浮操作、評分折疊、內容屏蔽與恢復閱讀器';
+
+  @override
+  String get settingsSearchKeywordsReadingPosts =>
+      '設定主頁、閱讀、帖子、屏蔽、評分、折疊、懸浮操作、恢復閱讀器、分組';
+
+  @override
+  String get settingsSearchSummaryGeneralNetwork => '介面語言、外部連結、訊息提醒與本機快取瀏覽';
+
+  @override
+  String get settingsSearchKeywordsGeneralNetwork =>
+      '設定主頁、通用、網路、語言、瀏覽器、訊息、快取、離線、分組';
+
+  @override
+  String get eInkStatusEnabled => '已開啟';
+
+  @override
+  String get eInkStatusDisabled => '已關閉';
+
+  @override
+  String get eInkPagingSectionTitle => '列表與看帖翻頁';
+
+  @override
+  String get eInkCornerButtonsTitle => '右下角翻頁按鈕';
+
+  @override
+  String get eInkCornerButtonsSubtitle => '在列表與看帖頁右下角顯示上/下翻頁鍵；帶實體翻頁鍵的裝置可關閉';
+
+  @override
+  String get eInkVerticalSwipeTitle => '縱向輕劃離散翻頁';
+
+  @override
+  String get eInkVerticalSwipeSubtitle => '在列表中上下輕劃直接整屏翻頁，減少低刷屏拖影；頂部下拉仍可重新整理';
+
+  @override
+  String get settingsSearchSummaryEInk => '墨水屏模式、翻頁按鈕、邊緣點擊、縱向輕劃與硬體鍵';
+
+  @override
+  String get settingsSearchKeywordsEInk =>
+      '墨水屏 eink 電子書 電紙書 翻頁按鈕 右下角 邊緣點擊 縱向輕劃 離散 硬體鍵 音量鍵 動畫 玻璃 灰階';
 
   @override
   String readerStepperDecrease(String label) {

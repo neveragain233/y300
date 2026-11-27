@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:y300/app/navigation/main_navigation_settings_controller.dart';
 import 'package:y300/app/settings/app_appearance_controller.dart';
 import 'package:y300/app/settings/app_appearance_settings.dart';
 import 'package:y300/app/settings/app_glass_level.dart';
@@ -15,7 +14,6 @@ import 'package:y300/app/theme/app_theme_color_source.dart';
 import 'package:y300/app/theme/app_theme_family.dart';
 import 'package:y300/features/more/presentation/appearance_preview.dart';
 import 'package:y300/features/more/presentation/more_text_resolver.dart';
-import 'package:y300/features/more/presentation/navigation_management_page.dart';
 import 'package:y300/features/more/presentation/settings_search/settings_search_anchor.dart';
 import 'package:y300/features/more/presentation/settings_search/settings_search_index.dart';
 import 'package:y300/l10n/app_localizations.dart';
@@ -86,8 +84,6 @@ class _AppearancePageState extends ConsumerState<AppearancePage> {
     );
     final dynamicAvailable =
         dynamicColors?.available(resolvedBrightness) ?? false;
-    final navigationReady =
-        ref.watch(mainNavigationSettingsControllerProvider).value != null;
     final eInkMode = settings.eInkMode;
     // 墨水屏模式固定旧式底栏，预览与选项都按生效样式展示。
     final effectiveNavigationStyle = eInkMode
@@ -359,63 +355,6 @@ class _AppearancePageState extends ConsumerState<AppearancePage> {
                     ),
                   ),
                   _anchor(
-                    SettingsSearchTarget.appearanceEInk,
-                    _AppearanceGroup(
-                      title: l10n.appearanceEInkSectionTitle,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          AppGroupedSection(
-                            margin: EdgeInsets.zero,
-                            dividerIndent: 16,
-                            children: [
-                              AppSwitchRow(
-                                key: const Key('appearance-eink-mode-switch'),
-                                title: l10n.appearanceEInkModeTitle,
-                                subtitle: l10n.appearanceEInkModeSubtitle,
-                                value: eInkMode,
-                                onChanged: (enabled) => _commit(
-                                  () => ref
-                                      .read(
-                                        appAppearanceControllerProvider
-                                            .notifier,
-                                      )
-                                      .setEInkMode(enabled),
-                                  failure: (error) =>
-                                      l10n.moreThemeSaveFailed('$error'),
-                                ),
-                              ),
-                              AppSwitchRow(
-                                key: const Key(
-                                  'appearance-eink-edge-tap-switch',
-                                ),
-                                title: l10n.appearanceEInkEdgeTapTitle,
-                                subtitle: l10n.appearanceEInkEdgeTapSubtitle,
-                                value: settings.eInkEdgeTapPaging,
-                                onChanged: eInkMode
-                                    ? (enabled) => _commit(
-                                        () => ref
-                                            .read(
-                                              appAppearanceControllerProvider
-                                                  .notifier,
-                                            )
-                                            .setEInkEdgeTapPaging(enabled),
-                                        failure: (error) =>
-                                            l10n.moreThemeSaveFailed('$error'),
-                                      )
-                                    : null,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          _AppearanceCaption(
-                            text: l10n.appearanceEInkModeCaption,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  _anchor(
                     SettingsSearchTarget.appearanceNavigation,
                     _AppearanceGroup(
                       title: l10n.moreNavigationSectionTitle,
@@ -518,62 +457,8 @@ class _AppearancePageState extends ConsumerState<AppearancePage> {
                                       l10n.moreThemeSaveFailed('$error'),
                                 ),
                               ),
-                              AppGroupedRow(
-                                key: const Key(
-                                  'appearance-navigation-management-entry',
-                                ),
-                                leading: const Icon(Icons.view_week_outlined),
-                                title: l10n.appearanceManageBarEntry,
-                                enabled: navigationReady,
-                                showChevron: true,
-                                onTap: navigationReady
-                                    ? () => Navigator.of(context).push(
-                                        MaterialPageRoute<void>(
-                                          builder: (_) =>
-                                              const NavigationManagementPage(),
-                                        ),
-                                      )
-                                    : null,
-                              ),
                             ],
                           ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  _anchor(
-                    SettingsSearchTarget.appearanceLanguage,
-                    _AppearanceGroup(
-                      title: l10n.appLanguageSectionTitle,
-                      child: AppGroupedSection(
-                        margin: EdgeInsets.zero,
-                        dividerIndent: 16,
-                        children: [
-                          for (final language in AppLanguage.values)
-                            AppGroupedRow(
-                              key: Key(
-                                'appearance-language-option-${language.name}',
-                              ),
-                              title: _languageLabel(l10n, language),
-                              selected: settings.languagePreference == language,
-                              trailing: settings.languagePreference == language
-                                  ? Icon(
-                                      Icons.check,
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .primary,
-                                    )
-                                  : null,
-                              onTap: () => _commit(
-                                () => ref
-                                    .read(
-                                      appAppearanceControllerProvider.notifier,
-                                    )
-                                    .setLanguagePreference(language),
-                                failure: (error) =>
-                                    l10n.appLanguageSaveFailed('$error'),
-                              ),
-                            ),
                         ],
                       ),
                     ),
@@ -663,14 +548,6 @@ class _AppearancePageState extends ConsumerState<AppearancePage> {
     return switch (style) {
       AppNavigationBarStyle.immersive => l10n.moreNavigationStyleImmersive,
       AppNavigationBarStyle.legacy => l10n.moreNavigationStyleLegacy,
-    };
-  }
-
-  String _languageLabel(AppLocalizations l10n, AppLanguage language) {
-    return switch (language) {
-      AppLanguage.system => l10n.appLanguageSystem,
-      AppLanguage.simplifiedChinese => l10n.appLanguageSimplifiedChinese,
-      AppLanguage.traditionalChinese => l10n.appLanguageTraditionalChinese,
     };
   }
 
