@@ -44,23 +44,23 @@
   "@clipboardLinkOpen": {
     "description": "剪贴板论坛链接轻提示的打开按钮"
   },
-  "appLanguageSectionTitle": "界面语言",
+  "appLanguageSectionTitle": "简繁转换",
   "@appLanguageSectionTitle": {
-    "description": "应用设置中的界面语言分区标题"
+    "description": "应用设置中的简繁转换分区标题"
   },
-  "appLanguageSystem": "跟随系统",
+  "appLanguageSystem": "保持原状",
   "@appLanguageSystem": {
-    "description": "跟随设备系统语言"
+    "description": "保持系统与内容原状，不进行简繁转换"
   },
-  "appLanguageSimplifiedChinese": "简体中文",
+  "appLanguageSimplifiedChinese": "繁转简",
   "@appLanguageSimplifiedChinese": {
-    "description": "将应用界面设置为简体中文"
+    "description": "将应用界面与正文转为简体中文"
   },
-  "appLanguageTraditionalChinese": "繁体中文",
+  "appLanguageTraditionalChinese": "简转繁",
   "@appLanguageTraditionalChinese": {
-    "description": "将应用界面设置为繁体中文"
+    "description": "将应用界面与正文转为繁体中文"
   },
-  "appLanguageSaveFailed": "语言设置保存失败：{error}",
+  "appLanguageSaveFailed": "简繁转换设置保存失败：{error}",
   "@appLanguageSaveFailed": {
     "description": "保存界面语言失败时显示的错误提示",
     "placeholders": {
@@ -4396,11 +4396,11 @@
   "@settingsSearchKeywordsNavigation": {
     "description": "外观页导航与底栏分组搜索的关键词"
   },
-  "settingsSearchSummaryLanguage": "跟随系统、简体中文与繁體中文",
+  "settingsSearchSummaryLanguage": "保持原状、繁转简与简转繁（同步切换界面与正文）",
   "@settingsSearchSummaryLanguage": {
-    "description": "外观页界面语言分组的摘要"
+    "description": "设置页简繁转换项的摘要"
   },
-  "settingsSearchKeywordsLanguage": "语言、中文、简体、繁体、简繁、跟随系统",
+  "settingsSearchKeywordsLanguage": "简繁转换、繁转简、简转繁、保持原状、语言、中文、简体、繁体、简繁、跟随系统",
   "@settingsSearchKeywordsLanguage": {
     "description": "外观页界面语言分组搜索的关键词"
   },
@@ -4451,14 +4451,14 @@
   "settingsSectionGeneralNetwork": "通用与网络",
   "settingsSectionGeneral": "通用",
   "settingsSectionNetworkStorage": "网络与存储",
-  "settingsSearchSummaryGeneral": "界面语言、外部链接与消息提醒通道",
-  "settingsSearchKeywordsGeneral": "设置主页、通用、语言、浏览器、外部链接、消息、提醒、分组",
+  "settingsSearchSummaryGeneral": "简繁转换、外部链接与消息提醒通道",
+  "settingsSearchKeywordsGeneral": "设置主页、通用、简繁转换、语言、浏览器、外部链接、消息、提醒、分组",
   "settingsSearchSummaryNetworkStorage": "本地缓存浏览、缓存上限与离线数据管理",
   "settingsSearchKeywordsNetworkStorage": "设置主页、网络、存储、缓存、离线、数据、备份、分组",
   "settingsSearchSummaryDisplayInterface": "外观样式、墨水屏模式与导航栏管理",
   "settingsSearchKeywordsDisplayInterface": "设置主页、显示、界面、外观、墨水屏、导航管理、分组",
-  "settingsSearchSummaryReadingPosts": "帖子悬浮操作、评分折叠、内容屏蔽与恢复阅读器",
-  "settingsSearchKeywordsReadingPosts": "设置主页、阅读、帖子、屏蔽、评分、折叠、悬浮操作、恢复阅读器、分组",
+  "settingsSearchSummaryReadingPosts": "帖子悬浮操作、评分折叠与恢复阅读器",
+  "settingsSearchKeywordsReadingPosts": "设置主页、阅读、帖子、评分、折叠、悬浮操作、恢复阅读器、分组",
   "settingsSearchSummaryGeneralNetwork": "界面语言、外部链接、消息提醒与本地缓存浏览",
   "settingsSearchKeywordsGeneralNetwork": "设置主页、通用、网络、语言、浏览器、消息、缓存、离线、分组",
   "eInkStatusEnabled": "已开启",

@@ -97,20 +97,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get clipboardLinkOpen => '打开';
 
   @override
-  String get appLanguageSectionTitle => '界面语言';
+  String get appLanguageSectionTitle => '简繁转换';
 
   @override
-  String get appLanguageSystem => '跟随系统';
+  String get appLanguageSystem => '保持原状';
 
   @override
-  String get appLanguageSimplifiedChinese => '简体中文';
+  String get appLanguageSimplifiedChinese => '繁转简';
 
   @override
-  String get appLanguageTraditionalChinese => '繁体中文';
+  String get appLanguageTraditionalChinese => '简转繁';
 
   @override
   String appLanguageSaveFailed(String error) {
-    return '语言设置保存失败：$error';
+    return '简繁转换设置保存失败：$error';
   }
 
   @override
@@ -6540,10 +6540,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsSearchKeywordsNavigation => '底栏、导航、沉浸式、旧式、滑动、透镜、跟随、入口';
 
   @override
-  String get settingsSearchSummaryLanguage => '跟随系统、简体中文与繁體中文';
+  String get settingsSearchSummaryLanguage => '保持原状、繁转简与简转繁（同步切换界面与正文）';
 
   @override
-  String get settingsSearchKeywordsLanguage => '语言、中文、简体、繁体、简繁、跟随系统';
+  String get settingsSearchKeywordsLanguage =>
+      '简繁转换、繁转简、简转繁、保持原状、语言、中文、简体、繁体、简繁、跟随系统';
 
   @override
   String get settingsSearchSummaryReset => '恢复默认主题、配色、玻璃与导航设置';
@@ -6633,10 +6634,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsSectionNetworkStorage => '网络与存储';
 
   @override
-  String get settingsSearchSummaryGeneral => '界面语言、外部链接与消息提醒通道';
+  String get settingsSearchSummaryGeneral => '简繁转换、外部链接与消息提醒通道';
 
   @override
-  String get settingsSearchKeywordsGeneral => '设置主页、通用、语言、浏览器、外部链接、消息、提醒、分组';
+  String get settingsSearchKeywordsGeneral =>
+      '设置主页、通用、简繁转换、语言、浏览器、外部链接、消息、提醒、分组';
 
   @override
   String get settingsSearchSummaryNetworkStorage => '本地缓存浏览、缓存上限与离线数据管理';
@@ -6653,11 +6655,11 @@ class AppLocalizationsZh extends AppLocalizations {
       '设置主页、显示、界面、外观、墨水屏、导航管理、分组';
 
   @override
-  String get settingsSearchSummaryReadingPosts => '帖子悬浮操作、评分折叠、内容屏蔽与恢复阅读器';
+  String get settingsSearchSummaryReadingPosts => '帖子悬浮操作、评分折叠与恢复阅读器';
 
   @override
   String get settingsSearchKeywordsReadingPosts =>
-      '设置主页、阅读、帖子、屏蔽、评分、折叠、悬浮操作、恢复阅读器、分组';
+      '设置主页、阅读、帖子、评分、折叠、悬浮操作、恢复阅读器、分组';
 
   @override
   String get settingsSearchSummaryGeneralNetwork => '界面语言、外部链接、消息提醒与本地缓存浏览';
@@ -7246,20 +7248,20 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get clipboardLinkOpen => '開啟';
 
   @override
-  String get appLanguageSectionTitle => '介面語言';
+  String get appLanguageSectionTitle => '簡繁轉換';
 
   @override
-  String get appLanguageSystem => '跟隨系統';
+  String get appLanguageSystem => '保持原狀';
 
   @override
-  String get appLanguageSimplifiedChinese => '簡體中文';
+  String get appLanguageSimplifiedChinese => '繁轉簡';
 
   @override
-  String get appLanguageTraditionalChinese => '繁體中文';
+  String get appLanguageTraditionalChinese => '簡轉繁';
 
   @override
   String appLanguageSaveFailed(String error) {
-    return '語言設定儲存失敗：$error';
+    return '簡繁轉換設定儲存失敗：$error';
   }
 
   @override
@@ -13692,10 +13694,11 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get settingsSearchKeywordsNavigation => '底欄、導覽、沉浸式、舊式、滑動、透鏡、跟隨、入口';
 
   @override
-  String get settingsSearchSummaryLanguage => '跟隨系統、簡體中文與繁體中文';
+  String get settingsSearchSummaryLanguage => '保持原狀、繁轉簡與簡轉繁（同步切換介面與內文）';
 
   @override
-  String get settingsSearchKeywordsLanguage => '語言、中文、簡體、繁體、簡繁、跟隨系統';
+  String get settingsSearchKeywordsLanguage =>
+      '簡繁轉換、繁轉簡、簡轉繁、保持原狀、語言、中文、簡體、繁體、簡繁、跟隨系統';
 
   @override
   String get settingsSearchSummaryReset => '恢復預設主題、配色、玻璃與導覽設定';
@@ -13785,10 +13788,11 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get settingsSectionNetworkStorage => '網路與儲存';
 
   @override
-  String get settingsSearchSummaryGeneral => '介面語言、外部連結與訊息提醒通道';
+  String get settingsSearchSummaryGeneral => '簡繁轉換、外部連結與訊息提醒通道';
 
   @override
-  String get settingsSearchKeywordsGeneral => '設定主頁、通用、語言、瀏覽器、外部連結、訊息、提醒、分組';
+  String get settingsSearchKeywordsGeneral =>
+      '設定主頁、通用、簡繁轉換、語言、瀏覽器、外部連結、訊息、提醒、分組';
 
   @override
   String get settingsSearchSummaryNetworkStorage => '本機快取瀏覽、快取上限與離線資料管理';
@@ -13805,11 +13809,11 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
       '設定主頁、顯示、介面、外觀、墨水屏、導覽列管理、分組';
 
   @override
-  String get settingsSearchSummaryReadingPosts => '帖子懸浮操作、評分折疊、內容屏蔽與恢復閱讀器';
+  String get settingsSearchSummaryReadingPosts => '帖子懸浮操作、評分折疊與恢復閱讀器';
 
   @override
   String get settingsSearchKeywordsReadingPosts =>
-      '設定主頁、閱讀、帖子、屏蔽、評分、折疊、懸浮操作、恢復閱讀器、分組';
+      '設定主頁、閱讀、帖子、評分、折疊、懸浮操作、恢復閱讀器、分組';
 
   @override
   String get settingsSearchSummaryGeneralNetwork => '介面語言、外部連結、訊息提醒與本機快取瀏覽';

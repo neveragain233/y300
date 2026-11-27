@@ -271,34 +271,34 @@ abstract class AppLocalizations {
   /// **'打开'**
   String get clipboardLinkOpen;
 
-  /// 应用设置中的界面语言分区标题
+  /// 应用设置中的简繁转换分区标题
   ///
   /// In zh, this message translates to:
-  /// **'界面语言'**
+  /// **'简繁转换'**
   String get appLanguageSectionTitle;
 
-  /// 跟随设备系统语言
+  /// 保持系统与内容原状，不进行简繁转换
   ///
   /// In zh, this message translates to:
-  /// **'跟随系统'**
+  /// **'保持原状'**
   String get appLanguageSystem;
 
-  /// 将应用界面设置为简体中文
+  /// 将应用界面与正文转为简体中文
   ///
   /// In zh, this message translates to:
-  /// **'简体中文'**
+  /// **'繁转简'**
   String get appLanguageSimplifiedChinese;
 
-  /// 将应用界面设置为繁体中文
+  /// 将应用界面与正文转为繁体中文
   ///
   /// In zh, this message translates to:
-  /// **'繁体中文'**
+  /// **'简转繁'**
   String get appLanguageTraditionalChinese;
 
   /// 保存界面语言失败时显示的错误提示
   ///
   /// In zh, this message translates to:
-  /// **'语言设置保存失败：{error}'**
+  /// **'简繁转换设置保存失败：{error}'**
   String appLanguageSaveFailed(String error);
 
   /// 消息提示红点的无障碍说明，表示新到达提示而不是全部内容未读
@@ -11047,16 +11047,16 @@ abstract class AppLocalizations {
   /// **'底栏、导航、沉浸式、旧式、滑动、透镜、跟随、入口'**
   String get settingsSearchKeywordsNavigation;
 
-  /// 外观页界面语言分组的摘要
+  /// 设置页简繁转换项的摘要
   ///
   /// In zh, this message translates to:
-  /// **'跟随系统、简体中文与繁體中文'**
+  /// **'保持原状、繁转简与简转繁（同步切换界面与正文）'**
   String get settingsSearchSummaryLanguage;
 
   /// 外观页界面语言分组搜索的关键词
   ///
   /// In zh, this message translates to:
-  /// **'语言、中文、简体、繁体、简繁、跟随系统'**
+  /// **'简繁转换、繁转简、简转繁、保持原状、语言、中文、简体、繁体、简繁、跟随系统'**
   String get settingsSearchKeywordsLanguage;
 
   /// 外观页恢复默认外观的摘要
@@ -11236,13 +11236,13 @@ abstract class AppLocalizations {
   /// No description provided for @settingsSearchSummaryGeneral.
   ///
   /// In zh, this message translates to:
-  /// **'界面语言、外部链接与消息提醒通道'**
+  /// **'简繁转换、外部链接与消息提醒通道'**
   String get settingsSearchSummaryGeneral;
 
   /// No description provided for @settingsSearchKeywordsGeneral.
   ///
   /// In zh, this message translates to:
-  /// **'设置主页、通用、语言、浏览器、外部链接、消息、提醒、分组'**
+  /// **'设置主页、通用、简繁转换、语言、浏览器、外部链接、消息、提醒、分组'**
   String get settingsSearchKeywordsGeneral;
 
   /// No description provided for @settingsSearchSummaryNetworkStorage.
@@ -11272,13 +11272,13 @@ abstract class AppLocalizations {
   /// No description provided for @settingsSearchSummaryReadingPosts.
   ///
   /// In zh, this message translates to:
-  /// **'帖子悬浮操作、评分折叠、内容屏蔽与恢复阅读器'**
+  /// **'帖子悬浮操作、评分折叠与恢复阅读器'**
   String get settingsSearchSummaryReadingPosts;
 
   /// No description provided for @settingsSearchKeywordsReadingPosts.
   ///
   /// In zh, this message translates to:
-  /// **'设置主页、阅读、帖子、屏蔽、评分、折叠、悬浮操作、恢复阅读器、分组'**
+  /// **'设置主页、阅读、帖子、评分、折叠、悬浮操作、恢复阅读器、分组'**
   String get settingsSearchKeywordsReadingPosts;
 
   /// No description provided for @settingsSearchSummaryGeneralNetwork.

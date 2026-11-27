@@ -9,9 +9,9 @@ void main() {
       const Locale('zh', 'TW'),
     );
 
-    expect(simplified.appLanguageSectionTitle, '界面语言');
-    expect(traditional.appLanguageSectionTitle, '介面語言');
-    expect(simplified.appLanguageTraditionalChinese, '繁体中文');
-    expect(traditional.appLanguageTraditionalChinese, '繁體中文');
+    expect(simplified.appLanguageSectionTitle, '简繁转换');
+    expect(traditional.appLanguageSectionTitle, '簡繁轉換');
+    expect(simplified.appLanguageTraditionalChinese, '简转繁');
+    expect(traditional.appLanguageTraditionalChinese, '簡轉繁');
   });
 }

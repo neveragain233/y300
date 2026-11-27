@@ -177,13 +177,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                   ),
                                 ),
                         ),
-                        AppGroupedRow(
-                          key: const Key('more-content-filter-entry'),
-                          leading: const Icon(Icons.visibility_off_outlined),
-                          title: l10n.contentFilterEntry,
-                          showChevron: true,
-                          onTap: _pushContentFilter,
-                        ),
                         AppSwitchRow(
                           key: const Key('settings-restore-active-reader'),
                           title: l10n.restoreActiveReader,
@@ -216,6 +209,21 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       ],
                     ),
                   ),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: AppGroupedSection(
+                      margin: EdgeInsets.zero,
+                      children: [
+                        AppGroupedRow(
+                          key: const Key('more-content-filter-entry'),
+                          leading: const Icon(Icons.visibility_off_outlined),
+                          title: l10n.contentFilterEntry,
+                          showChevron: true,
+                          onTap: _pushContentFilter,
+                        ),
+                      ],
+                    ),
+                  ),
                   _anchor(
                     SettingsSearchTarget.settingsGeneral,
                     AppGroupedSection(
@@ -224,7 +232,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       children: [
                         AppGroupedRow(
                           key: const Key('settings-language-entry'),
-                          leading: const Icon(Icons.language_outlined),
+                          leading: const Icon(Icons.translate_outlined),
                           title: l10n.appLanguageSectionTitle,
                           subtitle: _languageLabel(
                             l10n,
@@ -430,7 +438,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       context: context,
       title: l10n.appLanguageSectionTitle,
       actions: [
-        for (final language in AppLanguage.values)
+        for (final language in const [
+          AppLanguage.simplifiedChinese,
+          AppLanguage.system,
+          AppLanguage.traditionalChinese,
+        ])
           AppDialogAction(
             label: _languageLabel(l10n, language),
             onPressed: () =>
