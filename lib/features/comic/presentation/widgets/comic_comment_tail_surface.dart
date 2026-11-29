@@ -161,6 +161,7 @@ class ComicCommentTailSurface extends ChangeNotifier
       interactionController: interactionController,
       projection: _projectionFor(result),
       imageReferer: _imageReferer,
+      enableEInkScrollPager: false,
       onRetry: actions.onRetry,
       onLoadMore: state.isRefreshing || state.isLoadingMore
           ? null

@@ -4025,6 +4025,18 @@ abstract class AppLocalizations {
   /// **'继续滑动进入下一章'**
   String get comicCommentContinue;
 
+  /// No description provided for @comicChapterCommentDockSetting.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示章尾评论悬浮按钮'**
+  String get comicChapterCommentDockSetting;
+
+  /// No description provided for @comicChapterCommentDockSemantics.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看本章评论'**
+  String get comicChapterCommentDockSemantics;
+
   /// No description provided for @comicCommentContinueTo.
   ///
   /// In zh, this message translates to:

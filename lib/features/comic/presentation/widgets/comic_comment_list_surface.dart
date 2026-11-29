@@ -75,6 +75,7 @@ class ComicCommentListSurface extends StatefulWidget {
     this.renderContext,
     this.interactionController,
     this.presentationStore,
+    this.enableEInkScrollPager = true,
   });
 
   final ComicCommentInteractionController? interactionController;
@@ -88,6 +89,7 @@ class ComicCommentListSurface extends StatefulWidget {
   final EdgeInsetsGeometry padding;
   final ThreadPostRenderContext? renderContext;
   final ComicCommentPresentationStore? presentationStore;
+  final bool enableEInkScrollPager;
 
   @override
   State<ComicCommentListSurface> createState() =>
@@ -180,6 +182,7 @@ class _ComicCommentListSurfaceState extends State<ComicCommentListSurface>
     return EInkScrollPager(
       controller: _presentation.scrollController,
       edgeTapAllowed: false,
+      enabled: widget.enableEInkScrollPager ? null : false,
       child: ListView.builder(
         controller: _presentation.scrollController,
         scrollCacheExtent: const ScrollCacheExtent.viewport(1),

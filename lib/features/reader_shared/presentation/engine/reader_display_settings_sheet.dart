@@ -31,6 +31,7 @@ class ReaderDisplaySettingsSheet extends StatelessWidget {
     this.onHardwarePageKeysChanged,
     this.fullscreenEnabled = true,
     this.onFullscreenChanged,
+    this.extraReadingSettings = const <Widget>[],
     this.initialTab = ReaderDisplayTab.typography,
   });
 
@@ -58,6 +59,9 @@ class ReaderDisplaySettingsSheet extends StatelessWidget {
   final bool fullscreenEnabled;
   final ValueChanged<bool>? onFullscreenChanged;
 
+  /// 附加到“阅读”分组末尾的业务设置项。
+  final List<Widget> extraReadingSettings;
+
   final ReaderDisplayTab initialTab;
 
   @override
@@ -78,6 +82,7 @@ class ReaderDisplaySettingsSheet extends StatelessWidget {
       onHardwarePageKeysChanged: onHardwarePageKeysChanged,
       fullscreenEnabled: fullscreenEnabled,
       onFullscreenChanged: onFullscreenChanged,
+      extraReadingSettings: extraReadingSettings,
       initialTab: initialTab,
     );
   }
@@ -185,6 +190,7 @@ class _ReaderDisplaySettingsContent extends StatefulWidget {
     required this.onHardwarePageKeysChanged,
     required this.fullscreenEnabled,
     required this.onFullscreenChanged,
+    required this.extraReadingSettings,
     required this.initialTab,
   });
 
@@ -203,6 +209,7 @@ class _ReaderDisplaySettingsContent extends StatefulWidget {
   final ValueChanged<bool>? onHardwarePageKeysChanged;
   final bool fullscreenEnabled;
   final ValueChanged<bool>? onFullscreenChanged;
+  final List<Widget> extraReadingSettings;
   final ReaderDisplayTab initialTab;
 
   @override
@@ -429,6 +436,7 @@ class _ReaderDisplaySettingsContentState
                   widget.onHardwarePageKeysChanged!(value);
                 },
         ),
+        ...widget.extraReadingSettings,
       ],
     );
   }

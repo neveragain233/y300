@@ -32,6 +32,8 @@ abstract final class PreferenceKeyNames {
       'forum_html_reader_migration_version';
 
   static const imageReaderSnapshotV1 = 'reader.image.v1';
+  static const comicChapterCommentDockV1 =
+      'reader.comic.chapter_comment_dock.v1';
   static const legacyImageReaderMode = 'reader_pref_mode';
   static const legacyImageReaderPageFit = 'reader_pref_page_fit';
   static const legacyImageReaderBackground = 'reader_pref_background';

@@ -1567,6 +1567,8 @@
   "comicCommentOpen": "查看评论",
   "comicCommentUnavailableFeedback": "无法查看评论",
   "comicCommentContinue": "继续滑动进入下一章",
+  "comicChapterCommentDockSetting": "显示章尾评论悬浮按钮",
+  "comicChapterCommentDockSemantics": "查看本章评论",
   "comicCommentContinueTo": "继续滑动进入：{title}",
   "@comicCommentContinueTo": {
     "placeholders": {

@@ -24,6 +24,7 @@ import 'package:y300/features/backup/domain/services/local_backup_operations.dar
 import 'package:y300/features/backup/domain/services/local_backup_post_restore_refresher.dart';
 import 'package:y300/features/backup/domain/services/local_backup_restore_guard.dart';
 import 'package:y300/features/comic/data/providers/comic_download_queue_providers.dart';
+import 'package:y300/features/comic/presentation/controllers/comic_chapter_comment_dock_controller.dart';
 import 'package:y300/features/comic/domain/models/comic_download_queue_models.dart';
 import 'package:y300/features/composer_shared/data/providers/composer_preferences_providers.dart';
 import 'package:y300/features/content_rendering_shared/content_rendering.dart';
@@ -158,6 +159,7 @@ final class _AppLocalBackupPostRestoreRefresher
     _ref.invalidate(mainNavigationSettingsControllerProvider);
     _ref.invalidate(forumHtmlReaderPreferencesControllerProvider);
     _ref.invalidate(readerPreferencesControllerProvider);
+    _ref.invalidate(comicChapterCommentDockControllerProvider);
     _ref.invalidate(novelChapterOpenModeControllerProvider);
     _ref.invalidate(novelChapterInteractionsDockControllerProvider);
     _ref.invalidate(composerPreferencesControllerProvider);

@@ -40,7 +40,6 @@ import 'package:y300/features/comic/data/providers/comic_reader_service_provider
 import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/core/eink/eink_paging_router.dart';
 import 'package:y300/features/comic/presentation/comic_reader_page.dart';
-import 'package:y300/features/comic/presentation/widgets/comic_comment_surface.dart';
 import 'package:y300/features/reader_shared/domain/continuous_image/continuous_image.dart';
 import 'package:y300/features/reader_shared/presentation/continuous_image/continuous_image_reader_view.dart';
 import 'package:y300/features/reader_shared/presentation/engine/image_reader_engine.dart';

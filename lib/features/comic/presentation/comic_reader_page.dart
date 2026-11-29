@@ -18,17 +18,20 @@ import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/core/motion/app_motion.dart';
 import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:y300/core/network/yamibo_forum_transport_providers.dart';
+import 'package:y300/features/comic/domain/models/comic_chapter_comment_dock_preferences.dart';
 import 'package:y300/features/comic/domain/models/comic_reader_exit_result.dart';
 import 'package:y300/features/comic/domain/services/comic_episode_sequence.dart';
 import 'package:y300/features/comic/domain/services/comic_episode_images_unavailable.dart';
 import 'package:y300/features/comic/data/providers/comic_source_tag_providers.dart';
+import 'package:y300/features/comic/presentation/comic_comment_page.dart';
 import 'package:y300/features/comic/presentation/comic_presentation_models.dart';
 import 'package:y300/features/comic/presentation/comic_reader_capability.dart';
 import 'package:y300/features/comic/presentation/comic_text_resolver.dart';
-import 'package:y300/features/comic/presentation/controllers/comic_reader_controller.dart';
+import 'package:y300/features/comic/presentation/controllers/comic_chapter_comment_dock_controller.dart';
 import 'package:y300/features/comic/presentation/controllers/comic_comment_session_controller.dart';
-import 'package:y300/features/comic/presentation/providers/comic_comment_providers.dart';
+import 'package:y300/features/comic/presentation/controllers/comic_reader_controller.dart';
 import 'package:y300/features/comic/presentation/widgets/comic_source_tags_sheet.dart';
+import 'package:y300/shared/widgets/app_switch_row.dart';
 import 'package:y300/features/library_shared/presentation/reader/reader.dart';
 import 'package:y300/features/library_shared/presentation/widgets/cover_focal_point_picker.dart';
 import 'package:y300/features/reader_shared/domain/continuous_image/continuous_image.dart';
@@ -105,84 +108,68 @@ class _ComicReaderPageState extends ConsumerState<ComicReaderPage> {
               return _buildNoImagesState(viewState);
             }
             final controller = _controller();
-            final commentSessionKey = ComicCommentSessionKey(
-              episodeId: viewState.episodeId,
-              sourceTid: viewState.sourceTid,
-            );
-            final commentTail = ref.watch(
-              comicCommentTailSurfaceProvider(commentSessionKey),
-            );
-            final commentSession = ref.watch(
-              comicCommentSessionControllerProvider(commentSessionKey),
-            );
-            commentTail.updateChapterImages(
-              viewState.images.map((image) => image.imageUrl),
-            );
-            commentTail.updateNavigation(
-              hasNextEpisode: viewState.hasNextEpisode,
-              onAdvanceEpisode: viewState.nextChapter == null
-                  ? null
-                  : () => _openAdjacentEpisode(
-                      sourceEpisodeId: viewState.episodeId,
-                      direction: ComicEpisodeDirection.next,
-                    ),
-            );
-            return AnimatedBuilder(
-              animation: commentTail,
-              builder: (context, _) {
-                final reader = ImageReaderEngine(
-                  key: const Key('comic-reader-engine'),
-                  listKey: const Key('comic-reader-image-list'),
-                  pageKey: const Key('comic-reader-page-view'),
-                  slotKeyPrefix: 'comic-reader-image-slot',
-                  capability: ComicReaderCapability(
-                    viewState: viewState,
-                    preferences: preferences,
-                    imageReferer: imageReferer,
-                    controller: controller,
-                    l10n: l10n,
-                    diagnosticRecorder: widget.diagnosticRecorder,
-                    exitResult: _exitResultFor(viewState),
-                    commentTailSurface: commentTail,
-                    onLastImageVisible: () => unawaited(commentSession.load()),
-                    onToggleBookmark: () => unawaited(_toggleBookmark()),
-                    onOpenSourceThread: () => _openSourceThread(viewState),
-                    moreMenu: _buildMoreMenu(viewState),
-                    onShowChapterList: () =>
-                        unawaited(_showChapterListSheet(viewState)),
-                    onOpenAdjacentEpisode: ({required direction}) => unawaited(
-                      _openAdjacentEpisode(
-                        sourceEpisodeId: viewState.episodeId,
-                        direction: direction,
-                      ),
-                    ),
-                    buildNextChapterTransition: (context) =>
-                        _ReaderNextChapterTransition(
-                          nextChapter: viewState.nextChapter,
-                          isSwitchingEpisode: viewState.isSwitchingEpisode,
-                          onOpenNext: () => unawaited(
-                            _openAdjacentEpisode(
-                              sourceEpisodeId: viewState.episodeId,
-                              direction: ComicEpisodeDirection.next,
-                            ),
-                          ),
-                        ),
+            final commentDock =
+                ref.watch(comicChapterCommentDockControllerProvider).value ??
+                const ComicChapterCommentDockPreferences();
+            final canOpenComments = viewState.sourceTid.trim().isNotEmpty;
+            final reader = ImageReaderEngine(
+              key: const Key('comic-reader-engine'),
+              listKey: const Key('comic-reader-image-list'),
+              pageKey: const Key('comic-reader-page-view'),
+              slotKeyPrefix: 'comic-reader-image-slot',
+              capability: ComicReaderCapability(
+                viewState: viewState,
+                preferences: preferences,
+                imageReferer: imageReferer,
+                controller: controller,
+                l10n: l10n,
+                diagnosticRecorder: widget.diagnosticRecorder,
+                exitResult: _exitResultFor(viewState),
+                commentDockPreferences: commentDock,
+                canOpenComments: canOpenComments,
+                onCommentDockSideChanged: (side) => ref
+                    .read(comicChapterCommentDockControllerProvider.notifier)
+                    .setSide(side),
+                onOpenComments: () =>
+                    unawaited(_openChapterComments(viewState)),
+                buildExtraReadingSettingsCallback: (_) =>
+                    _buildExtraReadingSettings(),
+                onToggleBookmark: () => unawaited(_toggleBookmark()),
+                onOpenSourceThread: () => _openSourceThread(viewState),
+                moreMenu: _buildMoreMenu(viewState),
+                onShowChapterList: () =>
+                    unawaited(_showChapterListSheet(viewState)),
+                onOpenAdjacentEpisode: ({required direction}) => unawaited(
+                  _openAdjacentEpisode(
+                    sourceEpisodeId: viewState.episodeId,
+                    direction: direction,
                   ),
-                );
-                return Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    reader,
-                    if (viewState.isSwitchingEpisode ||
-                        viewState.isRefreshingEpisode)
-                      Positioned.fill(
-                        child: _ComicReaderSwitchOverlay(
-                          background: _readerBackgroundColor(preferences),
+                ),
+                buildNextChapterTransition: (context) =>
+                    _ReaderNextChapterTransition(
+                      nextChapter: viewState.nextChapter,
+                      isSwitchingEpisode: viewState.isSwitchingEpisode,
+                      onOpenNext: () => unawaited(
+                        _openAdjacentEpisode(
+                          sourceEpisodeId: viewState.episodeId,
+                          direction: ComicEpisodeDirection.next,
                         ),
                       ),
-                  ],
-                );
-              },
+                    ),
+              ),
+            );
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                reader,
+                if (viewState.isSwitchingEpisode ||
+                    viewState.isRefreshingEpisode)
+                  Positioned.fill(
+                    child: _ComicReaderSwitchOverlay(
+                      background: _readerBackgroundColor(preferences),
+                    ),
+                  ),
+              ],
             );
           },
         ),
@@ -354,6 +341,75 @@ class _ComicReaderPageState extends ConsumerState<ComicReaderPage> {
       sourceEpisodeId: sourceEpisodeId,
       direction: direction,
     );
+  }
+
+  Future<void> _openChapterComments(ComicReaderViewState viewState) async {
+    final tid = viewState.sourceTid.trim();
+    if (tid.isEmpty || !mounted) {
+      return;
+    }
+    final result = await Navigator.of(context).push<ComicCommentPageResult>(
+      MaterialPageRoute<ComicCommentPageResult>(
+        builder: (_) => ComicCommentPage(
+          sessionKey: ComicCommentSessionKey(
+            episodeId: viewState.episodeId,
+            sourceTid: tid,
+          ),
+          episodeTitle: ComicTextResolver.chapterTitle(
+            AppLocalizations.of(context),
+            viewState.episodeTitle,
+            viewState.sourceTid,
+          ),
+          chapterImageUrls: viewState.images
+              .map((image) => image.imageUrl)
+              .toList(growable: false),
+          imageReferer: ref.read(forumImageRefererProvider),
+          hasNextEpisode:
+              viewState.hasNextEpisode && viewState.nextChapter != null,
+          onOpenSourceThread: () => unawaited(_openSourceThread(viewState)),
+        ),
+      ),
+    );
+    if (result == ComicCommentPageResult.openNextEpisode && mounted) {
+      await _openAdjacentEpisode(
+        sourceEpisodeId: viewState.episodeId,
+        direction: ComicEpisodeDirection.next,
+      );
+    }
+  }
+
+  List<Widget> _buildExtraReadingSettings() {
+    return <Widget>[
+      Consumer(
+        builder: (context, ref, _) {
+          final l10n = AppLocalizations.of(context);
+          final dock = ref.watch(comicChapterCommentDockControllerProvider);
+          return AppSwitchRow(
+            switchKey: const Key('comic-reader-chapter-comment-dock-switch'),
+            title: l10n.comicChapterCommentDockSetting,
+            value: dock.value?.enabled ?? true,
+            onChanged: dock.value == null
+                ? null
+                : (enabled) {
+                    unawaited(() async {
+                      final saved = await ref
+                          .read(
+                            comicChapterCommentDockControllerProvider.notifier,
+                          )
+                          .setEnabled(enabled);
+                      if (!saved && context.mounted) {
+                        showTransientSnackBar(
+                          context,
+                          AppLocalizations.of(context)
+                              .novelChapterInteractionsSettingSaveFailed,
+                        );
+                      }
+                    }());
+                  },
+          );
+        },
+      ),
+    ];
   }
 
   Future<void> _handleReaderMoreAction(

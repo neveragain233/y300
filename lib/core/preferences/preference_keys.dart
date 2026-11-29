@@ -103,6 +103,10 @@ abstract final class PreferenceKeys {
     PreferenceKeyNames.readerBoldFont,
   );
 
+  static const comicChapterCommentDockV1 = PreferenceKey<String>(
+    PreferenceKeyNames.comicChapterCommentDockV1,
+  );
+
   static const novelReaderSnapshotV1 = PreferenceKey<String>(
     PreferenceKeyNames.novelReaderSnapshotV1,
   );

@@ -120,70 +120,48 @@ void _savedProgressChapterSwitchCases() {
 }
 
 void _commentTailNextChapterCases() {
-  for (final status in [
-    null,
-    ComicCommentLoadStatus.empty,
-    ComicCommentLoadStatus.failure,
-    ComicCommentLoadStatus.success,
-  ]) {
-    for (final hasNext in [false, true]) {
-      testWidgets(
-        'comment tail $status with next $hasNext has no intermediate action-bar gap',
-        (tester) async {
-          await _pumpSwitchReader(
-            tester,
-            _ReaderFakeRepository(includeNextEpisode: hasNext),
-            commentStatus: status,
+  for (final hasNext in [false, true]) {
+    testWidgets(
+      'vertical mode with next $hasNext renders transition card without inline comment tail and shows floating comment button near end',
+      (tester) async {
+        await _pumpSwitchReader(
+          tester,
+          _ReaderFakeRepository(includeNextEpisode: hasNext),
+        );
+        final scroll = readerScroll(tester);
+        for (var i = 0; i < 3; i++) {
+          scroll.jumpTo(scroll.position.maxScrollExtent);
+          await pumpSwitchUi(tester);
+        }
+        expect(find.byKey(const Key('comic-comment-action-bar')), findsNothing);
+        expect(
+          find.byKey(const Key('comic-comment-tail-load-button')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const Key('comic-reader-chapter-comment-button')),
+          findsOneWidget,
+        );
+        if (hasNext) {
+          expect(
+            find.byKey(
+              const Key('comic-reader-next-chapter-transition-button'),
+            ),
+            findsOneWidget,
           );
-          final scroll = readerScroll(tester);
-          for (var i = 0; i < 3; i++) {
-            scroll.jumpTo(scroll.position.maxScrollExtent);
-            await pumpSwitchUi(tester);
-          }
-          if (status != null) {
-            final open = find.byKey(
-              const Key('comic-comment-tail-load-button'),
-            );
-            if (open.evaluate().isNotEmpty) {
-              await tester.tap(open);
-              await pumpSwitchUi(tester);
-            }
-            for (var i = 0; i < 3; i++) {
-              scroll.jumpTo(scroll.position.maxScrollExtent);
-              await pumpSwitchUi(tester);
-            }
-          }
-          final tail = status == ComicCommentLoadStatus.success
-              ? find.byKey(const Key('comic-comment-tail-item-2'))
-              : find.byType(ComicCommentFeedbackSurface);
-          expect(tail, findsOneWidget);
-          final tailRect = tester.getRect(tail);
-          final bar = tester.getRect(
-            find.byKey(const Key('comic-comment-action-bar')),
+        } else {
+          expect(
+            find.byKey(const Key('comic-reader-next-chapter-transition')),
+            findsNothing,
           );
-          if (hasNext) {
-            final card = tester.getRect(
-              find.byKey(
-                const Key('comic-reader-next-chapter-transition-button'),
-              ),
-            );
-            expect(card.top - tailRect.bottom, closeTo(12, 0.5));
-            expect(bar.top - card.bottom, closeTo(12, 0.5));
-          } else {
-            expect(
-              find.byKey(const Key('comic-reader-next-chapter-transition')),
-              findsNothing,
-            );
-            expect(tailRect.bottom, closeTo(bar.top, 0.5));
-          }
-          expect(tester.takeException(), isNull);
-        },
-      );
-    }
+        }
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 
   testWidgets(
-    'eink pageUp at first image opens previous chapter comments in paged mode',
+    'eink pageUp at first image opens previous chapter last image with comment button in paged mode',
     (tester) async {
       SharedPreferences.setMockInitialValues({'reader_pref_mode': 'ltr'});
       final repository = _ReaderFakeRepository(includeNextEpisode: true);
@@ -259,9 +237,108 @@ void _commentTailNextChapterCases() {
       );
       expect(
         tester.widget<PageView>(find.byType(PageView)).controller?.page,
-        2,
+        1,
       );
-      expect(find.byKey(const Key('comic-comment-action-bar')), findsOneWidget);
+      expect(find.byKey(const Key('comic-comment-action-bar')), findsNothing);
+      expect(
+        find.byKey(const Key('comic-reader-chapter-comment-button')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'eink pageDown at last image advances to next chapter in paged mode',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({'reader_pref_mode': 'ltr'});
+      final repository = _ReaderFakeRepository(includeNextEpisode: true);
+      for (final tid in ['101', '102']) {
+        repository._episodeImages['yamibo:100:$tid'] = List.generate(
+          2,
+          (index) => ComicEpisodeImageItem(
+            episodeId: 'yamibo:100:$tid',
+            imageUrl: 'https://img.test/$tid-$index.jpg',
+            imageIndex: index,
+            cacheStatus: 'none',
+            width: 600,
+            height: 2400,
+          ),
+        );
+      }
+      await prepareLargeViewport(tester);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ..._interactionOverrides(),
+            comicRepositoryProvider.overrideWithValue(repository),
+            comicReadingStateWriterProvider.overrideWithValue(
+              _NoopReadingStateWriter(),
+            ),
+            comicReaderServiceProvider.overrideWith(
+              (ref) async => _ReaderFakeService(),
+            ),
+            comicDownloadServiceProvider.overrideWithValue(
+              _NoopComicDownloadService(),
+            ),
+            imageCacheServiceProvider.overrideWithValue(
+              _FakeImageCacheService(),
+            ),
+            forumImagePrecacheServiceProvider.overrideWithValue(
+              _RecordingForumImagePrecacheService(),
+            ),
+          ],
+          child: const EInkModeScope(
+            enabled: true,
+            child: LocalizedTestApp(
+              home: ComicReaderPage(
+                comicId: 'yamibo:100',
+                episodeId: 'yamibo:100:101',
+              ),
+            ),
+          ),
+        ),
+      );
+      await pumpSwitchUi(tester);
+
+      final handler = tester
+          .stateList<State>(
+            find.descendant(
+              of: find.byType(ImageReaderEngine),
+              matching: find.bySubtype<StatefulWidget>(),
+            ),
+          )
+          .whereType<EInkPageHandler>()
+          .single;
+      handler.pageDown();
+      await pumpSwitchUi(tester);
+      expect(
+        tester.widget<PageView>(find.byType(PageView)).controller?.page,
+        1,
+      );
+      expect(
+        find.byKey(const Key('comic-reader-chapter-comment-button')),
+        findsOneWidget,
+      );
+
+      handler.pageDown();
+      await pumpSwitchUi(tester);
+
+      expect(
+        tester
+            .widget<ContinuousImageReaderView>(
+              find.byType(ContinuousImageReaderView),
+            )
+            .items
+            .first
+            .ownerId,
+        'yamibo:100:102',
+      );
+      expect(
+        tester.widget<PageView>(find.byType(PageView)).controller?.page,
+        0,
+      );
+      expect(find.byKey(const Key('comic-comment-action-bar')), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );

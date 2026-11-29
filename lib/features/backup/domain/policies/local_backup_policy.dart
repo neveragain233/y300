@@ -105,24 +105,37 @@ abstract final class LocalBackupPolicy {
     PreferenceKeyNames.appThemeFamily: LocalBackupPreferenceType.string,
     PreferenceKeyNames.appThemePreference: LocalBackupPreferenceType.string,
     PreferenceKeyNames.appLanguagePreference: LocalBackupPreferenceType.string,
-    PreferenceKeyNames.appAppearanceSnapshotV1: LocalBackupPreferenceType.string,
+    PreferenceKeyNames.appAppearanceSnapshotV1:
+        LocalBackupPreferenceType.string,
     PreferenceKeyNames.appThemeColorSource: LocalBackupPreferenceType.string,
-    PreferenceKeyNames.readerHardwarePageKeys: LocalBackupPreferenceType.boolean,
-    PreferenceKeyNames.readerImmersiveFullscreen: LocalBackupPreferenceType.boolean,
+    PreferenceKeyNames.readerHardwarePageKeys:
+        LocalBackupPreferenceType.boolean,
+    PreferenceKeyNames.readerImmersiveFullscreen:
+        LocalBackupPreferenceType.boolean,
     PreferenceKeyNames.readerBoldFont: LocalBackupPreferenceType.boolean,
     PreferenceKeyNames.threadControlsV1: LocalBackupPreferenceType.string,
-    PreferenceKeyNames.comicDownloadPaceTierV1: LocalBackupPreferenceType.string,
-    PreferenceKeyNames.libraryShelfBookshelfSnapshotV1: LocalBackupPreferenceType.string,
+    PreferenceKeyNames.comicDownloadPaceTierV1:
+        LocalBackupPreferenceType.string,
+    PreferenceKeyNames.libraryShelfBookshelfSnapshotV1:
+        LocalBackupPreferenceType.string,
     PreferenceKeyNames.externalBrowser: LocalBackupPreferenceType.boolean,
-    PreferenceKeyNames.messageChannelDisabled: LocalBackupPreferenceType.boolean,
+    PreferenceKeyNames.messageChannelDisabled:
+        LocalBackupPreferenceType.boolean,
     PreferenceKeyNames.restoreReader: LocalBackupPreferenceType.boolean,
-    PreferenceKeyNames.contentFilterBlockedThreadsV1: LocalBackupPreferenceType.string,
-    PreferenceKeyNames.contentFilterBlockedKeywordsV1: LocalBackupPreferenceType.string,
-    PreferenceKeyNames.contentFilterHideKeywordThreadsInListsV1: LocalBackupPreferenceType.boolean,
-    PreferenceKeyNames.contentFilterHideBlockedKeywordThreadsCompletelyV1: LocalBackupPreferenceType.boolean,
-    PreferenceKeyNames.contentFilterWhitelistedUsersV1: LocalBackupPreferenceType.string,
-    PreferenceKeyNames.contentFilterKnownSubForumIdsV1: LocalBackupPreferenceType.string,
-    PreferenceKeyNames.blacklistHideInitiatedThreadsV1: LocalBackupPreferenceType.boolean,
+    PreferenceKeyNames.contentFilterBlockedThreadsV1:
+        LocalBackupPreferenceType.string,
+    PreferenceKeyNames.contentFilterBlockedKeywordsV1:
+        LocalBackupPreferenceType.string,
+    PreferenceKeyNames.contentFilterHideKeywordThreadsInListsV1:
+        LocalBackupPreferenceType.boolean,
+    PreferenceKeyNames.contentFilterHideBlockedKeywordThreadsCompletelyV1:
+        LocalBackupPreferenceType.boolean,
+    PreferenceKeyNames.contentFilterWhitelistedUsersV1:
+        LocalBackupPreferenceType.string,
+    PreferenceKeyNames.contentFilterKnownSubForumIdsV1:
+        LocalBackupPreferenceType.string,
+    PreferenceKeyNames.blacklistHideInitiatedThreadsV1:
+        LocalBackupPreferenceType.boolean,
     PreferenceKeyNames.recentSearchSnapshotV1: LocalBackupPreferenceType.string,
     PreferenceKeyNames.appNavigationSnapshotV1:
         LocalBackupPreferenceType.string,
@@ -143,6 +156,8 @@ abstract final class LocalBackupPolicy {
 
     // Image / comic reader preferences.
     PreferenceKeyNames.imageReaderSnapshotV1: LocalBackupPreferenceType.string,
+    PreferenceKeyNames.comicChapterCommentDockV1:
+        LocalBackupPreferenceType.string,
 
     // Novel reader preferences.
     PreferenceKeyNames.novelReaderSnapshotV1: LocalBackupPreferenceType.string,

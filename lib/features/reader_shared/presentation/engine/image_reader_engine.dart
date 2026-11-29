@@ -17,6 +17,7 @@ import 'package:y300/app/theme/app_layout_tokens.dart';
 import 'package:y300/shared/widgets/reader_content_region.dart';
 import 'package:y300/features/cache/data/providers/image_cache_providers.dart';
 import 'package:y300/features/library_shared/presentation/reader/reader.dart';
+import 'package:y300/features/library_shared/presentation/reader/reader_corner_dock_location.dart';
 import 'package:y300/features/reader_shared/data/export/reader_image_export_providers.dart';
 import 'package:y300/features/reader_shared/domain/continuous_image/continuous_image.dart';
 import 'package:y300/features/reader_shared/domain/export/reader_image_export.dart';
@@ -26,7 +27,9 @@ import 'package:y300/features/reader_shared/presentation/continuous_image/contin
 import 'package:y300/features/reader_shared/presentation/continuous_image/continuous_image_viewport_tracker.dart';
 import 'package:y300/features/reader_shared/presentation/engine/reader_capability.dart';
 import 'package:y300/features/reader_shared/presentation/engine/reader_background_resolver.dart';
+import 'package:y300/features/reader_shared/presentation/engine/reader_chapter_boundary_controller.dart';
 import 'package:y300/features/reader_shared/presentation/engine/reader_display_settings_sheet.dart';
+import 'package:y300/features/reader_shared/presentation/engine/reader_engine_helpers.dart';
 import 'package:y300/features/reader_shared/presentation/engine/reader_image_session_coordinator.dart';
 import 'package:y300/features/reader_shared/presentation/engine/reader_paged_image_fit_surface.dart';
 import 'package:y300/features/reader_shared/presentation/engine/reader_position_state.dart';
@@ -45,7 +48,6 @@ import 'package:y300/features/reader_shared/presentation/services/reader_image_s
 import 'package:y300/features/reader_shared/presentation/services/reader_image_session_store.dart';
 import 'package:y300/features/reader_shared/presentation/widgets/reader_thumbnail_strip.dart';
 import 'package:y300/l10n/app_localizations.dart';
-import 'package:y300/shared/widgets/app_prism_theme.dart';
 import 'package:y300/shared/widgets/transient_feedback.dart';
 
 /// 通用图片阅读壳：垂直/横向模式、缩放、overlay 工具栏、进度滑块、页码浮层、
@@ -158,8 +160,10 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
   Size? _lastReaderLayoutSize;
 
   final Set<int> _reportedVisibleImageIndexes = <int>{};
-  final Set<int> _chapterBoundaryPointers = <int>{};
-  ({ScrollController controller, double distance})? _previousBoundaryPull;
+  late final ReaderChapterBoundaryController _boundaryController;
+  final ValueNotifier<bool> _verticalNearChapterEnd = ValueNotifier<bool>(
+    false,
+  );
 
   final ReaderImageSessionCoordinator _readerSession =
       ReaderImageSessionCoordinator();
@@ -228,9 +232,12 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
     _tailActionController.addListener(_onTailActionChanged);
     _overlayController = ReaderOverlayController()
       ..addListener(_onOverlayVisibilityChanged);
+    _boundaryController = ReaderChapterBoundaryController(
+      onBoundaryTriggered: _scheduleChapterFromBoundary,
+    );
     _gestureCoordinator = ReaderGestureCoordinator(
       doubleTapTimeout: ReaderPagedTurnMotion.tapConfirmationDelay,
-    )..addPointerListener(_onChapterBoundaryPointer);
+    )..addPointerListener(_boundaryController.handlePointer);
     _zoomGate = ValueNotifier<bool>(false);
     _activePagedIndex = ValueNotifier<int>(0);
     _imageSessionStore = ReaderImageSessionStore();
@@ -408,6 +415,7 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
       ..removeListener(_onOverlayVisibilityChanged)
       ..dispose();
     _gestureCoordinator.dispose();
+    _verticalNearChapterEnd.dispose();
     _zoomGate.dispose();
     _activePagedIndex.dispose();
     _verticalPositionDriver.dispose();
@@ -508,6 +516,15 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
     final tailActive = mode == ContinuousImageReaderMode.vertical
         ? _tailActionController.visible
         : !_pagedPosition.isImage;
+    final dockSide = _capability.floatingDockSide;
+    final bottomDockClearance = preferences.showPageIndicator
+        ? ReaderReadingStatusBarLayout.dockClearanceForVariant(
+            context,
+            EInkModeScope.of(context)
+                ? ReaderReadingStatusBarVariant.eInk
+                : ReaderReadingStatusBarVariant.standard,
+          )
+        : 0.0;
     return ReaderImmersiveScope(
       enabled: fullscreenEnabled,
       holdWhenRouteCovered: _displaySettingsOpen,
@@ -520,6 +537,37 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
         child: Scaffold(
           key: ValueKey<int>(_readerSessionGeneration),
           backgroundColor: background,
+          floatingActionButtonLocation: dockSide == null
+              ? null
+              : ReaderCornerDockLocation(dockSide),
+          floatingActionButton: dockSide == null
+              ? null
+              : AnimatedBuilder(
+                  animation: Listenable.merge([
+                    _overlayController,
+                    _verticalNearChapterEnd,
+                  ]),
+                  builder: (context, _) {
+                    final atEnd = mode == ContinuousImageReaderMode.vertical
+                        ? _verticalNearChapterEnd.value
+                        : _pagedPosition.isImage &&
+                              _lastKnownIndex == total - 1 &&
+                              !(_positionState?.needsInitialRestore ?? true);
+                    return _capability.buildFloatingDock(
+                          context,
+                          ReaderFloatingDockContext(
+                            engine: engineContext,
+                            atChapterEnd: atEnd,
+                            isMenuVisible: _overlayController.isMenuVisible,
+                            bottomClearance: bottomDockClearance,
+                            backgroundColor: background,
+                            cancelPendingTap:
+                                _gestureCoordinator.cancelPendingTap,
+                          ),
+                        ) ??
+                        const SizedBox.shrink();
+                  },
+                ),
           body: Stack(
             children: [
               ReaderOverlayScaffold(
@@ -563,6 +611,7 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
                   engineContext: engineContext,
                   background: background,
                   hasPreviousChapter: chapterNav?.hasPrevious ?? false,
+                  hasNextChapter: chapterNav?.hasNext ?? false,
                 ),
               ),
               if (actionSurface != null)
@@ -591,28 +640,14 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
     required ReaderPreferences preferences,
     required ContinuousImageReaderMode mode,
     required WidgetBuilder builder,
-  }) {
-    final effective = effectiveReaderBackgroundPreference(
-      preferences.background,
-      eInkMode: EInkModeScope.of(context),
-    );
-    final hasPagedCanvasOverride =
-        mode == ContinuousImageReaderMode.horizontal &&
-        _capability.pagedCanvasColor != null;
-    if (effective == ReaderBackgroundPreference.followTheme &&
-        !hasPagedCanvasOverride) {
-      return builder(context);
-    }
-    final baseTheme = Theme.of(context);
-    final palette = ReaderPanelPalette.fromCanvas(
-      canvasBackground: background,
-      baseTheme: baseTheme,
-    );
-    return Theme(
-      data: palette.applyToReaderContentTheme(baseTheme),
-      child: AppPrismTheme(child: Builder(builder: builder)),
-    );
-  }
+  }) => wrapReaderTailWithTheme(
+    context,
+    background: background,
+    preferences: preferences,
+    mode: mode,
+    pagedCanvasColor: _capability.pagedCanvasColor,
+    builder: builder,
+  );
 
   Widget _buildVertical(
     ReaderContent content,
@@ -656,6 +691,8 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
           // running it on every rebuild can create a persistent UI loop while
           // image extents are settling.
           _onVerticalScroll();
+        } else {
+          _updateVerticalNearChapterEnd();
         }
         _submitSessionPreloadWindow(
           focusIndex: _lastKnownIndex,
@@ -669,7 +706,13 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
           _onVerticalScrollNotification(notification);
           if (hasPreviousChapter &&
               notification.metrics.axis == Axis.vertical) {
-            _trackPreviousBoundaryPull(notification, scrollController);
+            _boundaryController.trackScrollNotification(
+              notification,
+              scrollController,
+              canTurn: _canTurnAtChapterBoundary,
+              hasPrevious: true,
+              hasNext: false,
+            );
           }
         }
         return false;
@@ -719,6 +762,7 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
     ReaderPreferences preferences, {
     required Color background,
     required bool hasPreviousChapter,
+    required bool hasNextChapter,
   }) {
     _deactivateVerticalSession();
     final items = content.items;
@@ -814,15 +858,20 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
       blockedListenable: _zoomGate,
       child: NotificationListener<ScrollNotification>(
         onNotification: (notification) {
-          if (hasPreviousChapter &&
-              notification.depth == 0 &&
+          if (notification.depth == 0 &&
               notification.metrics.axis == Axis.horizontal &&
               pageController != null &&
               identical(pageController, _pageController) &&
               _diagnosticMode == preferences.readerMode &&
               session != null &&
               _readerSession.isCurrent(session)) {
-            _trackPreviousBoundaryPull(notification, pageController);
+            _boundaryController.trackScrollNotification(
+              notification,
+              pageController,
+              canTurn: _canTurnAtChapterBoundary,
+              hasPrevious: hasPreviousChapter,
+              hasNext: tail == null && hasNextChapter,
+            );
           }
           return false;
         },
@@ -1190,7 +1239,14 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
     }
     final delta = intent == ReaderPageTurnIntent.next ? 1 : -1;
     final target = sourcePageIndex + delta;
-    if (target < 0 || target >= _pagedPageCount(content.length)) {
+    if (target < 0) {
+      _requestPreviousChapter();
+      return;
+    }
+    if (target >= _pagedPageCount(content.length)) {
+      if (_tailSurface == null) {
+        _requestNextChapter();
+      }
       return;
     }
     if (target < content.length) {
@@ -1349,12 +1405,22 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
     if (ownerId == null) {
       return;
     }
-    final key = '$ownerId:${tail.id}';
+    _scheduleAdjacentPreloadForKey('$ownerId:${tail.id}', tail: tail);
+  }
+
+  void _scheduleAdjacentPreloadForLastImage(String ownerId) {
+    _scheduleAdjacentPreloadForKey('$ownerId:last-image');
+  }
+
+  void _scheduleAdjacentPreloadForKey(String key, {ReaderTailSurface? tail}) {
     if (!_reportedAdjacentPreloadKeys.add(key)) {
       return;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_isCurrentTail(tail)) {
+      if (!mounted) {
+        return;
+      }
+      if (tail != null && !_isCurrentTail(tail)) {
         return;
       }
       unawaited(_prepareAdjacentPreload(tail, key));
@@ -1362,12 +1428,12 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
   }
 
   Future<void> _prepareAdjacentPreload(
-    ReaderTailSurface tail,
+    ReaderTailSurface? tail,
     String key,
   ) async {
     try {
       final plan = await _capability.buildAdjacentPreloadPlan();
-      if (!mounted || !_isCurrentTail(tail)) {
+      if (!mounted || (tail != null && !_isCurrentTail(tail))) {
         return;
       }
       final ownerId = _lastOwnerId;
@@ -1385,7 +1451,7 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
       );
     } catch (error) {
       // 邻章预加载属于可选增强：异常不能逃逸并打断当前章节或评论页，只记录异常类型。
-      if (!_isCurrentTail(tail) ||
+      if ((tail != null && !_isCurrentTail(tail)) ||
           !_reportedAdjacentPreloadKeys.contains(key)) {
         return;
       }
@@ -1526,67 +1592,10 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
       !_isSliderCommitInFlight &&
       _positionState?.needsInitialRestore == false;
 
-  void _onChapterBoundaryPointer(PointerEvent event) {
-    if (event is PointerDownEvent) {
-      _chapterBoundaryPointers.add(event.pointer);
-      if (_chapterBoundaryPointers.length > 1) {
-        _previousBoundaryPull = null;
-      }
-      return;
-    }
-    if (event is PointerUpEvent || event is PointerCancelEvent) {
-      _chapterBoundaryPointers.remove(event.pointer);
-      if (_chapterBoundaryPointers.isEmpty) {
-        _finishPreviousBoundaryPull();
-      }
-    }
-  }
-
-  void _trackPreviousBoundaryPull(
-    ScrollNotification notification,
+  void _scheduleChapterFromBoundary(
+    ReaderChapterBoundaryDirection direction,
     ScrollController controller,
   ) {
-    if (!_canTurnAtChapterBoundary || _chapterBoundaryPointers.length > 1) {
-      _previousBoundaryPull = null;
-      return;
-    }
-    final metrics = notification.metrics;
-    final distanceBeforeStart = metrics.minScrollExtent - metrics.pixels;
-    final double? distance;
-    if (notification is ScrollStartNotification) {
-      distance = notification.dragDetails != null && distanceBeforeStart >= 0
-          ? distanceBeforeStart
-          : null;
-    } else if (notification is OverscrollNotification &&
-        notification.dragDetails != null &&
-        notification.overscroll < 0) {
-      final pull = _previousBoundaryPull;
-      final base = pull != null && identical(pull.controller, controller)
-          ? pull.distance
-          : 0.0;
-      distance = base - notification.overscroll;
-    } else if (notification is ScrollUpdateNotification &&
-        notification.dragDetails != null) {
-      distance = distanceBeforeStart >= 0 ? distanceBeforeStart : null;
-    } else {
-      return;
-    }
-    _previousBoundaryPull = distance == null
-        ? null
-        : (controller: controller, distance: distance);
-  }
-
-  void _finishPreviousBoundaryPull() {
-    final pull = _previousBoundaryPull;
-    _previousBoundaryPull = null;
-    if (pull == null ||
-        pull.distance < ReaderPagedImageFitSurface.edgeTurnThreshold) {
-      return;
-    }
-    _schedulePreviousChapterFromBoundary(pull.controller);
-  }
-
-  void _schedulePreviousChapterFromBoundary(ScrollController controller) {
     final session = _readerSession.current;
     final mode = _diagnosticMode;
     scheduleMicrotask(() {
@@ -1602,8 +1611,16 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
         return;
       }
       final position = controller.position;
-      if (position.pixels <= position.minScrollExtent + 0.5) {
-        _requestPreviousChapter();
+      if (direction == ReaderChapterBoundaryDirection.previous) {
+        if (position.pixels <= position.minScrollExtent + 0.5) {
+          _requestPreviousChapter();
+        }
+        return;
+      }
+      if (mode != ReaderModePreference.vertical &&
+          _tailSurface == null &&
+          position.pixels >= position.maxScrollExtent - 0.5) {
+        _requestNextChapter();
       }
     });
   }
@@ -1619,6 +1636,19 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
     if (nav == null || !nav.hasPrevious) return;
     _hideReaderMenuForContentMotion();
     nav.onPrevious();
+  }
+
+  void _requestNextChapter() {
+    if (!_canTurnAtChapterBoundary) return;
+    final preferences =
+        ref.read(readerPreferencesControllerProvider).value ??
+        ReaderPreferences.defaults();
+    final nav = _capability.chapterNav(
+      _engineContext(preferences, _capability.content.length),
+    );
+    if (nav == null || !nav.hasNext) return;
+    _hideReaderMenuForContentMotion();
+    nav.onNext();
   }
 
   /// 运行时墨水屏模式下，横向翻页把 `fitWidth` 收成 `contain`，4:3 屏不再
@@ -1756,8 +1786,8 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
         _reportedAdvanceSurfaceKeys.clear();
         _reportedAdjacentPreloadKeys.clear();
         _pagedHorizontalOverflowByIndex.clear();
-        _chapterBoundaryPointers.clear();
-        _previousBoundaryPull = null;
+        _boundaryController.reset();
+        _verticalNearChapterEnd.value = false;
         _pagedPosition = _openingPagedPosition(
           content,
           readerMode,
@@ -1807,8 +1837,8 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
     _reportedAdjacentPreloadKeys.clear();
     _pagedHorizontalOverflowByIndex.clear();
     _resolvedDimensionsByItemId.clear();
-    _chapterBoundaryPointers.clear();
-    _previousBoundaryPull = null;
+    _boundaryController.reset();
+    _verticalNearChapterEnd.value = false;
     _pagedPosition = _openingPagedPosition(content, readerMode, initialIndex);
     _setZoomGate(false, paged: false);
     _activePagedIndex.value = initialIndex;
@@ -2220,6 +2250,23 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
 
   // --- vertical scroll progress + active index ---
 
+  void _updateVerticalNearChapterEnd() {
+    if (!_scrollController.hasClients) {
+      if (_verticalNearChapterEnd.value) {
+        _verticalNearChapterEnd.value = false;
+      }
+      return;
+    }
+    final position = _scrollController.position;
+    final nearEnd =
+        position.hasContentDimensions &&
+        position.hasViewportDimension &&
+        position.extentAfter <= position.viewportDimension * 0.75;
+    if (_verticalNearChapterEnd.value != nearEnd) {
+      _verticalNearChapterEnd.value = nearEnd;
+    }
+  }
+
   void _onVerticalScroll() {
     if (!_scrollController.hasClients ||
         _viewportAnchor != null ||
@@ -2231,6 +2278,7 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
     _verticalCompensation.syncPosition();
     _verticalCompensation.flushIfIdle();
     _hideReaderMenuForContentMotion();
+    _updateVerticalNearChapterEnd();
     final position = _scrollController.position;
     if (!position.hasContentDimensions || position.maxScrollExtent <= 0) {
       return;
@@ -2367,6 +2415,9 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
         return;
       }
       _capability.onImageVisible(index);
+      if (_tailSurface == null && index == _capability.content.length - 1) {
+        _scheduleAdjacentPreloadForLastImage(ownerId);
+      }
     });
   }
 
@@ -2501,9 +2552,14 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
         .clamp(0, _pagedPageCount(total) - 1)
         .toInt();
     if (target == current) {
-      // 触摸点按与实体键共享同一入口：在首图继续向前翻时直接退回上一话末尾。
+      // 触摸点按与实体键共享同一入口：在首图继续向前翻时退回上一话末尾；无尾页时在末图继续向后翻进入下一话。
       if (!forward && current == 0 && (page == null || page <= 0.01)) {
         _requestPreviousChapter();
+      } else if (forward &&
+          _tailSurface == null &&
+          current == total - 1 &&
+          (page == null || page >= total - 1 - 0.01)) {
+        _requestNextChapter();
       }
       return;
     }
@@ -2974,40 +3030,18 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
     );
   }
 
-  /// 预解码尺寸必须与画布实际使用的适配一致，否则墨水屏把 `fitWidth` 收成
-  /// `contain` 后仍会按 width 多解像素。
   Size _expectedImageDisplaySize(
     ReaderPreferences preferences, {
     required bool paged,
     required ReaderPageFitPreference fit,
     double? aspectRatio,
-  }) {
-    final mediaSize = MediaQuery.sizeOf(context);
-    if (!paged) {
-      return mediaSize;
-    }
-    final inset = preferences.pageSpacing.clamp(0.0, 48.0).toDouble() * 2;
-    final viewport = Size(
-      (mediaSize.width - inset).clamp(1.0, double.infinity).toDouble(),
-      (mediaSize.height - inset).clamp(1.0, double.infinity).toDouble(),
-    );
-    final ratio = aspectRatio;
-    if (ratio == null || !ratio.isFinite || ratio <= 0) {
-      return viewport;
-    }
-    switch (fit) {
-      case ReaderPageFitPreference.fitWidth:
-        return Size(viewport.width, viewport.width / ratio);
-      case ReaderPageFitPreference.fitHeight:
-        return Size(viewport.height * ratio, viewport.height);
-      case ReaderPageFitPreference.contain:
-        return applyBoxFit(
-          BoxFit.contain,
-          Size(ratio, 1),
-          viewport,
-        ).destination;
-    }
-  }
+  }) => computeExpectedReaderImageDisplaySize(
+    MediaQuery.sizeOf(context),
+    preferences,
+    paged: paged,
+    fit: fit,
+    aspectRatio: aspectRatio,
+  );
 
   void _recordSessionPreloadScheduled(
     ReaderImageSessionPreloadScheduled scheduled,
@@ -3193,6 +3227,7 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
                 .read(readerFullscreenEnabledProvider.notifier)
                 .setEnabled(value),
           ),
+          extraReadingSettings: _capability.buildExtraReadingSettings(context),
         ),
       );
     } finally {
@@ -3244,6 +3279,7 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
     // 模式切换同时改变缩略图视觉顺序和翻页固定底色，旧候选立即作废。
     _thumbnailPreviewIndex = null;
     if (currentMode == ReaderModePreference.vertical) {
+      _verticalNearChapterEnd.value = false;
       _verticalPositionDriver.cancelActive(
         ReaderVerticalSeekCancelReason.modeChanged,
       );
@@ -3415,39 +3451,13 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
     if (!preferences.showPageIndicator || _tailActionController.visible) {
       return null;
     }
-    final variant = EInkModeScope.of(context)
-        ? ReaderReadingStatusBarVariant.eInk
-        : ReaderReadingStatusBarVariant.standard;
-    final isDark =
-        ThemeData.estimateBrightnessForColor(background) == Brightness.dark;
-    final foreground = isDark
-        ? Colors.white.withValues(alpha: 0.68)
-        : Colors.black.withValues(alpha: 0.58);
-    final progressForeground = isDark
-        ? Colors.white.withValues(alpha: 0.88)
-        : Colors.black.withValues(alpha: 0.80);
-    final titleSpec = _capability.titleFor(engineContext);
-    final leading = titleSpec.title.trim();
-    final title = titleSpec.subtitle.trim();
-    final trailing =
-        _sequencePositionLabel() ??
-        '${(_effectivePreviewIndex ?? _lastKnownIndex) + 1} / ${engineContext.totalCount}';
-    final semanticsLabel = [
-      if (leading.isNotEmpty) leading,
-      if (title.isNotEmpty) title,
-      trailing,
-    ].join('，');
-    return ReaderReadingStatusBar(
-      status: ReaderReadingStatus(
-        leading: leading,
-        title: title,
-        trailing: trailing,
-        semanticsLabel: semanticsLabel,
-      ),
+    return buildReaderPersistentFooter(
+      context,
+      titleSpec: _capability.titleFor(engineContext),
+      trailing:
+          _sequencePositionLabel() ??
+          '${(_effectivePreviewIndex ?? _lastKnownIndex) + 1} / ${engineContext.totalCount}',
       background: background,
-      foreground: foreground,
-      progressForeground: progressForeground,
-      variant: variant,
     );
   }
 
@@ -3663,6 +3673,7 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
     required ReaderEngineContext engineContext,
     required Color background,
     required bool hasPreviousChapter,
+    required bool hasNextChapter,
   }) {
     final chromePalette = const ReaderChromePaletteResolver().resolve(
       Theme.of(context),
@@ -3697,6 +3708,7 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
                     preferences,
                     background: background,
                     hasPreviousChapter: hasPreviousChapter,
+                    hasNextChapter: hasNextChapter,
                   ),
           ),
         ),
@@ -3747,7 +3759,7 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
   }
 
   void _setZoomGate(bool isZoomed, {required bool paged}) {
-    if (isZoomed) _previousBoundaryPull = null;
+    if (isZoomed) _boundaryController.cancelPull();
     if (paged && isZoomed) {
       _holdPagedScrollForZoom();
     } else {
@@ -3797,44 +3809,26 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
     int? elapsedMs,
     double? correctionDelta,
     String message = '',
-  }) {
-    final recorder = _capability.diagnosticRecorder;
-    if (!recorder.enabled) {
-      return;
-    }
-    final content = _capability.content;
-    final logicalIndex = index ?? _lastKnownIndex;
-    final resolvedItemId =
-        itemId ??
-        (logicalIndex >= 0 && logicalIndex < content.items.length
-            ? content.items[logicalIndex].id
-            : '-');
-    try {
-      recorder.recordContinuousImage(
-        ContinuousImageDiagnosticEvent(
-          time: DateTime.now(),
-          type: type,
-          itemId: resolvedItemId,
-          ownerId: ownerId ?? content.ownerId,
-          index: logicalIndex,
-          source: source,
-          readerKind: _capability.readerKind.name,
-          mode: (mode ?? _diagnosticMode).name,
-          generation: generation,
-          targetIndex: targetIndex,
-          status: status,
-          result: result,
-          preloadKind: preloadKind,
-          applied: applied,
-          elapsedMs: elapsedMs,
-          correctionDelta: correctionDelta,
-          message: message,
-        ),
-      );
-    } catch (_) {
-      // Diagnostics must never alter reader interaction or cache behavior.
-    }
-  }
+  }) => recordImageReaderDiagnostic(
+    capability: _capability,
+    diagnosticMode: _diagnosticMode,
+    lastKnownIndex: _lastKnownIndex,
+    type: type,
+    ownerId: ownerId,
+    itemId: itemId,
+    index: index,
+    source: source,
+    mode: mode,
+    generation: generation,
+    targetIndex: targetIndex,
+    status: status,
+    result: result,
+    preloadKind: preloadKind,
+    applied: applied,
+    elapsedMs: elapsedMs,
+    correctionDelta: correctionDelta,
+    message: message,
+  );
 }
 
 class _ReaderVerticalTrailingSpec {

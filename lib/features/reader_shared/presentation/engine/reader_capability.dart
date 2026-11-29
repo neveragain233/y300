@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:y300/features/cache/domain/models/forum_image_load_spec.dart';
 import 'package:y300/features/cache/domain/models/image_cache_models.dart';
+import 'package:y300/features/library_shared/domain/models/reader_corner_dock_side.dart';
 import 'package:y300/features/library_shared/presentation/reader/reader_models.dart';
 import 'package:y300/features/reader_shared/domain/continuous_image/continuous_image.dart';
 import 'package:y300/features/reader_shared/domain/export/reader_image_export.dart';
@@ -102,6 +103,25 @@ class ReaderEngineContext {
 
   /// 引擎内置动作句柄（显示设置、模式切换和图片导出）。
   final ReaderEngineActions actions;
+}
+
+/// 引擎向章节悬浮停靠按钮提供的只读上下文。
+class ReaderFloatingDockContext {
+  const ReaderFloatingDockContext({
+    required this.engine,
+    required this.atChapterEnd,
+    required this.isMenuVisible,
+    required this.bottomClearance,
+    required this.backgroundColor,
+    required this.cancelPendingTap,
+  });
+
+  final ReaderEngineContext engine;
+  final bool atChapterEnd;
+  final bool isMenuVisible;
+  final double bottomClearance;
+  final Color backgroundColor;
+  final VoidCallback cancelPendingTap;
 }
 
 /// One image that belongs to an adjacent reader owner.
@@ -242,6 +262,19 @@ abstract class ReaderCapability {
 
   /// 垂直模式列表尾部过场组件（漫画：下一章过场卡；帖子图片：null）。
   WidgetBuilder? verticalTrailingBuilder(ReaderEngineContext context) => null;
+
+  /// 章节角落悬浮停靠按钮的默认停靠侧；为 null 时不挂载悬浮按钮槽位。
+  ReaderCornerDockSide? get floatingDockSide => null;
+
+  /// 构建章节角落悬浮停靠按钮。
+  Widget? buildFloatingDock(
+    BuildContext context,
+    ReaderFloatingDockContext dockContext,
+  ) => null;
+
+  /// 附加到显示设置“阅读”分组末尾的业务设置行。
+  List<Widget> buildExtraReadingSettings(BuildContext context) =>
+      const <Widget>[];
 
   /// Optional neutral content after the image sequence. Returning null keeps
   /// the engine's legacy image-only behavior byte-for-byte at the UI level.

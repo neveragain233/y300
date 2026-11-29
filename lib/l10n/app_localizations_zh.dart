@@ -2418,6 +2418,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get comicCommentContinue => '继续滑动进入下一章';
 
   @override
+  String get comicChapterCommentDockSetting => '显示章尾评论悬浮按钮';
+
+  @override
+  String get comicChapterCommentDockSemantics => '查看本章评论';
+
+  @override
   String comicCommentContinueTo(String title) {
     return '继续滑动进入：$title';
   }
@@ -9763,6 +9769,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get comicCommentContinue => '繼續滑動進入下一章';
+
+  @override
+  String get comicChapterCommentDockSetting => '顯示章尾評論懸浮按鈕';
+
+  @override
+  String get comicChapterCommentDockSemantics => '查看本章評論';
 
   @override
   String comicCommentContinueTo(String title) {

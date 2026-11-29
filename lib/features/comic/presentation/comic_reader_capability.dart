@@ -6,17 +6,22 @@ import 'package:y300/features/cache/domain/models/forum_image_load_spec.dart';
 import 'package:y300/features/cache/domain/models/image_cache_keys.dart';
 import 'package:y300/features/cache/domain/models/image_cache_models.dart';
 import 'package:y300/features/cache/presentation/widgets/image_retry_placeholder.dart';
+import 'package:y300/features/comic/domain/models/comic_chapter_comment_dock_preferences.dart';
 import 'package:y300/features/comic/domain/models/comic_detail_models.dart';
 import 'package:y300/features/comic/domain/services/comic_episode_sequence.dart';
 import 'package:y300/features/comic/presentation/comic_text_resolver.dart';
 import 'package:y300/features/comic/presentation/controllers/comic_reader_controller.dart';
 import 'package:y300/features/comic/presentation/services/comic_reader_continuous_image_adapter.dart';
+import 'package:y300/features/comic/presentation/widgets/comic_reader_chapter_comment_button.dart';
+import 'package:y300/features/library_shared/domain/models/reader_corner_dock_side.dart';
 import 'package:y300/features/library_shared/presentation/reader/reader.dart';
+import 'package:y300/features/library_shared/presentation/reader/reader_corner_dock.dart';
 import 'package:y300/features/reader_shared/domain/continuous_image/continuous_image.dart';
 import 'package:y300/features/reader_shared/domain/export/reader_image_export.dart';
 import 'package:y300/features/reader_shared/domain/image_session/reader_image_session.dart';
 import 'package:y300/features/reader_shared/domain/reader_preferences/reader_preferences.dart';
 import 'package:y300/features/reader_shared/presentation/engine/engine.dart';
+import 'package:y300/features/thread/presentation/widgets/thread_detail_theme.dart';
 import 'package:y300/l10n/app_localizations.dart';
 
 /// 漫画阅读器的"专属能力"实现。
@@ -43,6 +48,11 @@ class ComicReaderCapability extends ReaderCapability {
     required this.exitResult,
     this.commentTailSurface,
     this.onLastImageVisible,
+    this.commentDockPreferences,
+    this.onCommentDockSideChanged,
+    this.onOpenComments,
+    this.canOpenComments = false,
+    this.buildExtraReadingSettingsCallback,
     this.diagnosticRecorder = const NoopContinuousImageDiagnosticRecorder(),
   });
 
@@ -78,9 +88,74 @@ class ComicReaderCapability extends ReaderCapability {
   final WidgetBuilder buildNextChapterTransition;
   final ReaderTailSurface? commentTailSurface;
   final VoidCallback? onLastImageVisible;
+  final ComicChapterCommentDockPreferences? commentDockPreferences;
+  final Future<bool> Function(ReaderCornerDockSide)? onCommentDockSideChanged;
+  final VoidCallback? onOpenComments;
+  final bool canOpenComments;
+  final List<Widget> Function(BuildContext)? buildExtraReadingSettingsCallback;
 
   @override
   ReaderTailSurface? get tailSurface => commentTailSurface;
+
+  @override
+  ReaderCornerDockSide? get floatingDockSide =>
+      canOpenComments && commentDockPreferences != null
+      ? commentDockPreferences!.side
+      : null;
+
+  @override
+  Widget? buildFloatingDock(
+    BuildContext context,
+    ReaderFloatingDockContext dockContext,
+  ) {
+    final prefs = commentDockPreferences;
+    final onOpen = onOpenComments;
+    final onSideChanged = onCommentDockSideChanged;
+    if (!canOpenComments ||
+        prefs == null ||
+        onOpen == null ||
+        onSideChanged == null) {
+      return null;
+    }
+    final visible =
+        prefs.enabled &&
+        dockContext.atChapterEnd &&
+        !dockContext.isMenuVisible &&
+        !viewState.isSwitchingEpisode &&
+        !viewState.isRefreshingEpisode;
+    final dockPalette = ThreadDetailNativePalette.resolve(Theme.of(context));
+    return Padding(
+      padding: EdgeInsets.only(bottom: dockContext.bottomClearance),
+      child: ReaderCornerDock(
+        side: prefs.side,
+        visible: visible,
+        onSideChanged: onSideChanged,
+        dragHint: l10n.threadQuickScrollDragHint,
+        moveLeftLabel: l10n.threadQuickScrollMoveLeft,
+        moveRightLabel: l10n.threadQuickScrollMoveRight,
+        saveFailedLabel: l10n.threadQuickScrollPositionSaveFailed,
+        child: ComicReaderChapterCommentButton(
+          visible: visible,
+          onPointerDown: dockContext.cancelPendingTap,
+          onPressed: onOpen,
+          backgroundColor: dockPalette.cardElevated,
+          foregroundColor: dockPalette.title,
+        ),
+        feedbackBuilder: (elevation) => ComicReaderChapterCommentButton(
+          surfaceKey: const Key('comic-reader-chapter-comment-drag-feedback'),
+          visible: visible,
+          onPressed: onOpen,
+          backgroundColor: dockPalette.cardElevated,
+          foregroundColor: dockPalette.title,
+          elevation: elevation,
+        ),
+      ),
+    );
+  }
+
+  @override
+  List<Widget> buildExtraReadingSettings(BuildContext context) =>
+      buildExtraReadingSettingsCallback?.call(context) ?? const <Widget>[];
 
   @override
   final Object? exitResult;

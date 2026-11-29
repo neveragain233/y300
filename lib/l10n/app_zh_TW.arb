@@ -1133,6 +1133,8 @@
   "comicCommentOpen": "查看評論",
   "comicCommentUnavailableFeedback": "無法查看評論",
   "comicCommentContinue": "繼續滑動進入下一章",
+  "comicChapterCommentDockSetting": "顯示章尾評論懸浮按鈕",
+  "comicChapterCommentDockSemantics": "查看本章評論",
   "comicCommentContinueTo": "繼續滑動進入：{title}",
   "comicDownloadQueue": "快取佇列",
   "comicDownloadQueueEmpty": "暫無快取工作",

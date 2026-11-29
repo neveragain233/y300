@@ -324,7 +324,7 @@ void _readerOpeningSnapshotCases() {
     expect(pageController.page, closeTo(0, 0.01));
 
     await tester.pump(const Duration(milliseconds: 2));
-    await tester.pump(const Duration(milliseconds: 170));
+    await tester.pump(const Duration(milliseconds: 270));
     expect(pageController.page, closeTo(1, 0.01));
   });
 }
