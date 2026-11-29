@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -22,6 +23,7 @@ void main() {
     });
 
     _wafHeaderTests();
+    _signInRecoveryTests();
 
     test(
       'injects a browser User-Agent fallback when the caller omits one',
@@ -590,57 +592,60 @@ void main() {
       expect(adapter.fetchCount, 2);
     });
 
-    test('sign command disables WAF replay through the package bridge', () async {
-      final adapter = _GatewayTestAdapter.scripted(const <_ScriptedResponse>[
-        _ScriptedResponse(statusCode: 405, textBody: 'Method Not Allowed'),
-        _ScriptedResponse(textBody: 'unexpected second submission'),
-      ]);
-      final logOutput = _MemoryLogOutput();
-      var recoveryCalls = 0;
-      final coordinator =
-          WafChallengeRecoveryCoordinator(retryCooldown: Duration.zero)
-            ..attachLauncher((_) async {
-              recoveryCalls += 1;
-              return WafChallengeRecoveryResult.verified;
-            });
-      final gateway = _buildGateway(
-        adapter: adapter,
-        logOutput: logOutput,
-        wafChallengeRecoveryCoordinator: coordinator,
-      );
-      final network = Y300ForumClientNetworkAdapter(
-        gateway: gateway,
-        apiOrigin: Uri.parse('https://bbs.yamibo.com/api/mobile/index.php'),
-        siteOrigin: Uri.parse('https://bbs.yamibo.com'),
-        resourceUserAgent: BrowserUserAgents.mobile,
-      );
+    test(
+      'sign command disables WAF replay through the package bridge',
+      () async {
+        final adapter = _GatewayTestAdapter.scripted(const <_ScriptedResponse>[
+          _ScriptedResponse(statusCode: 405, textBody: 'Method Not Allowed'),
+          _ScriptedResponse(textBody: 'unexpected second submission'),
+        ]);
+        final logOutput = _MemoryLogOutput();
+        var recoveryCalls = 0;
+        final coordinator =
+            WafChallengeRecoveryCoordinator(retryCooldown: Duration.zero)
+              ..attachLauncher((_) async {
+                recoveryCalls += 1;
+                return WafChallengeRecoveryResult.verified;
+              });
+        final gateway = _buildGateway(
+          adapter: adapter,
+          logOutput: logOutput,
+          wafChallengeRecoveryCoordinator: coordinator,
+        );
+        final network = Y300ForumClientNetworkAdapter(
+          gateway: gateway,
+          apiOrigin: Uri.parse('https://bbs.yamibo.com/api/mobile/index.php'),
+          siteOrigin: Uri.parse('https://bbs.yamibo.com'),
+          resourceUserAgent: BrowserUserAgents.mobile,
+        );
 
-      final result = await network.send(
-        forum.ForumRequest(
-          method: forum.ForumRequestMethod.get,
-          uri: Uri.parse(
-            'https://bbs.yamibo.com/plugin.php?id=zqlj_sign&sign=opaque-fixture-value',
+        final result = await network.send(
+          forum.ForumRequest(
+            method: forum.ForumRequestMethod.get,
+            uri: Uri.parse(
+              'https://bbs.yamibo.com/plugin.php?id=zqlj_sign&sign=opaque-fixture-value',
+            ),
+            context: const forum.ForumRequestContext(
+              operation: 'daily_sign_in.submit',
+            ),
+            followRedirects: false,
+            allowWafReplay: false,
           ),
-          context: const forum.ForumRequestContext(
-            operation: 'daily_sign_in.submit',
-          ),
-          followRedirects: false,
-          allowWafReplay: false,
-        ),
-      );
+        );
 
-      expect(
-        result,
-        isA<forum.ForumTransportError<forum.ForumResponse<Object?>>>(),
-      );
-      expect(adapter.fetchCount, 1);
-      expect(adapter.requests.single.followRedirects, isFalse);
-      expect(recoveryCalls, 0);
-      expect(
-        logOutput.lines.join('\n'),
-        isNot(contains('opaque-fixture-value')),
-      );
-    });
+        expect(
+          result,
+          isA<forum.ForumTransportError<forum.ForumResponse<Object?>>>(),
+        );
+        expect(adapter.fetchCount, 1);
+        expect(adapter.requests.single.followRedirects, isFalse);
+        expect(recoveryCalls, 0);
+        expect(
+          logOutput.lines.join('\n'),
+          isNot(contains('opaque-fixture-value')),
+        );
+      },
+    );
 
     test('sign transport errors exclude the one-use value', () async {
       final signUri = Uri.parse(
@@ -693,48 +698,54 @@ void main() {
       );
     });
 
-    test('sign command does not follow a redirect through the bridge', () async {
-      final adapter = _GatewayTestAdapter.scripted(const <_ScriptedResponse>[
-        _ScriptedResponse(
-          statusCode: 302,
-          headers: <String, List<String>>{
-            'location': <String>['/plugin.php?id=zqlj_sign'],
-          },
-        ),
-        _ScriptedResponse(textBody: 'unexpected redirected GET'),
-      ]);
-      final network = Y300ForumClientNetworkAdapter(
-        gateway: _buildGateway(adapter: adapter),
-        apiOrigin: Uri.parse('https://bbs.yamibo.com/api/mobile/index.php'),
-        siteOrigin: Uri.parse('https://bbs.yamibo.com'),
-        resourceUserAgent: BrowserUserAgents.mobile,
-      );
-
-      final result = await network.send(
-        forum.ForumRequest(
-          method: forum.ForumRequestMethod.get,
-          uri: Uri.parse(
-            'https://bbs.yamibo.com/plugin.php?id=zqlj_sign&sign=opaque-fixture-value',
+    test(
+      'sign command does not follow a redirect through the bridge',
+      () async {
+        final adapter = _GatewayTestAdapter.scripted(const <_ScriptedResponse>[
+          _ScriptedResponse(
+            statusCode: 302,
+            headers: <String, List<String>>{
+              'location': <String>['/plugin.php?id=zqlj_sign'],
+            },
           ),
-          context: const forum.ForumRequestContext(
-            operation: 'daily_sign_in.submit',
-          ),
-          followRedirects: false,
-          allowWafReplay: false,
-        ),
-      );
+          _ScriptedResponse(textBody: 'unexpected redirected GET'),
+        ]);
+        final network = Y300ForumClientNetworkAdapter(
+          gateway: _buildGateway(adapter: adapter),
+          apiOrigin: Uri.parse('https://bbs.yamibo.com/api/mobile/index.php'),
+          siteOrigin: Uri.parse('https://bbs.yamibo.com'),
+          resourceUserAgent: BrowserUserAgents.mobile,
+        );
 
-      expect(
-        result,
-        isA<forum.ForumTransportSuccess<forum.ForumResponse<Object?>>>(),
-      );
-      final response =
-          (result as forum.ForumTransportSuccess<forum.ForumResponse<Object?>>)
-              .response;
-      expect(response.statusCode, 302);
-      expect(adapter.requests.single.followRedirects, isFalse);
-      expect(adapter.fetchCount, 1);
-    });
+        final result = await network.send(
+          forum.ForumRequest(
+            method: forum.ForumRequestMethod.get,
+            uri: Uri.parse(
+              'https://bbs.yamibo.com/plugin.php?id=zqlj_sign&sign=opaque-fixture-value',
+            ),
+            context: const forum.ForumRequestContext(
+              operation: 'daily_sign_in.submit',
+            ),
+            followRedirects: false,
+            allowWafReplay: false,
+          ),
+        );
+
+        expect(
+          result,
+          isA<forum.ForumTransportSuccess<forum.ForumResponse<Object?>>>(),
+        );
+        final response =
+            (result
+                    as forum.ForumTransportSuccess<
+                      forum.ForumResponse<Object?>
+                    >)
+                .response;
+        expect(response.statusCode, 302);
+        expect(adapter.requests.single.followRedirects, isFalse);
+        expect(adapter.fetchCount, 1);
+      },
+    );
 
     test(
       'native clearance probe classifies a WAF 405 without opening recovery',
@@ -1276,6 +1287,158 @@ void _wafHeaderTests() {
     expect(result.errorOrNull?.code, 'resource_is_not_image');
     expect(launches, 0);
     expect(adapter.lastHeaders, isNot(contains('Cookie')));
+  });
+}
+
+void _signInRecoveryTests() {
+  final siteOrigin = Uri.parse('https://bbs.yamibo.com');
+  final signInUri = siteOrigin.resolve('/plugin.php?id=zqlj_sign&mobile=2');
+  final unsigned = File(
+    'packages/yamibo_forum_client/test/fixtures/daily_sign_in/unsigned.html',
+  ).readAsStringSync(encoding: utf8);
+
+  for (final (label, probeResponse, expected) in [
+    (
+      'another 405',
+      const _ScriptedResponse(statusCode: 405),
+      WafChallengeClearance.challenged,
+    ),
+    (
+      'a redirect to a 200 home page',
+      _ScriptedResponse(
+        textBody: unsigned,
+        redirects: [RedirectRecord(302, 'GET', siteOrigin.resolve('/'))],
+      ),
+      WafChallengeClearance.inconclusive,
+    ),
+    (
+      '200 HTML for another account',
+      _ScriptedResponse(textBody: unsigned.replaceFirst("'42'", "'43'")),
+      WafChallengeClearance.inconclusive,
+    ),
+    (
+      'a 200 login page at the exact URL',
+      const _ScriptedResponse(textBody: '<form id="loginform"></form>'),
+      WafChallengeClearance.inconclusive,
+    ),
+    (
+      '200 with the current account sign-in status',
+      _ScriptedResponse(textBody: unsigned),
+      WafChallengeClearance.cleared,
+    ),
+  ]) {
+    test('sign-in recovery checks the original read against $label', () async {
+      final adapter = _GatewayTestAdapter.scripted([
+        const _ScriptedResponse(statusCode: 405),
+        probeResponse,
+        if (expected == WafChallengeClearance.cleared)
+          _ScriptedResponse(textBody: unsigned),
+      ]);
+      final coordinator = WafChallengeRecoveryCoordinator();
+      final cookieStore = CookieStore();
+      var launchCount = 0;
+      WafChallengeClearance? clearance;
+      coordinator.attachLauncher((request) async {
+        launchCount++;
+        final target = request.readTarget!;
+        expect(target.uri, signInUri);
+        expect(target.accountId, '42');
+        final service = WafChallengeVerificationService(
+          syncCookies: (uri, {isCurrent}) async {
+            expect(uri, signInUri);
+            await cookieStore.saveCookies(uri, {'test_cookie': 'browser'});
+          },
+          probe: ({required uri, required userAgent}) async {
+            fail('The home probe must not be used for the sign-in page.');
+          },
+        );
+        clearance = await service.verify(
+          uri: target.uri,
+          userAgent: request.userAgent,
+          endpointProbe: target.probe,
+        );
+        return clearance == WafChallengeClearance.cleared
+            ? WafChallengeRecoveryResult.verified
+            : WafChallengeRecoveryResult.failed;
+      });
+      final gateway = _buildGateway(
+        adapter: adapter,
+        cookieStore: cookieStore,
+        wafChallengeRecoveryCoordinator: coordinator,
+      );
+      final client = forum.YamiboForumClientBuilder(
+        config: forum.ForumClientConfig(
+          siteOrigin: siteOrigin,
+          userAgent: 'test-agent',
+        ),
+        network: Y300ForumClientNetworkAdapter(
+          gateway: gateway,
+          siteOrigin: siteOrigin,
+          apiOrigin: siteOrigin.resolve('/api/mobile/index.php'),
+          resourceUserAgent: 'test-agent',
+        ),
+      ).buildStandardClient();
+
+      final result = await client.loadDailySignIn(
+        const forum.ForumDailySignInQuery(userId: '42'),
+      );
+
+      expect(clearance, expected);
+      expect(launchCount, 1);
+      final verified = expected == WafChallengeClearance.cleared;
+      expect(
+        result.dataOrNull?.status,
+        verified ? forum.ForumDailySignInStatus.unsigned : null,
+      );
+      expect(adapter.requests, hasLength(verified ? 3 : 2));
+      for (final request in adapter.requests) {
+        expect(request.uri, signInUri);
+        expect(request.method, 'GET');
+        expect(request.followRedirects, isFalse);
+        expect(request.headers['User-Agent'], 'test-agent');
+        expect(request.headers, isNot(contains('Referer')));
+        expect(
+          request.headers['Accept'],
+          adapter.requests.first.headers['Accept'],
+        );
+      }
+      expect(adapter.requests[1].headers['Cookie'], 'test_cookie=browser');
+    });
+  }
+
+  test('a sign-in action cannot opt into a background browser visit', () async {
+    final adapter = _GatewayTestAdapter(statusCode: 405);
+    final coordinator = WafChallengeRecoveryCoordinator();
+    var launchCount = 0;
+    coordinator.attachLauncher((_) async {
+      launchCount++;
+      return WafChallengeRecoveryResult.verified;
+    });
+    final gateway = _buildGateway(
+      adapter: adapter,
+      wafChallengeRecoveryCoordinator: coordinator,
+    );
+    final action = signInUri.replace(
+      queryParameters: {...signInUri.queryParameters, 'sign': 'fixture'},
+    );
+
+    final result = await gateway.getText(
+      action,
+      context: const YamiboRequestContext(
+        kind: YamiboRequestKind.html,
+        operation: 'profile.daily_sign_in.read',
+        silent: true,
+      ),
+      followRedirects: false,
+      wafReadVerification: forum.ForumWafReadVerification(
+        accountId: '42',
+        accepts: (_) => true,
+      ),
+    );
+
+    expect(result.errorOrNull?.statusCode, 405);
+    expect(adapter.fetchCount, 1);
+    expect(launchCount, 0);
   });
 }
 

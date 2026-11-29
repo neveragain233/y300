@@ -14,6 +14,7 @@ enum LibraryMutationSource {
   bulkDownload,
   coverEdit,
   metadataEdit,
+  localBackupRestore,
 }
 
 class LibraryShelfRefreshSignal {

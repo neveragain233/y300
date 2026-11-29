@@ -1,3 +1,5 @@
+import 'package:y300/shared/widgets/network_content_reveal.dart';
+
 import 'dart:async';
 
 import 'package:y300/features/thread/presentation/services/thread_image_reader_return_coordinator.dart';
@@ -672,208 +674,231 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
                         builder: (context, constraints) => MediaQuery(
                           data: MediaQuery.of(context)
                               .copyWith(size: constraints.biggest),
-                          child: (asyncState.isLoading && state.posts.isEmpty)
-                              ? ThreadDetailEntrySurface(
-                                  subject: projection.displaySubject,
-                                  child: AppLoadingState(
-                                    key: ValueKey(args),
-                                    label: l10n.threadDetailLoading,
-                                  ),
-                                )
-                              : (asyncState.hasError ||
-                                        state.errorMessage != null) &&
-                                    state.posts.isEmpty
-                              ? _ThreadErrorView(
-                                  subject: projection.displaySubject,
-                                  message: state.loadFailure == null
-                                      ? ThreadTextResolver.loadFailure(
-                                          l10n,
-                                          ThreadUiErrorCode.loadFailed,
-                                          state.errorMessage,
-                                        )
-                                      : ThreadTextResolver.loadFailure(
-                                          l10n,
-                                          state.loadFailure!.code,
-                                          state.loadFailure!.detail,
-                                        ),
-                                  onRetry: controller.refresh,
-                                  onOpenHome: widget.targetPid == null
-                                      ? null
-                                      : () {
-                                          Navigator.of(context).pushReplacement(
-                                            MaterialPageRoute<void>(
-                                              builder: (_) => ThreadDetailPage(
-                                                tid: widget.tid,
-                                                subject: widget.subject,
+                          child: NetworkContentReveal(
+                            identity: args,
+                            isLoading:
+                                asyncState.isLoading && state.posts.isEmpty,
+                            hasContent: state.posts.isNotEmpty,
+                            preferFadeIn: switch (state.readMetadata?.origin) {
+                              DataReadOrigin.network ||
+                              DataReadOrigin.cachedDocumentFallback ||
+                              DataReadOrigin.mixed => true,
+                              _ => false,
+                            },
+                            child: (asyncState.isLoading && state.posts.isEmpty)
+                                ? ThreadDetailEntrySurface(
+                                    subject: projection.displaySubject,
+                                    child: AppLoadingState(
+                                      key: ValueKey(args),
+                                      label: l10n.threadDetailLoading,
+                                    ),
+                                  )
+                                : (asyncState.hasError ||
+                                          state.errorMessage != null) &&
+                                      state.posts.isEmpty
+                                ? _ThreadErrorView(
+                                    subject: projection.displaySubject,
+                                    message: state.loadFailure == null
+                                        ? ThreadTextResolver.loadFailure(
+                                            l10n,
+                                            ThreadUiErrorCode.loadFailed,
+                                            state.errorMessage,
+                                          )
+                                        : ThreadTextResolver.loadFailure(
+                                            l10n,
+                                            state.loadFailure!.code,
+                                            state.loadFailure!.detail,
+                                          ),
+                                    onRetry: controller.refresh,
+                                    onOpenHome: widget.targetPid == null
+                                        ? null
+                                        : () {
+                                            Navigator.of(
+                                              context,
+                                            ).pushReplacement(
+                                              MaterialPageRoute<void>(
+                                                builder: (_) =>
+                                                    ThreadDetailPage(
+                                                      tid: widget.tid,
+                                                      subject: widget.subject,
+                                                    ),
                                               ),
-                                            ),
-                                          );
-                                        },
-                                )
-                              : ForumPullToRefresh(
-                                  onRefresh: () => _runReadingViewAction(
-                                    () =>
-                                        controller.refresh(forceNetwork: true),
-                                  ),
-                                  child: ThreadDetailContent(
-                                    key: _titleObserver.viewportKey,
-                                    firstPostTitleKey: _titleObserver.titleKey,
-                                    repliesHeaderAnchorRevision:
-                                        _repliesHeaderAnchorRevision,
-                                    defaultRatingsExpanded: controlsPreferences
-                                        .expandRatingsByDefault,
-                                    floorNavigation: _floorNavigation,
-                                    onRepliesHeaderHeightChanged: (height) {
-                                      if (mounted &&
-                                          (_repliesHeaderHeight - height)
-                                                  .abs() >
-                                              .5) {
-                                        _repliesHeaderHeight = height;
-                                      }
-                                    },
-                                    bottomInset:
-                                        MediaQuery.viewInsetsOf(context)
-                                                .bottom >
-                                            0
-                                        ? 0
-                                        : _controlsHeight +
-                                              32 +
-                                              MediaQuery.paddingOf(context)
-                                                  .bottom,
-                                    imageReaderReturnCoordinator:
-                                        _imageReaderReturnCoordinator,
-                                    bodyReadingCoordinator:
-                                        _bodyReadingCoordinator,
-                                    state: state,
-                                    projection: projection,
-                                    allowedBlacklistedAuthorId:
-                                        _allowedBlacklistedAuthorView
-                                        ? blacklistedTopicAuthorId
-                                        : null,
-                                    displayExtraCommentsByPostId: extraComments,
-                                    replyTailPosts: _replyTail.tailPosts,
-                                    movedBlacklistedPids: _replyTail.movedPids,
-                                    showReplyTail: _replyTail.showTail,
-                                    replyTailRevision: _replyTail.revision,
-                                    filteredTailExpanded: _filteredTailExpanded,
-                                    onToggleFilteredTail: () {
-                                      final nextExpanded =
-                                          !_filteredTailExpanded;
-                                      setState(() {
-                                        _filteredTailExpanded = nextExpanded;
-                                      });
-                                      if (nextExpanded &&
-                                          _replyTail.tailPending &&
-                                          !_replyTail.isCollecting &&
-                                          !_replyTail.hasFailure) {
-                                        _retryReplyTail();
-                                      }
-                                      _floorNavigation.refresh();
-                                    },
-                                    tailReasonsByPid: _replyTail.reasonsByPid,
-                                    tailCollecting: _replyTail.isCollecting,
-                                    tailHasFailure: _replyTail.hasFailure,
-                                    tailHasBudgetLimitation:
-                                        _replyTail.hasBudgetLimitation,
-                                    onRetryTailCollect: _retryReplyTail,
-                                    keywordFilterRules: keywordRules,
-                                    exemptFromContentFilter: isFilterExempt,
-                                    hiddenQuotePlaceholderText:
-                                        l10n.threadKeywordHiddenQuote,
-                                    scrollController: _scrollController,
-                                    highlightPostPid: _highlightPostPid,
-                                    targetPid: widget.targetPid,
-                                    landing: widget.landing,
-                                    onTargetVisible: _onTargetVisible,
-                                    imageReferer: _imageRefererFor(state),
-                                    onLoadPreviousPage: () {
-                                      unawaited(
-                                        _runPageActionAndScrollTop(
-                                          controller.loadPreviousPage,
-                                        ),
-                                      );
-                                    },
-                                    onLoadNextPage: () {
-                                      unawaited(
-                                        _runPageActionAndScrollTop(
-                                          controller.loadNextPage,
-                                        ),
-                                      );
-                                    },
-                                    onOpenPagePicker: (anchorContext) {
-                                      unawaited(
-                                        _selectThreadPage(
-                                          controller,
-                                          state,
-                                          anchorContext: anchorContext,
-                                        ),
-                                      );
-                                    },
-                                    onToggleAuthorFilter: () =>
-                                        _runReadingViewAction(
-                                          state.isOnlyAuthorView
-                                              ? controller.openAllPosts
-                                              : controller.openOnlyAuthor,
-                                          userNavigation: true,
-                                        ),
-                                    onOrderChanged: (reverse) => unawaited(
-                                      _runOrderViewAction(
-                                        reverse
-                                            ? controller.openReverseOrder
-                                            : controller.openNormalOrder,
-                                        anchorRepliesHeader: !reverse,
+                                            );
+                                          },
+                                  )
+                                : ForumPullToRefresh(
+                                    onRefresh: () => _runReadingViewAction(
+                                      () => controller.refresh(
+                                        forceNetwork: true,
                                       ),
                                     ),
-                                    onOpenAuthorProfile: _openAuthorProfile,
-                                    onOpenCommentAuthorProfile:
-                                        _openCommentAuthorProfile,
-                                    onCopyActionUrl: _copyActionUrl,
-                                    onOpenPostLink: _openForumLink,
-                                    onOpenPostImages: (p, r) =>
-                                        _postNavigation.openImages(
-                                          p,
-                                          r,
-                                          onBeforeExit:
-                                              _imageReaderReturnCoordinator
-                                                  .beforeExitFor(r),
+                                    child: ThreadDetailContent(
+                                      key: _titleObserver.viewportKey,
+                                      firstPostTitleKey:
+                                          _titleObserver.titleKey,
+                                      repliesHeaderAnchorRevision:
+                                          _repliesHeaderAnchorRevision,
+                                      defaultRatingsExpanded:
+                                          controlsPreferences
+                                              .expandRatingsByDefault,
+                                      floorNavigation: _floorNavigation,
+                                      onRepliesHeaderHeightChanged: (height) {
+                                        if (mounted &&
+                                            (_repliesHeaderHeight - height)
+                                                    .abs() >
+                                                .5) {
+                                          _repliesHeaderHeight = height;
+                                        }
+                                      },
+                                      bottomInset:
+                                          MediaQuery.viewInsetsOf(context)
+                                                  .bottom >
+                                              0
+                                          ? 0
+                                          : _controlsHeight +
+                                                32 +
+                                                MediaQuery.paddingOf(context)
+                                                    .bottom,
+                                      imageReaderReturnCoordinator:
+                                          _imageReaderReturnCoordinator,
+                                      bodyReadingCoordinator:
+                                          _bodyReadingCoordinator,
+                                      state: state,
+                                      projection: projection,
+                                      allowedBlacklistedAuthorId:
+                                          _allowedBlacklistedAuthorView
+                                          ? blacklistedTopicAuthorId
+                                          : null,
+                                      displayExtraCommentsByPostId:
+                                          extraComments,
+                                      replyTailPosts: _replyTail.tailPosts,
+                                      movedBlacklistedPids:
+                                          _replyTail.movedPids,
+                                      showReplyTail: _replyTail.showTail,
+                                      replyTailRevision: _replyTail.revision,
+                                      filteredTailExpanded:
+                                          _filteredTailExpanded,
+                                      onToggleFilteredTail: () {
+                                        final nextExpanded =
+                                            !_filteredTailExpanded;
+                                        setState(() {
+                                          _filteredTailExpanded = nextExpanded;
+                                        });
+                                        if (nextExpanded &&
+                                            _replyTail.tailPending &&
+                                            !_replyTail.isCollecting &&
+                                            !_replyTail.hasFailure) {
+                                          _retryReplyTail();
+                                        }
+                                        _floorNavigation.refresh();
+                                      },
+                                      tailReasonsByPid: _replyTail.reasonsByPid,
+                                      tailCollecting: _replyTail.isCollecting,
+                                      tailHasFailure: _replyTail.hasFailure,
+                                      tailHasBudgetLimitation:
+                                          _replyTail.hasBudgetLimitation,
+                                      onRetryTailCollect: _retryReplyTail,
+                                      keywordFilterRules: keywordRules,
+                                      exemptFromContentFilter: isFilterExempt,
+                                      hiddenQuotePlaceholderText:
+                                          l10n.threadKeywordHiddenQuote,
+                                      scrollController: _scrollController,
+                                      highlightPostPid: _highlightPostPid,
+                                      targetPid: widget.targetPid,
+                                      landing: widget.landing,
+                                      onTargetVisible: _onTargetVisible,
+                                      imageReferer: _imageRefererFor(state),
+                                      onLoadPreviousPage: () {
+                                        unawaited(
+                                          _runPageActionAndScrollTop(
+                                            controller.loadPreviousPage,
+                                          ),
+                                        );
+                                      },
+                                      onLoadNextPage: () {
+                                        unawaited(
+                                          _runPageActionAndScrollTop(
+                                            controller.loadNextPage,
+                                          ),
+                                        );
+                                      },
+                                      onOpenPagePicker: (anchorContext) {
+                                        unawaited(
+                                          _selectThreadPage(
+                                            controller,
+                                            state,
+                                            anchorContext: anchorContext,
+                                          ),
+                                        );
+                                      },
+                                      onToggleAuthorFilter: () =>
+                                          _runReadingViewAction(
+                                            state.isOnlyAuthorView
+                                                ? controller.openAllPosts
+                                                : controller.openOnlyAuthor,
+                                            userNavigation: true,
+                                          ),
+                                      onOrderChanged: (reverse) => unawaited(
+                                        _runOrderViewAction(
+                                          reverse
+                                              ? controller.openReverseOrder
+                                              : controller.openNormalOrder,
+                                          anchorRepliesHeader: !reverse,
                                         ),
-                                    onOpenPostActions: (press) {
-                                      final (post, position) = press;
-                                      final postProjection = projection
-                                          .findByPid(post.pid);
-                                      _openPostActions(
-                                        args,
-                                        state,
-                                        controller,
-                                        post,
-                                        postProjection?.displayPost ?? post,
-                                        position: position,
-                                      );
-                                    },
-                                    htmlImagePrecacheService:
-                                        htmlFirstPrecacheService,
-                                    onOpenPollOptionActions:
-                                        (post, option, point) =>
-                                            _openPostActions(
-                                              args,
-                                              state,
-                                              controller,
-                                              post,
-                                              projection
-                                                      .findByPid(post.pid)
-                                                      ?.displayPost ??
-                                                  post,
-                                              position: point,
-                                              pollOption: option,
-                                            ),
-                                    onTogglePollOption:
-                                        controller.togglePollOption,
-                                    onSubmitPollVote: controller.submitPollVote,
-                                    onLoadAllRatings: controller.loadAllRatings,
-                                    onLoadMoreComments:
-                                        controller.loadMoreComments,
+                                      ),
+                                      onOpenAuthorProfile: _openAuthorProfile,
+                                      onOpenCommentAuthorProfile:
+                                          _openCommentAuthorProfile,
+                                      onCopyActionUrl: _copyActionUrl,
+                                      onOpenPostLink: _openForumLink,
+                                      onOpenPostImages: (p, r) =>
+                                          _postNavigation.openImages(
+                                            p,
+                                            r,
+                                            onBeforeExit:
+                                                _imageReaderReturnCoordinator
+                                                    .beforeExitFor(r),
+                                          ),
+                                      onOpenPostActions: (press) {
+                                        final (post, position) = press;
+                                        final postProjection = projection
+                                            .findByPid(post.pid);
+                                        _openPostActions(
+                                          args,
+                                          state,
+                                          controller,
+                                          post,
+                                          postProjection?.displayPost ?? post,
+                                          position: position,
+                                        );
+                                      },
+                                      htmlImagePrecacheService:
+                                          htmlFirstPrecacheService,
+                                      onOpenPollOptionActions:
+                                          (post, option, point) =>
+                                              _openPostActions(
+                                                args,
+                                                state,
+                                                controller,
+                                                post,
+                                                projection
+                                                        .findByPid(post.pid)
+                                                        ?.displayPost ??
+                                                    post,
+                                                position: point,
+                                                pollOption: option,
+                                              ),
+                                      onTogglePollOption:
+                                          controller.togglePollOption,
+                                      onSubmitPollVote:
+                                          controller.submitPollVote,
+                                      onLoadAllRatings:
+                                          controller.loadAllRatings,
+                                      onLoadMoreComments:
+                                          controller.loadMoreComments,
+                                    ),
                                   ),
-                                ),
+                          ),
                         ),
                       ),
                     ),

@@ -8,17 +8,17 @@ import 'package:y300/core/network/yamibo_forum_transport_providers.dart';
 import 'package:y300/core/network/waf/waf.dart';
 import 'package:y300/features/forum/presentation/webview/waf_challenge_background_webview.dart';
 
-typedef WafChallengeBackgroundBuilder =
-    Widget Function({
-      required WafChallengeRecoveryRequest request,
-      required ValueChanged<WafChallengeRecoveryResult> onCompleted,
-    });
+typedef WafChallengeBackgroundBuilder = Widget Function({
+  required WafChallengeRecoveryRequest request,
+  required ValueChanged<WafChallengeRecoveryResult> onCompleted,
+});
 
 final wafChallengeBackgroundBuilderProvider =
     Provider<WafChallengeBackgroundBuilder>((ref) {
       return ({required request, required onCompleted}) {
         return WafChallengeBackgroundWebView(
-          initialUri: _safeVerificationUri,
+          initialUri: request.readTarget?.uri ?? _safeVerificationUri,
+          endpointProbe: request.readTarget?.probe,
           userAgent: request.userAgent,
           onCompleted: onCompleted,
         );

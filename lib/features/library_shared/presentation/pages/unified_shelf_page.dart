@@ -1565,6 +1565,7 @@ class _WorkGridState extends State<_WorkGrid> {
               bottom: 88 + mainShellBottomScrollInset(context),
             ),
             child: GridView.builder(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               controller: _scrollController,
               key: const Key('unified-shelf-grid-view'),
               // 保证短列表也能触发 RefreshIndicator 下拉手势。
@@ -1797,6 +1798,7 @@ class _WorkListState extends State<_WorkList> {
           bottom: 88 + mainShellBottomScrollInset(context),
         ),
         child: ListView.separated(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           controller: _scrollController,
           key: const Key('unified-shelf-list-view'),
           // 保证短列表也能触发 RefreshIndicator 下拉手势。
@@ -2038,6 +2040,7 @@ class _AlwaysScrollableEmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       physics: const AlwaysScrollableScrollPhysics(
         parent: ClampingScrollPhysics(),
       ),

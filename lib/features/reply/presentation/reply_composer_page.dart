@@ -1,8 +1,10 @@
+import 'package:y300/shared/widgets/delayed_loading_status.dart';
+import 'package:y300/shared/widgets/network_content_reveal.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:y300/features/composer_shared/data/providers/composer_providers.dart';
 import 'package:y300/features/composer_shared/domain/models/composer_preferences.dart';
 import 'package:y300/features/composer_shared/domain/models/composer_insertion_models.dart';
@@ -150,44 +152,51 @@ class _ReplyComposerPageState extends ConsumerState<ReplyComposerPage> {
             ),
           ],
         ),
-        body: asyncState.when(
-          loading: () => const AppCenteredLoadingView(),
-          error: (error, _) => ComposerLoadErrorView(
-            message: l10n.composerLoadDraftFailed(
-              ComposerErrorSummary.sanitize(error) ??
-                  l10n.composerUnknownFailure('other'),
+        body: NetworkContentReveal(
+          identity: widget.args,
+          isLoading: asyncState.isLoading,
+          hasContent: asyncState.hasValue,
+          child: asyncState.when(
+            loading: () => DelayedLoadingStatus(
+              label: AppLocalizations.of(context).commonLoading,
             ),
-            textKey: const Key('reply-composer-load-error'),
-          ),
-          data: (state) => _ReplyComposerBody(
-            state: state,
-            bbCodeRenderer: bbCodeRenderer,
-            stickerGroups: stickerGroups,
-            messageController: _messageController,
-            editorSurface: _editorSurface,
-            initialStickerGroupId: lastStickerGroupId,
-            onStickerGroupChanged: (groupId) {
-              unawaited(
-                ref
-                    .read(stickerPickerLastGroupIdControllerProvider.notifier)
-                    .selectGroup(groupId),
-              );
-            },
-            onMessageChanged: (value) {
-              _lastAppliedStateMessage = value;
-              controller.updateMessage(value);
-            },
-            onRetryPrepare: controller.retryPreparePostReply,
-            onRetryDraftImages: controller.retryDraftAttachmentVerification,
-            onImagePressed: (anchor) {
-              if (state.pendingAttachmentAids.isNotEmpty) {
-                if (anchor == null) {
-                  return Future<void>.value();
+            error: (error, _) => ComposerLoadErrorView(
+              message: l10n.composerLoadDraftFailed(
+                ComposerErrorSummary.sanitize(error) ??
+                    l10n.composerUnknownFailure('other'),
+              ),
+              textKey: const Key('reply-composer-load-error'),
+            ),
+            data: (state) => _ReplyComposerBody(
+              state: state,
+              bbCodeRenderer: bbCodeRenderer,
+              stickerGroups: stickerGroups,
+              messageController: _messageController,
+              editorSurface: _editorSurface,
+              initialStickerGroupId: lastStickerGroupId,
+              onStickerGroupChanged: (groupId) {
+                unawaited(
+                  ref
+                      .read(stickerPickerLastGroupIdControllerProvider.notifier)
+                      .selectGroup(groupId),
+                );
+              },
+              onMessageChanged: (value) {
+                _lastAppliedStateMessage = value;
+                controller.updateMessage(value);
+              },
+              onRetryPrepare: controller.retryPreparePostReply,
+              onRetryDraftImages: controller.retryDraftAttachmentVerification,
+              onImagePressed: (anchor) {
+                if (state.pendingAttachmentAids.isNotEmpty) {
+                  if (anchor == null) {
+                    return Future<void>.value();
+                  }
+                  return controller.insertPendingAttachments(anchor);
                 }
-                return controller.insertPendingAttachments(anchor);
-              }
-              return controller.pickImages(insertionAnchor: anchor);
-            },
+                return controller.pickImages(insertionAnchor: anchor);
+              },
+            ),
           ),
         ),
       ),

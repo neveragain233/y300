@@ -1,3 +1,4 @@
+import 'package:y300/shared/widgets/network_content_reveal.dart';
 import 'package:flutter/material.dart';
 import 'package:y300/app/navigation/main_shell_bottom_inset.dart';
 import 'package:y300/core/eink/eink_mode_scope.dart';
@@ -128,123 +129,130 @@ class _YamiboTagThreadPageState extends ConsumerState<YamiboTagThreadPage> {
       key: const Key('yamibo-tag-thread-page'),
       backgroundColor: palette.background,
       appBar: AppPageAppBar(
+        scrollToTop: true,
         leading: adaptiveDetailBackButton(context),
         title: appBarTitle,
       ),
-      body: asyncState.isLoading && data == null
-          ? AppLoadingState(label: l10n.commonLoading)
-          : data == null
-          ? _TagPageErrorView(
-              message: l10n.tagLoadFailed(
-                LocalizedErrorSummary.resolve(l10n, state.errorMessage),
-              ),
-              onRetry: controller.refresh,
-            )
-          : AppRefreshIndicator(
-              onRefresh: controller.refresh,
-              child: EInkScrollPager(
-                controller: _scrollController,
-                cornerPadding: EdgeInsets.only(
-                  right: 12,
-                  bottom: 16 + mainShellBottomScrollInset(context),
+      body: NetworkContentReveal(
+        identity: widget.tagId,
+        isLoading: asyncState.isLoading && data == null,
+        hasContent: data != null,
+        child: asyncState.isLoading && data == null
+            ? AppLoadingState(label: l10n.commonLoading)
+            : data == null
+            ? _TagPageErrorView(
+                message: l10n.tagLoadFailed(
+                  LocalizedErrorSummary.resolve(l10n, state.errorMessage),
                 ),
-                edgeBottomInset: mainShellBottomScrollInset(context),
-                child: ListView(
-                  key: const Key('yamibo-tag-thread-list'),
+                onRetry: controller.refresh,
+              )
+            : AppRefreshIndicator(
+                onRefresh: controller.refresh,
+                child: EInkScrollPager(
                   controller: _scrollController,
-                  padding: EdgeInsets.fromLTRB(
-                    10,
-                    8,
-                    10,
-                    18 + mainShellBottomScrollInset(context),
+                  cornerPadding: EdgeInsets.only(
+                    right: 12,
+                    bottom: 16 + mainShellBottomScrollInset(context),
                   ),
-                  children: [
-                    _TagHeaderCard(data: data, palette: palette),
-                    const SizedBox(height: 8),
-                    if (state.errorMessage?.trim().isNotEmpty == true)
-                      _InlineError(
-                        message: l10n.tagLoadFailed(
-                          LocalizedErrorSummary.resolve(
-                            l10n,
-                            state.errorMessage,
+                  edgeBottomInset: mainShellBottomScrollInset(context),
+                  child: ListView(
+                    key: const Key('yamibo-tag-thread-list'),
+                    controller: _scrollController,
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(
+                      10,
+                      8,
+                      10,
+                      18 + mainShellBottomScrollInset(context),
+                    ),
+                    children: [
+                      _TagHeaderCard(data: data, palette: palette),
+                      const SizedBox(height: 8),
+                      if (state.errorMessage?.trim().isNotEmpty == true)
+                        _InlineError(
+                          message: l10n.tagLoadFailed(
+                            LocalizedErrorSummary.resolve(
+                              l10n,
+                              state.errorMessage,
+                            ),
                           ),
+                          palette: palette,
                         ),
-                        palette: palette,
-                      ),
-                    if (data.topics.isEmpty)
-                      const _EmptyTagThreadList()
-                    else if (hiddenByRules)
-                      _BlockedTagThreadList(
-                        palette: palette,
-                        hasMore:
-                            data.pagination.hasNext == true ||
-                            (data.pagination.totalPages != null &&
-                                data.pagination.currentPage <
-                                    data.pagination.totalPages!),
-                      )
-                    else
-                      for (final entry in visibleEntries) ...[
-                        Builder(
-                          builder: (context) {
-                            final thread = entry.thread;
-                            final revealed =
-                                entry.isKeywordFiltered &&
-                                _revealedKeywordThreadIds.contains(entry.tid);
-                            if (entry.isKeywordFiltered && !revealed) {
-                              return KeywordFilteredThreadPlaceholder(
-                                tid: thread.tid,
+                      if (data.topics.isEmpty)
+                        const _EmptyTagThreadList()
+                      else if (hiddenByRules)
+                        _BlockedTagThreadList(
+                          palette: palette,
+                          hasMore:
+                              data.pagination.hasNext == true ||
+                              (data.pagination.totalPages != null &&
+                                  data.pagination.currentPage <
+                                      data.pagination.totalPages!),
+                        )
+                      else
+                        for (final entry in visibleEntries) ...[
+                          Builder(
+                            builder: (context) {
+                              final thread = entry.thread;
+                              final revealed =
+                                  entry.isKeywordFiltered &&
+                                  _revealedKeywordThreadIds.contains(entry.tid);
+                              if (entry.isKeywordFiltered && !revealed) {
+                                return KeywordFilteredThreadPlaceholder(
+                                  tid: thread.tid,
+                                  palette: palette,
+                                  onRevealOnce: () {
+                                    setState(
+                                      () => _revealedKeywordThreadIds.add(
+                                        entry.tid,
+                                      ),
+                                    );
+                                  },
+                                );
+                              }
+                              final card = _TagThreadCard(
+                                thread: thread,
+                                capabilities: state.capabilities,
                                 palette: palette,
-                                onRevealOnce: () {
+                                onTap: () => _openThread(
+                                  context,
+                                  thread,
+                                  bypassKeywordThreadGate: revealed,
+                                ),
+                              );
+                              if (!revealed) {
+                                return card;
+                              }
+                              return KeywordRevealedThreadWrapper(
+                                tid: thread.tid,
+                                authorId: thread.authorId,
+                                authorName: thread.authorName,
+                                palette: palette,
+                                onHideAgain: () {
                                   setState(
-                                    () => _revealedKeywordThreadIds.add(
+                                    () => _revealedKeywordThreadIds.remove(
                                       entry.tid,
                                     ),
                                   );
                                 },
+                                child: card,
                               );
-                            }
-                            final card = _TagThreadCard(
-                              thread: thread,
-                              capabilities: state.capabilities,
-                              palette: palette,
-                              onTap: () => _openThread(
-                                context,
-                                thread,
-                                bypassKeywordThreadGate: revealed,
-                              ),
-                            );
-                            if (!revealed) {
-                              return card;
-                            }
-                            return KeywordRevealedThreadWrapper(
-                              tid: thread.tid,
-                              authorId: thread.authorId,
-                              authorName: thread.authorName,
-                              palette: palette,
-                              onHideAgain: () {
-                                setState(
-                                  () => _revealedKeywordThreadIds.remove(
-                                    entry.tid,
-                                  ),
-                                );
-                              },
-                              child: card,
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 8),
-                      ],
-                    _TagPager(
-                      data: data,
-                      capabilities: state.capabilities,
-                      isLoading: state.isLoadingPage,
-                      palette: palette,
-                      onSelectPage: controller.loadPage,
-                    ),
-                  ],
+                            },
+                          ),
+                          const SizedBox(height: 8),
+                        ],
+                      _TagPager(
+                        data: data,
+                        capabilities: state.capabilities,
+                        isLoading: state.isLoadingPage,
+                        palette: palette,
+                        onSelectPage: controller.loadPage,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
+      ),
     );
   }
 

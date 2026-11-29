@@ -1,3 +1,5 @@
+import 'package:y300/shared/widgets/network_content_reveal.dart';
+
 import 'dart:async';
 
 import 'package:y300/features/messages/application/message_channel_access_controller.dart';
@@ -238,101 +240,120 @@ class _ProfilePageState extends ConsumerState<_ProfilePage> {
             ),
         ],
       ),
-      body: widget.isMyProfile && owner == null && !waitingForOwner
-          ? _ProfileStatus(
-              message: l10n.profileLoginRequired,
-              icon: Icons.person_outline_rounded,
-              actionLabel: l10n.moreLogin,
-              onAction: () => Navigator.of(context).push<void>(
-                MaterialPageRoute(builder: (_) => const LoginPage()),
-              ),
-            )
-          : AppRefreshIndicator(
-              // Scroll and gesture state belong to this target and verified session.
-              key: ValueKey((widget.userId, owner)),
-              onRefresh: waitingForOwner ? () async {} : _refresh,
-              child: ProfilePageBody(
-                isRefreshing: profile != null && state?.isRefreshing == true,
-                child: profile != null
-                    ? ProfileContent(
-                        messagesEnabled: !ref.watch(
-                          messageChannelDisabledProvider,
-                        ),
-                        key: ValueKey((profile.identity.userId, owner)),
-                        profile: profile,
-                        capabilities: state?.capabilities,
-                        imageReferer: ref.watch(forumImageRefererProvider),
-                        isMyProfile: widget.isMyProfile,
-                        canInteract: owner != null,
-                        onLogin: () => Navigator.of(context).push<void>(
-                          MaterialPageRoute(builder: (_) => const LoginPage()),
-                        ),
-                        onAction: (action) =>
-                            unawaited(_openAction(action, profile: profile)),
-                        onOpenLink: _openLink,
-                        onCopyUid: () =>
-                            unawaited(_copyUid(profile.identity.userId)),
-                      )
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (waitingForOwner ||
-                              asyncProfile.isLoading ||
-                              (state == null && !asyncProfile.hasError))
-                            ProfileIdentitySkeleton(userId: widget.userId)
-                          else
-                            _ProfileStatus(
-                              message: unauthorized
-                                  ? l10n.profileLoginRequired
-                                  : _errorText(
-                                      l10n,
-                                      state?.failure ?? asyncProfile.error,
-                                    ),
-                              icon: Icons.person_search_outlined,
-                              actionLabel: l10n.commonRetry,
-                              onAction: () async {
-                                if (unauthorized) {
-                                  await ref
-                                      .read(
-                                        authSessionControllerProvider.notifier,
-                                      )
-                                      .refresh();
-                                  if (mounted) {
-                                    ref.invalidate(myUserProfileProvider);
+      body: NetworkContentReveal(
+        identity: (widget.userId, owner),
+        isLoading:
+            waitingForOwner ||
+            asyncProfile.isLoading ||
+            (state == null && !asyncProfile.hasError),
+        hasContent: profile != null,
+        preferFadeIn: switch (state?.metadata?.origin) {
+          DataReadOrigin.network ||
+          DataReadOrigin.cachedDocumentFallback ||
+          DataReadOrigin.mixed => true,
+          _ => false,
+        },
+        child: widget.isMyProfile && owner == null && !waitingForOwner
+            ? _ProfileStatus(
+                message: l10n.profileLoginRequired,
+                icon: Icons.person_outline_rounded,
+                actionLabel: l10n.moreLogin,
+                onAction: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(builder: (_) => const LoginPage()),
+                ),
+              )
+            : AppRefreshIndicator(
+                // Scroll and gesture state belong to this target and verified session.
+                key: ValueKey((widget.userId, owner)),
+                onRefresh: waitingForOwner ? () async {} : _refresh,
+                child: ProfilePageBody(
+                  isRefreshing: profile != null && state?.isRefreshing == true,
+                  child: profile != null
+                      ? ProfileContent(
+                          messagesEnabled: !ref.watch(
+                            messageChannelDisabledProvider,
+                          ),
+                          key: ValueKey((profile.identity.userId, owner)),
+                          profile: profile,
+                          capabilities: state?.capabilities,
+                          imageReferer: ref.watch(forumImageRefererProvider),
+                          isMyProfile: widget.isMyProfile,
+                          canInteract: owner != null,
+                          onLogin: () => Navigator.of(context).push<void>(
+                            MaterialPageRoute(
+                              builder: (_) => const LoginPage(),
+                            ),
+                          ),
+                          onAction: (action) =>
+                              unawaited(_openAction(action, profile: profile)),
+                          onOpenLink: _openLink,
+                          onCopyUid: () =>
+                              unawaited(_copyUid(profile.identity.userId)),
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (waitingForOwner ||
+                                asyncProfile.isLoading ||
+                                (state == null && !asyncProfile.hasError))
+                              ProfileIdentitySkeleton(userId: widget.userId)
+                            else
+                              _ProfileStatus(
+                                message: unauthorized
+                                    ? l10n.profileLoginRequired
+                                    : _errorText(
+                                        l10n,
+                                        state?.failure ?? asyncProfile.error,
+                                      ),
+                                icon: Icons.person_search_outlined,
+                                actionLabel: l10n.commonRetry,
+                                onAction: () async {
+                                  if (unauthorized) {
+                                    await ref
+                                        .read(
+                                          authSessionControllerProvider
+                                              .notifier,
+                                        )
+                                        .refresh();
+                                    if (mounted) {
+                                      ref.invalidate(myUserProfileProvider);
+                                    }
+                                  } else {
+                                    await _refresh();
                                   }
-                                } else {
-                                  await _refresh();
-                                }
-                              },
-                              onOpenForumPage:
-                                  state?.failure?.kind ==
-                                          DataReadFailureKind.parse ||
-                                      state?.failure?.kind ==
-                                          DataReadFailureKind.unsupported
-                                  ? _openForumPage
-                                  : null,
-                              isMyProfile: widget.isMyProfile,
-                            ),
-                          if (widget.isMyProfile && owner != null)
-                            ProfileActionSections(
-                              key: const Key('my-profile-native-shortcuts'),
-                              contentActions: const [
-                                ForumUserProfileActionKind.threads,
-                                ForumUserProfileActionKind.replies,
-                                ForumUserProfileActionKind.blogs,
-                              ],
-                              tools: [
-                                if (!ref.watch(messageChannelDisabledProvider))
-                                  ForumUserProfileActionKind.messages,
-                              ],
-                              isMyProfile: true,
-                              onAction: (action) =>
-                                  unawaited(_openAction(action)),
-                            ),
-                        ],
-                      ),
+                                },
+                                onOpenForumPage:
+                                    state?.failure?.kind ==
+                                            DataReadFailureKind.parse ||
+                                        state?.failure?.kind ==
+                                            DataReadFailureKind.unsupported
+                                    ? _openForumPage
+                                    : null,
+                                isMyProfile: widget.isMyProfile,
+                              ),
+                            if (widget.isMyProfile && owner != null)
+                              ProfileActionSections(
+                                key: const Key('my-profile-native-shortcuts'),
+                                contentActions: const [
+                                  ForumUserProfileActionKind.threads,
+                                  ForumUserProfileActionKind.replies,
+                                  ForumUserProfileActionKind.blogs,
+                                ],
+                                tools: [
+                                  if (!ref.watch(
+                                    messageChannelDisabledProvider,
+                                  ))
+                                    ForumUserProfileActionKind.messages,
+                                ],
+                                isMyProfile: true,
+                                onAction: (action) =>
+                                    unawaited(_openAction(action)),
+                              ),
+                          ],
+                        ),
+                ),
               ),
-            ),
+      ),
     );
   }
 }

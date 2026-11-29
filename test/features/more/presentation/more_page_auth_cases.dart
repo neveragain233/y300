@@ -258,4 +258,106 @@ void _authCases() {
       0,
     );
   });
+
+  testWidgets(
+    'returning from my content unlocks all account entries immediately while summary refreshes in background',
+    (tester) async {
+      final postVisitRefresh = Completer<void>();
+      final friends = _emptyFriends();
+      final webLaunches = <ForumWebViewLaunchConfig>[];
+      final summary = _AccountSummaryRepository(
+        () => const CurrentUserProfileData(
+          identity: ProfileUserIdentity(userId: '100', displayName: 'tester'),
+          creditTotal: 42,
+        ),
+        beforeReturn: (readCount) =>
+            readCount >= 2 ? postVisitRefresh.future : Future<void>.value(),
+      );
+      await _pumpMyContentPage(
+        tester,
+        isLoggedIn: true,
+        friends: friends,
+        launches: webLaunches,
+        summary: summary,
+      );
+
+      final threadsEntry = find.byKey(const Key('more-account-threads'));
+      await tester.tap(threadsEntry);
+      await tester.pumpAndSettle();
+      expect(find.byType(MyThreadPage), findsOneWidget);
+
+      await tapBack(tester, within: find.byType(MyThreadPage));
+      await tester.pumpAndSettle();
+
+      // Summary refresh is still pending, yet all account entries stay clickable.
+      expect(summary.reads, 2);
+      expect(
+        tester
+            .widget<InkWell>(find.byKey(const Key('more-account-avatar')))
+            .onTap,
+        isNotNull,
+      );
+      final messagesEntry = find.byKey(const Key('more-my-messages-entry'));
+      await _scrollUntilVisibleIfNeeded(tester, messagesEntry);
+      await tester.pumpAndSettle();
+      expect(tester.widget<AppGroupedRow>(messagesEntry).onTap, isNotNull);
+
+      postVisitRefresh.complete();
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets(
+    'pull-to-refresh retries auth verification and unlocks account entries after transient failure',
+    (tester) async {
+      final authRepository = _FakeAuthRepository(
+        isLoggedIn: true,
+        failRefresh: true,
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ..._moreAuthOverrides(authRepository),
+            appAppearanceControllerProvider.overrideWith(
+              () => _FakeAppAppearanceController(),
+            ),
+          ],
+          child: const LocalizedTestApp(home: MorePage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester
+            .widget<InkWell>(find.byKey(const Key('more-account-avatar')))
+            .onTap,
+        isNull,
+      );
+      final blogsEntry = find.byKey(const Key('more-my-blogs-entry'));
+      await _scrollUntilVisibleIfNeeded(tester, blogsEntry);
+      await tester.pumpAndSettle();
+      expect(tester.widget<AppGroupedRow>(blogsEntry).onTap, isNull);
+
+      // Network recovers: pull to refresh retries auth verification and restores clicks.
+      authRepository.failRefresh = false;
+      final refreshIndicator = tester.widget<RefreshIndicator>(
+        find.byType(RefreshIndicator),
+      );
+      await refreshIndicator.onRefresh();
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<AppGroupedRow>(blogsEntry).onTap, isNotNull);
+      await tester.drag(
+        find.byKey(const Key('more-page-list')),
+        const Offset(0, 400),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<InkWell>(find.byKey(const Key('more-account-avatar')))
+            .onTap,
+        isNotNull,
+      );
+    },
+  );
 }

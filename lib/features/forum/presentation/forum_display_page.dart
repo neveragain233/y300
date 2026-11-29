@@ -1,3 +1,4 @@
+import 'package:y300/shared/widgets/network_content_reveal.dart';
 import 'package:y300/core/motion/app_motion.dart';
 import 'package:y300/shared/widgets/app_page_app_bar.dart';
 import 'package:y300/shared/widgets/app_toolbar_actions.dart';
@@ -135,6 +136,7 @@ class _ForumDisplayPageState extends ConsumerState<ForumDisplayPage> {
       backgroundColor: palette.background,
       // 顶栏外壳、返回键与动作胶囊沿用压入页公共实现；标题保持两行。
       appBar: AppPageAppBar(
+        scrollToTop: true,
         leading:
             adaptiveDetailBackButton(context) ??
             (widget.initialUrl != null ? const AppToolbarBackButton() : null),
@@ -181,75 +183,94 @@ class _ForumDisplayPageState extends ConsumerState<ForumDisplayPage> {
           ),
         ],
       ),
-      body: (asyncState.isLoading && state.threads.isEmpty)
-          ? AppLoadingState(
-              key: const Key('forum-display-loading'),
-              label: l10n.commonLoading,
-              indicatorDelay: const Duration(milliseconds: 150),
-            )
-          : (state.failure != null || state.errorMessage != null) &&
-                state.threads.isEmpty
-          ? AppErrorState(
-              message: state.failure == null
-                  ? ForumTextResolver.legacyDisplayFailure(
-                      l10n,
-                      state.errorMessage,
-                    )
-                  : ForumTextResolver.displayFailure(l10n, state.failure!),
-              retryLabel: l10n.commonRetry,
-              retryKey: const Key('forum-display-retry-button'),
-              onRetry: () => controller.refresh(forceNetwork: true),
-            )
-          : ForumPullToRefresh(
-              onRefresh: () => controller.refresh(forceNetwork: true),
-              child: EInkScrollPager(
-                controller: _scrollController,
-                cornerPadding: EdgeInsets.only(
-                  right: 12,
-                  bottom: 16 + mainShellBottomScrollInset(context),
-                ),
-                edgeTopInset: 56,
-                edgeBottomInset: mainShellBottomScrollInset(context),
-                child: ForumDisplayContent(
-                  projection: projection,
-                  blockedThreadIds: blockedThreadIds,
-                  blacklistedUserIds: hideBlacklistedThreads
-                      ? blacklistedUserIds
-                      : const <String>{},
-                  keywordFilterRules: keywordRules,
-                  exemptFromContentFilter: isExemptSubForum,
-                  scrollController: _scrollController,
-                  filterAnchorKey: _filterAnchorKey,
-                  headImageKey: _headImageKey,
-                  onLoadMore: () => _runAndReturnToFilter(controller.loadMore),
-                  onLoadPrevious: () =>
-                      _runAndReturnToFilter(controller.loadPreviousPage),
-                  onSelectPage: (page) => _runAndReturnToFilter(
-                    () => controller.loadPageNumber(page),
+      body: NetworkContentReveal(
+        identity: (ref.watch(yamiboForumSourceScopeProvider), widget.fid),
+        isLoading: asyncState.isLoading && state.threads.isEmpty,
+        hasContent:
+            state.threads.isNotEmpty ||
+            (!asyncState.isLoading &&
+                !asyncState.hasError &&
+                state.failure == null &&
+                state.errorMessage == null),
+        preferFadeIn: switch (state.readMetadata?.origin) {
+          DataReadOrigin.network ||
+          DataReadOrigin.cachedDocumentFallback ||
+          DataReadOrigin.mixed => true,
+          _ => false,
+        },
+        child: (asyncState.isLoading && state.threads.isEmpty)
+            ? AppLoadingState(
+                key: const Key('forum-display-loading'),
+                label: l10n.commonLoading,
+                indicatorDelay: const Duration(milliseconds: 180),
+              )
+            : (state.failure != null || state.errorMessage != null) &&
+                  state.threads.isEmpty
+            ? AppErrorState(
+                message: state.failure == null
+                    ? ForumTextResolver.legacyDisplayFailure(
+                        l10n,
+                        state.errorMessage,
+                      )
+                    : ForumTextResolver.displayFailure(l10n, state.failure!),
+                retryLabel: l10n.commonRetry,
+                retryKey: const Key('forum-display-retry-button'),
+                onRetry: () => controller.refresh(forceNetwork: true),
+              )
+            : ForumPullToRefresh(
+                onRefresh: () => controller.refresh(forceNetwork: true),
+                child: EInkScrollPager(
+                  controller: _scrollController,
+                  cornerPadding: EdgeInsets.only(
+                    right: 12,
+                    bottom: 16 + mainShellBottomScrollInset(context),
                   ),
-                  onOpenFilter: (item) =>
-                      _runAndReturnToFilter(() => controller.openFilter(item)),
-                  onOpenThreadTag: (thread) => _openThreadTag(context, thread),
-                  onOpenThread: (thread) => _openThread(
-                    context,
-                    state,
-                    thread,
-                    exemptSubForum: isExemptSubForum,
+                  edgeTopInset: 56,
+                  edgeBottomInset: mainShellBottomScrollInset(context),
+                  child: ForumDisplayContent(
+                    projection: projection,
+                    blockedThreadIds: blockedThreadIds,
+                    blacklistedUserIds: hideBlacklistedThreads
+                        ? blacklistedUserIds
+                        : const <String>{},
+                    keywordFilterRules: keywordRules,
+                    exemptFromContentFilter: isExemptSubForum,
+                    scrollController: _scrollController,
+                    filterAnchorKey: _filterAnchorKey,
+                    headImageKey: _headImageKey,
+                    onLoadMore: () =>
+                        _runAndReturnToFilter(controller.loadMore),
+                    onLoadPrevious: () =>
+                        _runAndReturnToFilter(controller.loadPreviousPage),
+                    onSelectPage: (page) => _runAndReturnToFilter(
+                      () => controller.loadPageNumber(page),
+                    ),
+                    onOpenFilter: (item) => _runAndReturnToFilter(
+                      () => controller.openFilter(item),
+                    ),
+                    onOpenThreadTag: (thread) =>
+                        _openThreadTag(context, thread),
+                    onOpenThread: (thread) => _openThread(
+                      context,
+                      state,
+                      thread,
+                      exemptSubForum: isExemptSubForum,
+                    ),
+                    onOpenRevealedThread: (thread) => _openThread(
+                      context,
+                      state,
+                      thread,
+                      bypassKeywordThreadGate: true,
+                      exemptSubForum: isExemptSubForum,
+                    ),
+                    onOpenTopEntry: (entry) =>
+                        _openTopEntry(context, state, entry),
+                    onOpenSubForum: (subForum) =>
+                        _openSubForum(context, subForum),
                   ),
-                  onOpenRevealedThread: (thread) => _openThread(
-                    context,
-                    state,
-                    thread,
-                    bypassKeywordThreadGate: true,
-                    exemptSubForum: isExemptSubForum,
-                  ),
-                  onOpenTopEntry: (entry) =>
-                      _openTopEntry(context, state, entry),
-                  onOpenSubForum: (subForum) =>
-                      _openSubForum(context, subForum),
                 ),
               ),
-            ),
+      ),
     );
   }
 

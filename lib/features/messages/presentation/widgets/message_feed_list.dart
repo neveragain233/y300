@@ -1,3 +1,4 @@
+import 'package:y300/shared/widgets/network_content_reveal.dart';
 import 'package:flutter/material.dart';
 import 'package:y300/app/navigation/main_shell_bottom_inset.dart';
 import 'package:y300/shared/widgets/app_loading_indicator.dart';
@@ -57,76 +58,90 @@ class MessageFeedList<P, T> extends StatelessWidget {
               bottom: 16 + mainShellBottomScrollInset(context),
             ),
             edgeBottomInset: mainShellBottomScrollInset(context),
-            child: CustomScrollView(
-              key: listKey,
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                if (data == null)
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Padding(
-                      padding: dockPadding,
-                      child: state.failure != null
-                          ? Center(
-                              child: MessageReadStatus(
-                                failure: state.failure,
-                                onRetry: controller.refresh,
-                              ),
-                            )
-                          : isActive
-                          ? Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
-                              child: Align(
-                                alignment: Alignment.topCenter,
-                                child: DelayedLoadingStatus(label: loadingText),
-                              ),
-                            )
-                          : const SizedBox.shrink(),
-                    ),
-                  )
-                else if (visible.isEmpty)
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Padding(
-                      padding: dockPadding,
-                      child: AppEmptyState(
-                        title: hiddenTitle ?? emptyText,
-                        message: hiddenTitle != null && controller.hasMore
-                            ? hiddenMoreHint
-                            : null,
-                        action: controller.hasMore || state.failure != null
-                            ? KeyedSubtree(
-                                key: const Key('message-feed-footer'),
-                                child: _buildPageAction(context, state),
+            child: NetworkContentReveal(
+              identity: controller,
+              isLoading: data == null && state.failure == null && isActive,
+              hasContent: data != null,
+              child: CustomScrollView(
+                key: listKey,
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  if (data == null)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Padding(
+                        padding: dockPadding,
+                        child: state.failure != null
+                            ? Center(
+                                child: MessageReadStatus(
+                                  failure: state.failure,
+                                  onRetry: controller.refresh,
+                                ),
                               )
-                            : null,
+                            : isActive
+                            ? Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  24,
+                                  16,
+                                  0,
+                                ),
+                                child: Align(
+                                  alignment: Alignment.topCenter,
+                                  child: DelayedLoadingStatus(
+                                    label: loadingText,
+                                  ),
+                                ),
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                    )
+                  else if (visible.isEmpty)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Padding(
+                        padding: dockPadding,
+                        child: AppEmptyState(
+                          title: hiddenTitle ?? emptyText,
+                          message: hiddenTitle != null && controller.hasMore
+                              ? hiddenMoreHint
+                              : null,
+                          action: controller.hasMore || state.failure != null
+                              ? KeyedSubtree(
+                                  key: const Key('message-feed-footer'),
+                                  child: _buildPageAction(context, state),
+                                )
+                              : null,
+                        ),
+                      ),
+                    )
+                  else
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+                      sliver: SliverList.separated(
+                        itemCount: visible.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
+                        itemBuilder: (context, index) =>
+                            itemBuilder(context, visible[index]),
                       ),
                     ),
-                  )
-                else
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
-                    sliver: SliverList.separated(
-                      itemCount: visible.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
-                      itemBuilder: (context, index) =>
-                          itemBuilder(context, visible[index]),
+                  if (data != null && visible.isNotEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        key: const Key('message-feed-footer'),
+                        padding: const EdgeInsets.all(12),
+                        child: controller.hasMore || state.failure != null
+                            ? _buildPageAction(context, state)
+                            : const SizedBox.shrink(),
+                      ),
                     ),
-                  ),
-                if (data != null && visible.isNotEmpty)
                   SliverToBoxAdapter(
-                    child: Padding(
-                      key: const Key('message-feed-footer'),
-                      padding: const EdgeInsets.all(12),
-                      child: controller.hasMore || state.failure != null
-                          ? _buildPageAction(context, state)
-                          : const SizedBox.shrink(),
+                    child: SizedBox(
+                      height: mainShellBottomScrollInset(context),
                     ),
                   ),
-                SliverToBoxAdapter(
-                  child: SizedBox(height: mainShellBottomScrollInset(context)),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );

@@ -17,6 +17,10 @@ class AdaptiveDetailController extends ChangeNotifier {
   bool _expanded = false;
   bool _canSplit = false;
 
+  bool get canResetToRoot =>
+      (_host?._sourceKey.currentState?.canPop() ?? false) ||
+      hasDetail ||
+      expanded;
   bool get hasDetail => _hasDetail;
   bool get expanded => _expanded;
   bool get canSplit => _canSplit;

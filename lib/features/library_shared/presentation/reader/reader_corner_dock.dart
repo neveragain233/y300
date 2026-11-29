@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
-import 'package:flutter/services.dart';
 import 'package:y300/core/motion/app_motion.dart';
 import 'package:y300/features/library_shared/domain/models/reader_corner_dock_side.dart';
 import 'package:y300/shared/widgets/transient_feedback.dart';
@@ -187,7 +186,6 @@ class _ReaderCornerDockState extends State<ReaderCornerDock>
     } else {
       unawaited(_lift.forward());
     }
-    unawaited(HapticFeedback.selectionClick());
   }
 
   void _moveDrag(LongPressMoveUpdateDetails details) {

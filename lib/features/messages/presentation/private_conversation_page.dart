@@ -1,3 +1,5 @@
+import 'package:y300/shared/widgets/network_content_reveal.dart';
+
 import 'dart:async';
 
 import 'package:y300/features/messages/presentation/widgets/message_channel_closed_page.dart';
@@ -158,33 +160,38 @@ class _ConversationBodyState extends ConsumerState<_ConversationBody> {
                       ),
                     ),
                   Expanded(
-                    child: state.data == null
-                        ? AppRefreshIndicator(
-                            onRefresh: controller.refresh,
-                            child: CustomScrollView(
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              slivers: [
-                                SliverFillRemaining(
-                                  hasScrollBody: false,
-                                  child: Center(
-                                    child: MessageReadStatus(
-                                      failure: state.failure,
-                                      onRetry: controller.refresh,
+                    child: NetworkContentReveal(
+                      identity: (widget.accountId, widget.target),
+                      isLoading: state.data == null && state.failure == null,
+                      hasContent: state.data != null,
+                      child: state.data == null
+                          ? AppRefreshIndicator(
+                              onRefresh: controller.refresh,
+                              child: CustomScrollView(
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                slivers: [
+                                  SliverFillRemaining(
+                                    hasScrollBody: false,
+                                    child: Center(
+                                      child: MessageReadStatus(
+                                        failure: state.failure,
+                                        onRetry: controller.refresh,
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
+                            )
+                          : _ConversationTimeline(
+                              key: _timeline,
+                              page: state.data!,
+                              accountId: widget.accountId,
+                              target: widget.target,
+                              controller: controller,
+                              imageReferer: imageReferer,
+                              onOpenLink: widget.onOpenLink,
                             ),
-                          )
-                        : _ConversationTimeline(
-                            key: _timeline,
-                            page: state.data!,
-                            accountId: widget.accountId,
-                            target: widget.target,
-                            controller: controller,
-                            imageReferer: imageReferer,
-                            onOpenLink: widget.onOpenLink,
-                          ),
+                    ),
                   ),
                   if (state.data != null)
                     ConstrainedBox(

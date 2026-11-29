@@ -1,6 +1,7 @@
+import 'package:y300/shared/widgets/delayed_loading_status.dart';
+import 'package:y300/shared/widgets/network_content_reveal.dart';
 import 'package:yamibo_forum_client/yamibo_forum_client_contracts.dart';
 import 'package:y300/features/composer_shared/presentation/widgets/composer_read_access_tile.dart';
-import 'package:y300/shared/widgets/app_loading_indicator.dart';
 
 import 'dart:async';
 
@@ -170,58 +171,65 @@ class _PostingComposerPageState extends ConsumerState<PostingComposerPage> {
             ),
           ],
         ),
-        body: asyncState.when(
-          loading: () => const AppCenteredLoadingView(),
-          error: (error, _) => ComposerLoadErrorView(
-            message: l10n.composerLoadDraftFailed(
-              ComposerErrorSummary.sanitize(error) ??
-                  l10n.composerUnknownFailure('other'),
+        body: NetworkContentReveal(
+          identity: widget.args,
+          isLoading: asyncState.isLoading,
+          hasContent: asyncState.hasValue,
+          child: asyncState.when(
+            loading: () => DelayedLoadingStatus(
+              label: AppLocalizations.of(context).commonLoading,
             ),
-            textKey: const Key('posting-composer-load-error'),
-          ),
-          data: (state) => _PostingComposerBody(
-            state: state,
-            bbCodeRenderer: bbCodeRenderer,
-            stickerGroups: stickerGroups,
-            stickers: _flattenStickers(stickerGroups),
-            subjectController: _subjectController,
-            messageController: _messageController,
-            editorSurface: _editorSurface,
-            initialStickerGroupId: lastStickerGroupId,
-            onStickerGroupChanged: (groupId) {
-              unawaited(
-                ref
-                    .read(stickerPickerLastGroupIdControllerProvider.notifier)
-                    .selectGroup(groupId),
-              );
-            },
-            onSubjectChanged: (value) {
-              _lastAppliedStateSubject = value;
-              controller.updateSubject(value);
-            },
-            onMessageChanged: (value) {
-              _lastAppliedStateMessage = value;
-              controller.updateMessage(value);
-            },
-            onSelectedTypeIdChanged: controller.updateSelectedTypeId,
-            onRetryLoadMetadata: controller.retryLoadMetadata,
-            onRetryDraftImages: controller.retryDraftAttachmentVerification,
-            onSpecialChanged: controller.updateSpecial,
-            onPollOptionsChanged: controller.updatePollOptions,
-            onPollMultipleChanged: controller.updatePollMultiple,
-            onPollMaxChoicesChanged: controller.updatePollMaxChoices,
-            onPollExpirationDaysChanged: controller.updatePollExpirationDays,
-            onPollOvertChanged: controller.updatePollOvert,
-            onPollVisibilityPollChanged: controller.updatePollVisibilityPoll,
-            onImagePressed: (anchor) {
-              if (state.pendingAttachmentAids.isNotEmpty) {
-                if (anchor == null) {
-                  return Future<void>.value();
+            error: (error, _) => ComposerLoadErrorView(
+              message: l10n.composerLoadDraftFailed(
+                ComposerErrorSummary.sanitize(error) ??
+                    l10n.composerUnknownFailure('other'),
+              ),
+              textKey: const Key('posting-composer-load-error'),
+            ),
+            data: (state) => _PostingComposerBody(
+              state: state,
+              bbCodeRenderer: bbCodeRenderer,
+              stickerGroups: stickerGroups,
+              stickers: _flattenStickers(stickerGroups),
+              subjectController: _subjectController,
+              messageController: _messageController,
+              editorSurface: _editorSurface,
+              initialStickerGroupId: lastStickerGroupId,
+              onStickerGroupChanged: (groupId) {
+                unawaited(
+                  ref
+                      .read(stickerPickerLastGroupIdControllerProvider.notifier)
+                      .selectGroup(groupId),
+                );
+              },
+              onSubjectChanged: (value) {
+                _lastAppliedStateSubject = value;
+                controller.updateSubject(value);
+              },
+              onMessageChanged: (value) {
+                _lastAppliedStateMessage = value;
+                controller.updateMessage(value);
+              },
+              onSelectedTypeIdChanged: controller.updateSelectedTypeId,
+              onRetryLoadMetadata: controller.retryLoadMetadata,
+              onRetryDraftImages: controller.retryDraftAttachmentVerification,
+              onSpecialChanged: controller.updateSpecial,
+              onPollOptionsChanged: controller.updatePollOptions,
+              onPollMultipleChanged: controller.updatePollMultiple,
+              onPollMaxChoicesChanged: controller.updatePollMaxChoices,
+              onPollExpirationDaysChanged: controller.updatePollExpirationDays,
+              onPollOvertChanged: controller.updatePollOvert,
+              onPollVisibilityPollChanged: controller.updatePollVisibilityPoll,
+              onImagePressed: (anchor) {
+                if (state.pendingAttachmentAids.isNotEmpty) {
+                  if (anchor == null) {
+                    return Future<void>.value();
+                  }
+                  return controller.insertPendingAttachments(anchor);
                 }
-                return controller.insertPendingAttachments(anchor);
-              }
-              return controller.pickImages(insertionAnchor: anchor);
-            },
+                return controller.pickImages(insertionAnchor: anchor);
+              },
+            ),
           ),
         ),
       ),

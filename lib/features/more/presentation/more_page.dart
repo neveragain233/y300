@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:y300/features/messages/application/message_channel_access_controller.dart';
 import 'package:y300/shared/widgets/app_confirm_dialog.dart';
 import 'package:y300/shared/widgets/app_grouped_list.dart';
@@ -114,9 +116,7 @@ class _MorePageState extends ConsumerState<MorePage> {
         ],
       ),
       body: AppRefreshIndicator(
-        onRefresh: () => ref
-            .read(currentAccountSummaryControllerProvider.notifier)
-            .refresh(),
+        onRefresh: _handlePullToRefresh,
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
@@ -300,7 +300,7 @@ class _MorePageState extends ConsumerState<MorePage> {
         isCurrentOwner: () =>
             mounted && ref.read(verifiedSessionOwnerProvider) == owner,
       );
-      await _refreshAccountAfterVisit(owner);
+      unawaited(_refreshAccountAfterVisit(owner));
     } finally {
       if (mounted) setState(() => _openingMyContent = false);
     }
@@ -330,7 +330,7 @@ class _MorePageState extends ConsumerState<MorePage> {
           ),
         ),
       );
-      await _refreshAccountAfterVisit(owner);
+      unawaited(_refreshAccountAfterVisit(owner));
     } finally {
       if (mounted) setState(() => _openingMyCredits = false);
     }
@@ -357,6 +357,19 @@ class _MorePageState extends ConsumerState<MorePage> {
     }
   }
 
+  Future<void> _handlePullToRefresh() async {
+    final auth = ref.read(authSessionControllerProvider);
+    final session = auth.asData?.value;
+    final owner = ref.read(verifiedSessionOwnerProvider);
+    if (owner == null &&
+        !auth.isLoading &&
+        (auth.hasError || session?.verificationInconclusive == true)) {
+      await ref.read(authSessionControllerProvider.notifier).refresh();
+      if (!mounted) return;
+    }
+    await ref.read(currentAccountSummaryControllerProvider.notifier).refresh();
+  }
+
   Future<void> _refreshAccountAfterVisit(VerifiedSessionOwner? owner) async {
     // A different session already starts its own initial read. Do not refresh
     // that new account on behalf of the route opened by the previous owner.
@@ -365,7 +378,14 @@ class _MorePageState extends ConsumerState<MorePage> {
         ref.read(verifiedSessionOwnerProvider) != owner) {
       return;
     }
-    await ref.read(currentAccountSummaryControllerProvider.notifier).refresh();
+    try {
+      await ref
+          .read(currentAccountSummaryControllerProvider.notifier)
+          .refresh();
+    } on Object {
+      // Post-visit summary refresh is best-effort and must not surface an
+      // unhandled async error or block More navigation.
+    }
   }
 
   Future<void> _openUnusedImagesPage(
@@ -418,7 +438,7 @@ class _MorePageState extends ConsumerState<MorePage> {
       await Navigator.of(context).push<void>(
         MaterialPageRoute<void>(builder: (_) => const MyProfilePage()),
       );
-      await _refreshAccountAfterVisit(owner);
+      unawaited(_refreshAccountAfterVisit(owner));
     } finally {
       if (mounted) setState(() => _openingMyProfile = false);
     }

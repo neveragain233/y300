@@ -262,6 +262,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
     return CustomScrollView(
       key: const PageStorageKey<String>('history-timeline-scroll'),
       controller: _scrollController,
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       slivers: [
         for (final group in groups) ...[
           SliverToBoxAdapter(

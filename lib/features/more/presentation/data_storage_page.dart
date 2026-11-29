@@ -1,3 +1,5 @@
+import 'package:y300/features/backup/presentation/local_backup_ui_state.dart';
+import 'package:y300/features/backup/presentation/local_backup_section.dart';
 import 'package:y300/shared/widgets/app_grouped_list.dart';
 import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:y300/shared/widgets/eink_scroll_pager.dart';
@@ -52,6 +54,9 @@ class DataStoragePage extends ConsumerWidget {
                 ),
               ),
               data: (viewState) {
+                final busy =
+                    viewState.isUpdating ||
+                    ref.watch(localBackupUiStateProvider).isBusy;
                 return ListView(
                   key: const Key('data-storage-page-list'),
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
@@ -81,8 +86,85 @@ class DataStoragePage extends ConsumerWidget {
                       ),
                       const SizedBox(height: 16),
                     ],
-                    ...buildDataStorageDebugActionWidgets(
+                    AppGroupedSection(
+                      title: l10n.moreStorageCacheSectionTitle,
+                      dividerIndent: 16,
+                      children: [
+                        AppGroupedRow.content(
+                          key: const Key('data-storage-cache-usage'),
+                          title: Text(
+                            l10n.moreStorageClearCache,
+                            style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          subtitle: Text(
+                            formatDataStorageBytes(
+                              viewState.clearableCacheBytes,
+                            ),
+                            key: const Key('data-storage-clearable-cache-size'),
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                          ),
+                          trailing: FilledButton(
+                            key: const Key('data-storage-clear-cache-button'),
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(64, 48),
+                            ),
+                            onPressed: busy
+                                ? null
+                                : () => ref
+                                      .read(
+                                        dataStorageControllerProvider.notifier,
+                                      )
+                                      .clearCache(),
+                            child: Text(l10n.moreStorageClear),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _CacheLimitControl(
+                                valueBytes: viewState.cacheMaxBytes,
+                                enabled: !busy,
+                                onCommit: (bytes) => ref
+                                    .read(
+                                      dataStorageControllerProvider.notifier,
+                                    )
+                                    .updateCacheMaxBytes(bytes),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                l10n.moreStorageCacheDescription,
+                                key: const Key('data-storage-cache-hint'),
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                    ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    LocalBackupSection(
                       enabled: !viewState.isUpdating,
+                      onRestored: () => ref
+                          .read(dataStorageControllerProvider.notifier)
+                          .refreshAfterRestore(),
+                    ),
+                    buildDataStorageDebugOverview(viewState.usageReport, l10n),
+                    ...buildDataStorageDebugActionWidgets(
+                      enabled: !busy,
                       l10n: l10n,
                       onReloadUsage: () => ref
                           .read(dataStorageControllerProvider.notifier)
@@ -90,49 +172,6 @@ class DataStoragePage extends ConsumerWidget {
                       onExportDiagnostics: () => ref
                           .read(dataStorageControllerProvider.notifier)
                           .exportCacheDiagnostics(),
-                    ),
-                    AppGroupedRow.content(
-                      key: const Key('data-storage-cache-usage'),
-                      title: Text(
-                        l10n.moreStorageClearCache,
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      trailing: FilledButton(
-                        key: const Key('data-storage-clear-cache-button'),
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size(64, 48),
-                        ),
-                        onPressed: viewState.isUpdating
-                            ? null
-                            : () => ref
-                                  .read(dataStorageControllerProvider.notifier)
-                                  .clearCache(),
-                        child: Text(l10n.moreStorageClear),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      formatDataStorageBytes(viewState.clearableCacheBytes),
-                      key: const Key('data-storage-clearable-cache-size'),
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                    const SizedBox(height: 12),
-                    buildDataStorageDebugOverview(viewState.usageReport, l10n),
-                    const SizedBox(height: 8),
-                    _CacheLimitControl(
-                      valueBytes: viewState.cacheMaxBytes,
-                      enabled: !viewState.isUpdating,
-                      onCommit: (bytes) => ref
-                          .read(dataStorageControllerProvider.notifier)
-                          .updateCacheMaxBytes(bytes),
-                    ),
-                    Text(
-                      l10n.moreStorageCacheDescription,
-                      key: const Key('data-storage-cache-hint'),
-                      style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],
                 );

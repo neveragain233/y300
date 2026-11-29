@@ -202,9 +202,10 @@ List<Override> _moreAuthOverrides(
 ];
 
 class _AccountSummaryRepository implements CurrentAccountSummaryRepository {
-  _AccountSummaryRepository(this.currentData);
+  _AccountSummaryRepository(this.currentData, {this.beforeReturn});
 
   final CurrentUserProfileData Function() currentData;
+  final Future<void> Function(int readCount)? beforeReturn;
   int reads = 0;
 
   @override
@@ -224,6 +225,10 @@ class _AccountSummaryRepository implements CurrentAccountSummaryRepository {
     CacheLoadPolicy cachePolicy = CacheLoadPolicy.cacheFirst,
   }) async {
     reads++;
+    final gate = beforeReturn;
+    if (gate != null) {
+      await gate(reads);
+    }
     return DataReadSuccess(
       data: currentData(),
       capabilities: capabilities.toReadCapabilities(),
@@ -282,8 +287,10 @@ class _FakeUnusedImagesController
 }
 
 class _FakeAuthRepository implements AuthRepository {
-  _FakeAuthRepository({required bool isLoggedIn}) : _isLoggedIn = isLoggedIn;
+  _FakeAuthRepository({required bool isLoggedIn, this.failRefresh = false})
+    : _isLoggedIn = isLoggedIn;
   bool _isLoggedIn;
+  bool failRefresh;
   var logoutCount = 0;
   @override
   Future<ApiResult<SessionInfo>> login({
@@ -304,6 +311,11 @@ class _FakeAuthRepository implements AuthRepository {
 
   @override
   Future<ApiResult<SessionInfo>> refreshSession() async {
+    if (failRefresh) {
+      return const ApiFailure(
+        ApiError(type: ApiErrorType.network, message: 'network_unavailable'),
+      );
+    }
     return ApiSuccess(
       _isLoggedIn
           ? _session

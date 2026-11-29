@@ -1,3 +1,4 @@
+import 'package:y300/shared/widgets/transient_feedback.dart';
 import 'package:flutter/material.dart';
 import 'package:y300/l10n/app_localizations.dart';
 
@@ -17,19 +18,13 @@ SnackBar buildForumClipboardLinkSnackBar({
     ForumClipboardLinkKind.forum => l10n.clipboardLinkFoundForum,
     ForumClipboardLinkKind.blog => l10n.clipboardLinkFoundBlog,
   };
-  final content = Text(label);
-  return SnackBar(
-    // Consecutive presentations need fresh visibility and action state.
-    key: UniqueKey(),
-    behavior: SnackBarBehavior.floating,
-    dismissDirection: DismissDirection.down,
+  return TransientFeedbackStyle.capture(context).buildSnackBar(
+    label,
+    snackBarKey: UniqueKey(),
     duration: const Duration(seconds: 6),
-    // The SDK otherwise keeps snackbars with an action visible indefinitely.
-    persist: false,
-    showCloseIcon: false,
-    content: KeyedSubtree(
+    contentWrapper: (surface) => KeyedSubtree(
       key: const Key('forum-clipboard-link-notice'),
-      child: contentWrapper?.call(content) ?? content,
+      child: contentWrapper?.call(surface) ?? surface,
     ),
     onVisible: onVisible,
     action: SnackBarAction(

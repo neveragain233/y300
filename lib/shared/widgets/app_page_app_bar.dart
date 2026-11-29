@@ -1,3 +1,4 @@
+import 'package:y300/shared/widgets/scroll_to_top.dart';
 import 'package:flutter/material.dart';
 import 'package:y300/app/theme/app_system_ui.dart';
 import 'package:y300/shared/widgets/app_toolbar_actions.dart';
@@ -79,6 +80,7 @@ class AppPageAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.titleWidget,
     this.leading,
     this.titleSpacing,
+    this.scrollToTop = false,
     this.actions = const [],
     this.bottom,
   }) : assert(title != null || titleWidget != null);
@@ -87,6 +89,7 @@ class AppPageAppBar extends StatelessWidget implements PreferredSizeWidget {
   final Widget? titleWidget;
   final Widget? leading;
   final double? titleSpacing;
+  final bool scrollToTop;
   final List<Widget> actions;
   final PreferredSizeWidget? bottom;
 
@@ -100,6 +103,17 @@ class AppPageAppBar extends StatelessWidget implements PreferredSizeWidget {
     final scheme = theme.colorScheme;
     final surface = theme.scaffoldBackgroundColor;
     final canPop = ModalRoute.of(context)?.canPop ?? false;
+    final heading =
+        titleWidget ??
+        Text(
+          title!,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.titleLarge?.copyWith(
+            color: scheme.onSurface,
+            fontWeight: FontWeight.w600,
+          ),
+        );
     return AppBar(
       backgroundColor: surface,
       surfaceTintColor: Colors.transparent,
@@ -113,17 +127,7 @@ class AppPageAppBar extends StatelessWidget implements PreferredSizeWidget {
         top: surface,
         bottom: theme.navigationBarTheme.backgroundColor ?? surface,
       ),
-      title:
-          titleWidget ??
-          Text(
-            title!,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.titleLarge?.copyWith(
-              color: scheme.onSurface,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
+      title: scrollToTop ? AppBarScrollToTopTitle(child: heading) : heading,
       actions: actions.isEmpty ? null : [AppToolbarActions(children: actions)],
       bottom: bottom,
     );

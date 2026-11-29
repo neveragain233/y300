@@ -57,7 +57,7 @@ void _loadingCases() {
       (_, _, _) => response.future,
     );
     await tester.pumpWidget(_buildTestApp(repository));
-    await tester.pump(const Duration(milliseconds: 149));
+    await tester.pump(const Duration(milliseconds: 179));
     expect(find.byKey(AppLoadingState.indicatorKey), findsNothing);
     await tester.pump(const Duration(milliseconds: 1));
     expect(find.byKey(AppLoadingState.indicatorKey), findsOneWidget);

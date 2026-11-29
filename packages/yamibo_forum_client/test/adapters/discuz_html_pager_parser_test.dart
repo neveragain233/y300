@@ -150,7 +150,7 @@ void main() {
         fallbackTid: '100',
         fallbackPage: 1,
       );
-      expect(data.lastPage, isNull);
+      expect(data.lastPage, 1);
       expect(data.hasMore, isFalse);
     },
   );

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:y300/core/media/image_downscale_policy.dart';
+import 'package:y300/core/motion/app_motion.dart';
 import 'package:y300/features/cache/domain/models/forum_image_load_spec.dart';
 import 'package:y300/features/cache/domain/models/image_cache_models.dart';
 import 'package:y300/features/cache/domain/services/forum_image_dimension_index.dart';
@@ -401,10 +402,15 @@ class _FirstFrameFadeImageState extends State<_FirstFrameFadeImage> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(_duration, () {
-    // Keep the current fade running through layout and dimension rebuilds.
-    widget.fade.markPresented(widget.identity);
-  });
+  Widget build(BuildContext context) {
+    final duration = AppMotion.reduceMotion(context)
+        ? Duration.zero
+        : _duration;
+    return widget.builder(duration, () {
+      // Keep the current fade running through layout and dimension rebuilds.
+      widget.fade.markPresented(widget.identity);
+    });
+  }
 }
 
 final class _CacheImageWorkScope implements ForumImageWorkScope {

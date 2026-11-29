@@ -110,6 +110,7 @@ class _ProfileBlogPageState extends ConsumerState<ProfileBlogPage> {
       builder: (context, state, _) => Scaffold(
         backgroundColor: palette.background,
         appBar: AppPageAppBar(
+          scrollToTop: true,
           leading: adaptiveDetailBackButton(context),
           title: l10n.profileBlogTitle,
           actions: [

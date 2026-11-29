@@ -1,3 +1,5 @@
+import 'package:y300/shared/widgets/scroll_to_top.dart';
+
 import 'dart:async';
 
 import 'package:y300/features/messages/application/message_channel_access_controller.dart';
@@ -576,9 +578,19 @@ class _MainShellPageState extends ConsumerState<MainShellPage> {
     });
   }
 
+  final _scrollRoots = {
+    for (final tab in MainShellDestination.values) tab: GlobalKey(),
+  };
+
   void _reselectDestination(MainShellDestination destination) {
     FocusManager.instance.primaryFocus?.unfocus();
-    unawaited(_browsers[destination]?.resetToRoot());
+    final browser = _browsers[destination];
+    if (browser?.canResetToRoot == true) {
+      unawaited(browser!.resetToRoot());
+      return;
+    }
+    final root = _scrollRoots[destination]?.currentContext;
+    if (root != null) scrollVisibleVerticalToTop(root);
   }
 
   MainShellDestination _resolveCurrentDestination(
@@ -624,7 +636,10 @@ class _MainShellPageState extends ConsumerState<MainShellPage> {
             key: ValueKey<String>('main-shell-page-${destination.name}'),
             child: TickerMode(
               enabled: isActive,
-              child: _buildPage(destination, isActive: isActive),
+              child: KeyedSubtree(
+                key: _scrollRoots[destination],
+                child: _buildPage(destination, isActive: isActive),
+              ),
             ),
           );
         })

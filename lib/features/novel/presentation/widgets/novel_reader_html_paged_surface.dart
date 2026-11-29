@@ -2531,6 +2531,7 @@ class _NovelReaderPagedPage extends ConsumerStatefulWidget {
 
 class _NovelReaderPagedPageState extends ConsumerState<_NovelReaderPagedPage> {
   late NovelReadingImageTracker _imageTracker;
+  var _imageFade = ForumHtmlImageFadeState();
   Object? _hostIdentity;
   int _reportGeneration = 0;
   bool _bodyBuilt = false;
@@ -2578,6 +2579,7 @@ class _NovelReaderPagedPageState extends ConsumerState<_NovelReaderPagedPage> {
     _reportGeneration += 1;
     _imageTracker.dispose();
     _imageTracker = NovelReadingImageTracker((_) => _forwardReadiness());
+    _imageFade = ForumHtmlImageFadeState();
     _bodyBuilt = false;
     _reportedReady = null;
     _innerMetrics = null;
@@ -2692,6 +2694,7 @@ class _NovelReaderPagedPageState extends ConsumerState<_NovelReaderPagedPage> {
                 threadId: widget.episode.sourceTid,
                 imageReferer: widget.imageReferer,
                 imageCacheOwnerId: widget.episode.sourceTid,
+                imageFade: _imageFade,
               );
       host = NovelReadingImageHost(delegate: delegate, tracker: _imageTracker);
     }

@@ -1,3 +1,4 @@
+import 'package:y300/shared/widgets/network_content_reveal.dart';
 import 'package:y300/features/messages/application/message_channel_access_controller.dart';
 import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:y300/shared/widgets/app_page_app_bar.dart';
@@ -397,28 +398,38 @@ class _ResolvedForumHomeBody extends ConsumerWidget {
     final state = ref.watch(forumHomeControllerProvider);
     final mode = ref.watch(appServerContentConversionModeProvider);
     final projectionAsync = ref.watch(forumHomeContentProjectionProvider);
-    return state.when(
-      loading: () => AppLoadingState(
-        key: const Key('forum-home-loading'),
-        label: l10n.commonLoading,
-      ),
-      error: (error, _) => AppErrorState(
-        message: ForumTextResolver.homeLoadFailure(l10n, error),
-        retryLabel: l10n.commonRetry,
-        retryKey: const Key('forum-home-retry-button'),
-        onRetry: () => ref
-            .read(forumHomeControllerProvider.notifier)
-            .refresh(forceNetwork: true),
-      ),
-      data: (data) => _ForumHomeContent(
-        state: data,
-        projection: _projectionOrRaw(
-          data.viewData,
-          mode: mode,
-          candidate: projectionAsync.asData?.value,
+    return NetworkContentReveal(
+      isLoading: state.isLoading && !state.hasValue,
+      hasContent: state.hasValue,
+      preferFadeIn: switch (state.value?.readMetadata?.origin) {
+        DataReadOrigin.network ||
+        DataReadOrigin.cachedDocumentFallback ||
+        DataReadOrigin.mixed => true,
+        _ => false,
+      },
+      child: state.when(
+        loading: () => AppLoadingState(
+          key: const Key('forum-home-loading'),
+          label: l10n.commonLoading,
         ),
-        imageReferer: imageReferer,
-        isActive: isActive,
+        error: (error, _) => AppErrorState(
+          message: ForumTextResolver.homeLoadFailure(l10n, error),
+          retryLabel: l10n.commonRetry,
+          retryKey: const Key('forum-home-retry-button'),
+          onRetry: () => ref
+              .read(forumHomeControllerProvider.notifier)
+              .refresh(forceNetwork: true),
+        ),
+        data: (data) => _ForumHomeContent(
+          state: data,
+          projection: _projectionOrRaw(
+            data.viewData,
+            mode: mode,
+            candidate: projectionAsync.asData?.value,
+          ),
+          imageReferer: imageReferer,
+          isActive: isActive,
+        ),
       ),
     );
   }

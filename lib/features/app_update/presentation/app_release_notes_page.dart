@@ -1,3 +1,6 @@
+import 'package:y300/shared/widgets/delayed_loading_status.dart';
+import 'package:y300/shared/widgets/network_content_reveal.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -42,7 +45,12 @@ class _AppReleaseNotesPageState extends ConsumerState<AppReleaseNotesPage> {
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 720),
-              child: _buildBody(context),
+              child: NetworkContentReveal(
+                identity: widget.installedVersion,
+                isLoading: _isLoading,
+                hasContent: _result is AppReleaseNotesAvailable,
+                child: _buildBody(context),
+              ),
             ),
           ),
         ),
@@ -52,9 +60,11 @@ class _AppReleaseNotesPageState extends ConsumerState<AppReleaseNotesPage> {
 
   Widget _buildBody(BuildContext context) {
     if (_isLoading) {
-      return const KeyedSubtree(
-        key: Key('app-release-notes-loading'),
-        child: AppCenteredLoadingView(strokeWidth: 2.4),
+      return const DelayedLoadingView(
+        child: KeyedSubtree(
+          key: Key('app-release-notes-loading'),
+          child: AppCenteredLoadingView(strokeWidth: 2.4),
+        ),
       );
     }
 

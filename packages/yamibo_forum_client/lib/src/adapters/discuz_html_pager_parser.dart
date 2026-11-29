@@ -1,11 +1,10 @@
-// ignore_for_file: public_member_api_docs
-
 import 'dart:math' as math;
 
 import 'package:html/dom.dart' as html_dom;
 
 /// Parsed Discuz `.pg` pagination metadata.
 final class DiscuzHtmlPager {
+  /// Creates resolved Discuz pagination bounds.
   const DiscuzHtmlPager({
     required this.currentPage,
     required this.lastPage,
@@ -14,12 +13,22 @@ final class DiscuzHtmlPager {
     required this.hasPager,
   });
 
+  /// Current one-based page number.
   final int currentPage;
+
+  /// Exact final page number when known.
   final int? lastPage;
+
+  /// Validated previous-page link, when available.
   final String? previousPageUrl;
+
+  /// Validated next-page link, when available.
   final String? nextPageUrl;
+
+  /// Whether the document supplied a `.pg` pager container.
   final bool hasPager;
 
+  /// Whether pagination evidence indicates a later page exists.
   bool get hasMore =>
       nextPageUrl != null || (lastPage != null && lastPage! > currentPage);
 }
