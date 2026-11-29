@@ -6,6 +6,7 @@ import 'package:y300/features/content_filter/domain/models/blocked_thread.dart';
 import 'package:y300/l10n/app_localizations.dart';
 import 'package:y300/shared/widgets/app_grouped_list.dart';
 import 'package:y300/shared/widgets/app_page_app_bar.dart';
+import 'package:y300/shared/widgets/eink_scroll_pager.dart';
 import 'package:y300/shared/widgets/transient_feedback.dart';
 
 /// 已屏蔽帖子子页：只展示本地屏蔽的帖子并提供解除入口。
@@ -27,31 +28,33 @@ class _BlockedThreadsPageState extends ConsumerState<BlockedThreadsPage> {
     return Scaffold(
       key: const Key('blocked-threads-page'),
       appBar: AppPageAppBar(title: l10n.contentFilterThreadsSection),
-      body: SafeArea(
-        top: false,
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
-            child: ListView(
-              key: const Key('content-filter-blocked-threads-list'),
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-              children: asyncRules.when(
-                loading: () => const [
-                  Padding(
-                    padding: EdgeInsets.all(24),
-                    child: AppCenteredLoadingView(),
-                  ),
-                ],
-                error: (_, _) => [
-                  _BlockedThreadsLoadFailure(
-                    message: l10n.contentFilterLoadFailed,
-                    onRetry: () => ref
-                        .read(blockedThreadsControllerProvider.notifier)
-                        .reload(),
-                  ),
-                ],
-                data: (rules) => _buildThreadSection(l10n, rules),
+      body: EInkScrollPager(
+        child: SafeArea(
+          top: false,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: ListView(
+                key: const Key('content-filter-blocked-threads-list'),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                children: asyncRules.when(
+                  loading: () => const [
+                    Padding(
+                      padding: EdgeInsets.all(24),
+                      child: AppCenteredLoadingView(),
+                    ),
+                  ],
+                  error: (_, _) => [
+                    _BlockedThreadsLoadFailure(
+                      message: l10n.contentFilterLoadFailed,
+                      onRetry: () => ref
+                          .read(blockedThreadsControllerProvider.notifier)
+                          .reload(),
+                    ),
+                  ],
+                  data: (rules) => _buildThreadSection(l10n, rules),
+                ),
               ),
             ),
           ),

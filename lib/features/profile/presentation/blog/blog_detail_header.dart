@@ -1,7 +1,37 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:y300/features/profile/presentation/blog/blog_content_projection.dart';
+import 'package:y300/features/profile/presentation/blog/blog_content_projection_provider.dart';
 import 'package:y300/features/thread/presentation/widgets/thread_detail_theme.dart';
 import 'package:y300/l10n/app_localizations.dart';
 import 'package:y300/shared/widgets/forum_metric_pill.dart';
+import 'package:yamibo_forum_client/yamibo_forum_client_contracts.dart';
+
+class BlogDetailTitle extends ConsumerWidget {
+  const BlogDetailTitle({
+    super.key,
+    required this.data,
+    required this.initialTitle,
+  });
+
+  final UserBlogDetailData? data;
+  final String? initialTitle;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final title = data?.title ?? initialTitle;
+    if (title == null) {
+      return Text(AppLocalizations.of(context).profileBlogTitle);
+    }
+    final display = watchBlogDisplayText(
+      ref,
+      data == null
+          ? BlogContentSource(text: [title])
+          : BlogContentSource.article(data!),
+    );
+    return Text(display.text(title));
+  }
+}
 
 class BlogDetailHeader extends StatelessWidget {
   const BlogDetailHeader({

@@ -8,6 +8,7 @@ import 'package:y300/features/app_update/data/providers/app_update_providers.dar
 import 'package:y300/features/app_update/domain/models/app_release_notes_load_result.dart';
 import 'package:y300/l10n/app_localizations.dart';
 import 'package:y300/shared/widgets/app_page_app_bar.dart';
+import 'package:y300/shared/widgets/eink_scroll_pager.dart';
 
 class AppReleaseNotesPage extends ConsumerStatefulWidget {
   const AppReleaseNotesPage({super.key, required this.installedVersion});
@@ -36,11 +37,13 @@ class _AppReleaseNotesPageState extends ConsumerState<AppReleaseNotesPage> {
       appBar: AppPageAppBar(
         title: AppLocalizations.of(context).moreAboutReleaseNotes,
       ),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: _buildBody(context),
+      body: EInkScrollPager(
+        child: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: _buildBody(context),
+            ),
           ),
         ),
       ),

@@ -21,6 +21,7 @@ import 'package:y300/features/messages/presentation/widgets/message_read_status.
 import 'package:y300/features/messages/presentation/widgets/private_message_editor.dart';
 import 'package:y300/l10n/app_localizations.dart';
 import 'package:y300/shared/widgets/app_page_app_bar.dart';
+import 'package:y300/shared/widgets/eink_scroll_pager.dart';
 
 typedef MessageLinkOpener = void Function(BuildContext context, String url);
 
@@ -334,30 +335,34 @@ class _ConversationTimelineState extends State<_ConversationTimeline> {
           // there must not start a latest-page refresh that cancels pagination.
           notificationPredicate: (notification) =>
               notification.depth == 0 && !widget.controller.hasMore,
-          child: ConversationHistoryLoader(
-            controller: widget.controller,
-            scrollController: _scroll,
-            child: ConversationScrollView(
-              key: const Key('private-conversation-list'),
-              controller: _scroll,
-              center: _center,
-              slivers: [
-                SliverList.builder(
-                  itemCount: newer.length,
-                  itemBuilder: (_, index) => bubble(newer[index]),
-                ),
-                SliverList.builder(
-                  key: _center,
-                  itemCount:
-                      history.length + (widget.controller.hasMore ? 1 : 0),
-                  itemBuilder: (context, index) => index < history.length
-                      ? bubble(history[index])
-                      : ConversationHistoryEntry(
-                          key: const Key('conversation-history-entry'),
-                          controller: widget.controller,
-                        ),
-                ),
-              ],
+          child: EInkScrollPager(
+            controller: _scroll,
+            edgeTapAllowed: false,
+            child: ConversationHistoryLoader(
+              controller: widget.controller,
+              scrollController: _scroll,
+              child: ConversationScrollView(
+                key: const Key('private-conversation-list'),
+                controller: _scroll,
+                center: _center,
+                slivers: [
+                  SliverList.builder(
+                    itemCount: newer.length,
+                    itemBuilder: (_, index) => bubble(newer[index]),
+                  ),
+                  SliverList.builder(
+                    key: _center,
+                    itemCount:
+                        history.length + (widget.controller.hasMore ? 1 : 0),
+                    itemBuilder: (context, index) => index < history.length
+                        ? bubble(history[index])
+                        : ConversationHistoryEntry(
+                            key: const Key('conversation-history-entry'),
+                            controller: widget.controller,
+                          ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

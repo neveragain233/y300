@@ -208,6 +208,15 @@ abstract interface class DetailChapterDownloadAdapter {
   Future<void> downloadAll({required String workId});
 }
 
+/// 面向电纸书离线阅读的渐进下载可选能力。
+abstract interface class DetailProgressiveChapterDownloadAdapter {
+  Future<int> downloadNextUnread({required String workId, int count = 5});
+
+  Future<int> downloadUnreadCount({required String workId});
+
+  Future<int> downloadAllCount({required String workId});
+}
+
 /// Optional queue-backed activity state for chapter download controls.
 ///
 /// Enqueuing is intentionally short-lived, while the button busy state must

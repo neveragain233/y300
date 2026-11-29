@@ -10,6 +10,7 @@ import 'package:y300/app/navigation/main_navigation_group_presentation.dart';
 import 'package:y300/app/navigation/main_navigation_settings.dart';
 import 'package:y300/app/navigation/main_navigation_settings_controller.dart';
 import 'package:y300/l10n/app_localizations.dart';
+import 'package:y300/shared/widgets/eink_scroll_pager.dart';
 import 'package:y300/shared/widgets/app_grouped_list.dart';
 import 'package:y300/shared/widgets/app_page_app_bar.dart';
 import 'package:y300/shared/widgets/app_select_menu.dart';
@@ -96,113 +97,117 @@ class NavigationManagementPage extends ConsumerWidget {
                     ),
                   ),
                   Expanded(
-                    child: ReorderableListView.builder(
-                      key: const Key('navigation-management-list'),
-                      buildDefaultDragHandles: false,
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      itemCount: order.length,
-                      onReorderItem: state.isSaving
-                          ? (_, _) {}
-                          : (oldIndex, newIndex) => unawaited(
-                              _runMutation(
-                                context,
-                                () =>
-                                    controller.reorderGroup(oldIndex, newIndex),
+                    child: EInkScrollPager(
+                      child: ReorderableListView.builder(
+                        key: const Key('navigation-management-list'),
+                        buildDefaultDragHandles: false,
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        itemCount: order.length,
+                        onReorderItem: state.isSaving
+                            ? (_, _) {}
+                            : (oldIndex, newIndex) => unawaited(
+                                _runMutation(
+                                  context,
+                                  () => controller.reorderGroup(
+                                    oldIndex,
+                                    newIndex,
+                                  ),
+                                ),
                               ),
+                        itemBuilder: (context, index) {
+                          final destination = order[index];
+                          final blocked =
+                              channelDisabled &&
+                              destination == MainNavigationGroup.messages;
+                          final visible =
+                              !blocked &&
+                              MainNavigationGrouping.members(destination)
+                                  .any(state.settings.isVisible);
+                          return Padding(
+                            key: ValueKey<String>(
+                              'navigation-management-item-${destination.name}',
                             ),
-                      itemBuilder: (context, index) {
-                        final destination = order[index];
-                        final blocked =
-                            channelDisabled &&
-                            destination == MainNavigationGroup.messages;
-                        final visible =
-                            !blocked &&
-                            MainNavigationGrouping.members(destination)
-                                .any(state.settings.isVisible);
-                        return Padding(
-                          key: ValueKey<String>(
-                            'navigation-management-item-${destination.name}',
-                          ),
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                          child: AppGroupedSection(
-                            margin: EdgeInsets.zero,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: AppGroupedRow(
-                                      key: ValueKey<String>(
-                                        'navigation-management-open-${destination.name}',
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                            child: AppGroupedSection(
+                              margin: EdgeInsets.zero,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: AppGroupedRow(
+                                        key: ValueKey<String>(
+                                          'navigation-management-open-${destination.name}',
+                                        ),
+                                        subtitle: blocked
+                                            ? l10n.messageChannelClosed
+                                            : null,
+                                        enabled: !blocked,
+                                        onTap: blocked
+                                            ? null
+                                            : () => Navigator.of(context).push(
+                                                ref.read(
+                                                  mainDestinationRouteFactoryProvider,
+                                                )(
+                                                  MainNavigationGrouping.members(
+                                                    destination,
+                                                  ).first,
+                                                ),
+                                              ),
+                                        leading: Icon(destination.icon),
+                                        title: destination.localizedLabel(l10n),
                                       ),
-                                      subtitle: blocked
-                                          ? l10n.messageChannelClosed
-                                          : null,
-                                      enabled: !blocked,
-                                      onTap: blocked
-                                          ? null
-                                          : () => Navigator.of(context).push(
-                                              ref.read(
-                                                mainDestinationRouteFactoryProvider,
-                                              )(
-                                                MainNavigationGrouping.members(
-                                                  destination,
-                                                ).first,
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsetsDirectional.only(
+                                        end: 16,
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          AppSwitch(
+                                            key: ValueKey<String>(
+                                              'navigation-management-visible-${destination.name}',
+                                            ),
+                                            value: visible,
+                                            onChanged: blocked || state.isSaving
+                                                ? null
+                                                : (nextVisible) => unawaited(
+                                                    _runMutation(
+                                                      context,
+                                                      () => controller
+                                                          .setGroupVisibility(
+                                                            destination,
+                                                            nextVisible,
+                                                          ),
+                                                    ),
+                                                  ),
+                                          ),
+                                          Tooltip(
+                                            message: l10n
+                                                .moreNavigationDragToReorder,
+                                            child: ReorderableDragStartListener(
+                                              key: ValueKey<String>(
+                                                'navigation-management-drag-${destination.name}',
+                                              ),
+                                              index: index,
+                                              enabled:
+                                                  !blocked && !state.isSaving,
+                                              child: const Padding(
+                                                padding: EdgeInsets.all(12),
+                                                child: Icon(Icons.drag_handle),
                                               ),
                                             ),
-                                      leading: Icon(destination.icon),
-                                      title: destination.localizedLabel(l10n),
-                                    ),
-                                  ),
-                                  Padding(
-                                    padding: const EdgeInsetsDirectional.only(
-                                      end: 16,
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        AppSwitch(
-                                          key: ValueKey<String>(
-                                            'navigation-management-visible-${destination.name}',
                                           ),
-                                          value: visible,
-                                          onChanged: blocked || state.isSaving
-                                              ? null
-                                              : (nextVisible) => unawaited(
-                                                  _runMutation(
-                                                    context,
-                                                    () => controller
-                                                        .setGroupVisibility(
-                                                          destination,
-                                                          nextVisible,
-                                                        ),
-                                                  ),
-                                                ),
-                                        ),
-                                        Tooltip(
-                                          message:
-                                              l10n.moreNavigationDragToReorder,
-                                          child: ReorderableDragStartListener(
-                                            key: ValueKey<String>(
-                                              'navigation-management-drag-${destination.name}',
-                                            ),
-                                            index: index,
-                                            enabled:
-                                                !blocked && !state.isSaving,
-                                            child: const Padding(
-                                              padding: EdgeInsets.all(12),
-                                              child: Icon(Icons.drag_handle),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        );
-                      },
+                                  ],
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
                     ),
                   ),
                 ],

@@ -8,6 +8,8 @@ import 'package:y300/app/localization/app_prism_ui_localizations.dart';
 import 'package:y300/app/settings/app_appearance_controller.dart';
 import 'package:y300/app/settings/app_appearance_settings.dart';
 import 'package:y300/core/eink/eink_mode_scope.dart';
+import 'package:y300/core/eink/eink_paging_router.dart';
+import 'package:y300/features/reader_shared/presentation/reader_preferences/hardware_page_keys_provider.dart';
 import 'package:y300/app/settings/bold_font_provider.dart';
 import 'package:y300/app/settings/app_glass_level.dart';
 import 'package:y300/app/startup/blacklist_sync_host.dart';
@@ -38,6 +40,9 @@ class Y300App extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final clipboard = ref.watch(forumClipboardRuntimeProvider);
     clipboard.configureUpdatePrompt(enableAppUpdatePrompt);
+    final hardwarePageKeys =
+        ref.watch(hardwarePageKeysEnabledProvider).value ?? false;
+    ref.read(eInkPagingRouterProvider).setHardwareKeysEnabled(hardwarePageKeys);
     final settings = ref
         .watch(appAppearanceControllerProvider)
         .maybeWhen(

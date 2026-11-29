@@ -10,6 +10,7 @@ import 'package:y300/features/comic/domain/repositories/comic_catalog_directory_
 import 'package:y300/features/comic/domain/services/bulk_download_use_case.dart';
 import 'package:y300/features/comic/domain/services/comic_consecutive_op_post_parser.dart';
 import 'package:y300/features/comic/domain/services/comic_download_queue.dart';
+import 'package:y300/features/comic/domain/services/comic_progressive_download_policy.dart';
 import 'package:y300/features/comic/domain/services/comic_episode_discovery_service.dart';
 import 'package:y300/features/comic/domain/services/comic_incremental_episode_discovery.dart';
 import 'package:y300/features/comic/domain/services/comic_post_parsing_engine.dart';
@@ -804,6 +805,18 @@ class _RecordingComicDownloadQueue implements ComicDownloadQueue {
 
   @override
   Future<void> retry(int taskId) async {}
+
+  @override
+  Future<void> retryAllFailed() async {}
+
+  @override
+  Future<void> pause() async {}
+
+  @override
+  Future<void> resume() async {}
+
+  @override
+  Future<void> setPaceTier(ComicDownloadPaceTier tier) async {}
 
   @override
   Future<void> start() async {}

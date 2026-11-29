@@ -7,6 +7,7 @@ import 'package:y300/l10n/app_localizations.dart';
 import 'package:y300/shared/widgets/app_grouped_list.dart';
 import 'package:y300/shared/widgets/app_page_app_bar.dart';
 import 'package:y300/shared/widgets/app_text_input.dart';
+import 'package:y300/shared/widgets/eink_scroll_pager.dart';
 import 'package:y300/shared/widgets/y300_page_scaffold.dart';
 
 /// 新样式“编辑作品信息”二级页面：整合基本信息、作品简介与章节管理入口。
@@ -214,160 +215,162 @@ class _UnifiedDetailWorkEditPageState extends State<UnifiedDetailWorkEditPage> {
           ),
         ],
       ),
-      body: ListView(
-        key: const Key('unified-detail-metadata-sheet'),
-        padding: EdgeInsets.fromLTRB(
-          16,
-          8,
-          16,
-          MediaQuery.viewInsetsOf(context).bottom + 24,
-        ),
-        children: [
-          if (hasMetadataFields)
+      body: EInkScrollPager(
+        child: ListView(
+          key: const Key('unified-detail-metadata-sheet'),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            8,
+            16,
+            MediaQuery.viewInsetsOf(context).bottom + 24,
+          ),
+          children: [
+            if (hasMetadataFields)
+              AppGroupedSection(
+                title: l10n.libraryDetailWorkInfoSection,
+                margin: EdgeInsets.zero,
+                dividerIndent: 16,
+                children: [
+                  if (widget.fields.contains(LibraryMetadataField.title))
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: AppTextInput(
+                        key: const Key('unified-detail-custom-title-input'),
+                        controller: _titleController,
+                        label: LibraryDetailTextResolver.metadataField(
+                          l10n,
+                          LibraryMetadataField.title,
+                          moduleKey: widget.moduleKey,
+                        ),
+                        helperText: widget.titleSourceText,
+                      ),
+                    ),
+                  if (widget.fields.contains(LibraryMetadataField.author))
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: AppTextInput(
+                        key: const Key('unified-detail-custom-author-input'),
+                        controller: _authorController,
+                        label: LibraryDetailTextResolver.metadataField(
+                          l10n,
+                          LibraryMetadataField.author,
+                          moduleKey: widget.moduleKey,
+                        ),
+                        helperText: widget.authorSourceText,
+                      ),
+                    ),
+                  if (widget.fields.contains(
+                    LibraryMetadataField.translationGroup,
+                  ))
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          AppTextInput(
+                            key: const Key('unified-detail-custom-group-input'),
+                            controller: _groupController,
+                            label: LibraryDetailTextResolver.metadataField(
+                              l10n,
+                              LibraryMetadataField.translationGroup,
+                              moduleKey: widget.moduleKey,
+                            ),
+                            helperText: _isNovel && defaultTranslator != null
+                                ? l10n.libraryDetailTranslatorHelperWithDefault(
+                                    defaultTranslator,
+                                  )
+                                : widget.groupSourceText,
+                            onChanged: _onTranslatorChanged,
+                          ),
+                          if (showRestoreTranslator) ...[
+                            const SizedBox(height: 6),
+                            Align(
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: TextButton(
+                                key: const Key(
+                                  'unified-detail-restore-default-translator',
+                                ),
+                                onPressed: _restoreDefaultTranslator,
+                                child: Text(l10n.libraryDetailRestoreDefault),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  if (widget.fields.contains(LibraryMetadataField.originalWork))
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: AppTextInput(
+                        key: const Key(
+                          'unified-detail-custom-original-work-input',
+                        ),
+                        controller: _originalWorkController,
+                        label: LibraryDetailTextResolver.metadataField(
+                          l10n,
+                          LibraryMetadataField.originalWork,
+                          moduleKey: widget.moduleKey,
+                        ),
+                        helperText: l10n.libraryDetailOriginalWorkHint,
+                      ),
+                    ),
+                  if (widget.fields.contains(LibraryMetadataField.searchTitle))
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: AppTextInput(
+                        key: const Key(
+                          'unified-detail-custom-search-title-input',
+                        ),
+                        controller: _searchController,
+                        label: LibraryDetailTextResolver.metadataField(
+                          l10n,
+                          LibraryMetadataField.searchTitle,
+                          moduleKey: widget.moduleKey,
+                        ),
+                        helperText: l10n.libraryDetailMetadataSearchHelp,
+                      ),
+                    ),
+                ],
+              ),
+            if (hasMetadataFields) const SizedBox(height: 16),
             AppGroupedSection(
-              title: l10n.libraryDetailWorkInfoSection,
+              title: l10n.libraryDetailIntroSection,
               margin: EdgeInsets.zero,
               dividerIndent: 16,
               children: [
-                if (widget.fields.contains(LibraryMetadataField.title))
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: AppTextInput(
-                      key: const Key('unified-detail-custom-title-input'),
-                      controller: _titleController,
-                      label: LibraryDetailTextResolver.metadataField(
-                        l10n,
-                        LibraryMetadataField.title,
-                        moduleKey: widget.moduleKey,
-                      ),
-                      helperText: widget.titleSourceText,
-                    ),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: AppTextInput(
+                    key: const Key('unified-detail-intro-input'),
+                    controller: _introController,
+                    minLines: 4,
+                    maxLines: null,
+                    hintText: l10n.libraryDetailIntroHint,
                   ),
-                if (widget.fields.contains(LibraryMetadataField.author))
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: AppTextInput(
-                      key: const Key('unified-detail-custom-author-input'),
-                      controller: _authorController,
-                      label: LibraryDetailTextResolver.metadataField(
-                        l10n,
-                        LibraryMetadataField.author,
-                        moduleKey: widget.moduleKey,
-                      ),
-                      helperText: widget.authorSourceText,
-                    ),
-                  ),
-                if (widget.fields.contains(
-                  LibraryMetadataField.translationGroup,
-                ))
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        AppTextInput(
-                          key: const Key('unified-detail-custom-group-input'),
-                          controller: _groupController,
-                          label: LibraryDetailTextResolver.metadataField(
-                            l10n,
-                            LibraryMetadataField.translationGroup,
-                            moduleKey: widget.moduleKey,
-                          ),
-                          helperText: _isNovel && defaultTranslator != null
-                              ? l10n.libraryDetailTranslatorHelperWithDefault(
-                                  defaultTranslator,
-                                )
-                              : widget.groupSourceText,
-                          onChanged: _onTranslatorChanged,
-                        ),
-                        if (showRestoreTranslator) ...[
-                          const SizedBox(height: 6),
-                          Align(
-                            alignment: AlignmentDirectional.centerEnd,
-                            child: TextButton(
-                              key: const Key(
-                                'unified-detail-restore-default-translator',
-                              ),
-                              onPressed: _restoreDefaultTranslator,
-                              child: Text(l10n.libraryDetailRestoreDefault),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                if (widget.fields.contains(LibraryMetadataField.originalWork))
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: AppTextInput(
-                      key: const Key(
-                        'unified-detail-custom-original-work-input',
-                      ),
-                      controller: _originalWorkController,
-                      label: LibraryDetailTextResolver.metadataField(
-                        l10n,
-                        LibraryMetadataField.originalWork,
-                        moduleKey: widget.moduleKey,
-                      ),
-                      helperText: l10n.libraryDetailOriginalWorkHint,
-                    ),
-                  ),
-                if (widget.fields.contains(LibraryMetadataField.searchTitle))
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: AppTextInput(
-                      key: const Key(
-                        'unified-detail-custom-search-title-input',
-                      ),
-                      controller: _searchController,
-                      label: LibraryDetailTextResolver.metadataField(
-                        l10n,
-                        LibraryMetadataField.searchTitle,
-                        moduleKey: widget.moduleKey,
-                      ),
-                      helperText: l10n.libraryDetailMetadataSearchHelp,
-                    ),
-                  ),
+                ),
               ],
             ),
-          if (hasMetadataFields) const SizedBox(height: 16),
-          AppGroupedSection(
-            title: l10n.libraryDetailIntroSection,
-            margin: EdgeInsets.zero,
-            dividerIndent: 16,
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: AppTextInput(
-                  key: const Key('unified-detail-intro-input'),
-                  controller: _introController,
-                  minLines: 4,
-                  maxLines: null,
-                  hintText: l10n.libraryDetailIntroHint,
-                ),
+            if (widget.onOpenChapterManagement != null) ...[
+              const SizedBox(height: 16),
+              AppGroupedSection(
+                title: l10n.libraryDetailChaptersSection,
+                margin: EdgeInsets.zero,
+                children: [
+                  AppGroupedRow(
+                    key: const Key('unified-detail-manage-chapters'),
+                    leading: const Icon(Icons.checklist),
+                    title: l10n.libraryDetailManageChapters,
+                    subtitle: l10n.libraryDetailChapterCountSummary(
+                      _chapterCount,
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: _openChapterManagement,
+                  ),
+                ],
               ),
             ],
-          ),
-          if (widget.onOpenChapterManagement != null) ...[
-            const SizedBox(height: 16),
-            AppGroupedSection(
-              title: l10n.libraryDetailChaptersSection,
-              margin: EdgeInsets.zero,
-              children: [
-                AppGroupedRow(
-                  key: const Key('unified-detail-manage-chapters'),
-                  leading: const Icon(Icons.checklist),
-                  title: l10n.libraryDetailManageChapters,
-                  subtitle: l10n.libraryDetailChapterCountSummary(
-                    _chapterCount,
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: _openChapterManagement,
-                ),
-              ],
-            ),
           ],
-        ],
+        ),
       ),
     );
   }

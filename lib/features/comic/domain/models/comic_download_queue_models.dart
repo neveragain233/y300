@@ -1,10 +1,26 @@
+import 'package:y300/features/comic/domain/services/comic_progressive_download_policy.dart';
+
 enum ComicDownloadQueueStatus { pending, running, cancelRequested, failed }
+
+enum ComicDownloadQueuePhase {
+  idle,
+  running,
+  batchResting,
+  rateLimitCooling,
+  pausedByUser,
+  pausedByAccessDenied,
+  pausedInBackground,
+  pausedOffline,
+}
 
 enum ComicDownloadFailureCode {
   workUnavailable,
   episodeUnavailable,
   noImages,
   imageDownloadFailed,
+  rateLimited,
+  accessDenied,
+  networkTransient,
   storageFailed,
   unknown,
 }
@@ -94,9 +110,21 @@ final class ComicDownloadQueueEntry {
 }
 
 final class ComicDownloadQueueSnapshot {
-  const ComicDownloadQueueSnapshot({required this.entries});
+  const ComicDownloadQueueSnapshot({
+    required this.entries,
+    this.phase = ComicDownloadQueuePhase.idle,
+    this.nextResumeAt,
+    this.batchCompletedImages = 0,
+    this.batchImageLimit = 40,
+    this.paceTier = ComicDownloadPaceTier.steady,
+  });
 
   final List<ComicDownloadQueueEntry> entries;
+  final ComicDownloadQueuePhase phase;
+  final DateTime? nextResumeAt;
+  final int batchCompletedImages;
+  final int batchImageLimit;
+  final ComicDownloadPaceTier paceTier;
 
   ComicDownloadQueueEntry? get activeEntry {
     for (final entry in entries) {

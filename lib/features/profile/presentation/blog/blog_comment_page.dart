@@ -17,6 +17,7 @@ import 'package:y300/shared/widgets/adaptive_panel.dart';
 import 'package:y300/shared/services/localized_error_summary.dart';
 import 'package:y300/shared/widgets/app_confirm_dialog.dart';
 import 'package:y300/shared/widgets/app_page_app_bar.dart';
+import 'package:y300/shared/widgets/eink_scroll_pager.dart';
 import 'package:yamibo_forum_client/yamibo_forum_client_contracts.dart';
 
 String blogCommentActionLabel(
@@ -223,85 +224,91 @@ class _BlogCommentPageState extends ConsumerState<BlogCommentPage> {
                   ),
             body: SafeArea(
               bottom: false,
-              child: CustomScrollView(
-                key: const Key('blog-comment-scroll'),
-                slivers: [
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (state.busy) ...[
-                            const SizedBox(height: 12),
-                            Semantics(
-                              liveRegion: true,
-                              child: Text(
-                                state.phase == BlogCommentPhase.preparing
-                                    ? l10n.profileBlogPreparingComment
-                                    : l10n.profileBlogSubmittingComment,
-                                style: TextStyle(color: native.supportingText),
+              child: EInkScrollPager(
+                edgeTapAllowed: false,
+                child: CustomScrollView(
+                  key: const Key('blog-comment-scroll'),
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (state.busy) ...[
+                              const SizedBox(height: 12),
+                              Semantics(
+                                liveRegion: true,
+                                child: Text(
+                                  state.phase == BlogCommentPhase.preparing
+                                      ? l10n.profileBlogPreparingComment
+                                      : l10n.profileBlogSubmittingComment,
+                                  style: TextStyle(
+                                    color: native.supportingText,
+                                  ),
+                                ),
                               ),
-                            ),
-                            if (!MediaQuery.disableAnimationsOf(context)) ...[
-                              const SizedBox(height: 8),
-                              const AppLinearLoadingBar(),
+                              if (!MediaQuery.disableAnimationsOf(context)) ...[
+                                const SizedBox(height: 8),
+                                const AppLinearLoadingBar(),
+                              ],
+                              const SizedBox(height: 12),
                             ],
-                            const SizedBox(height: 12),
-                          ],
-                          if (state.phase == BlogCommentPhase.expired) ...[
-                            const SizedBox(height: 16),
-                            Text(
-                              l10n.profileBlogCommentSessionChanged,
-                              style: TextStyle(color: native.body),
-                            ),
-                          ] else ...[
-                            if (deleting) ...[
+                            if (state.phase == BlogCommentPhase.expired) ...[
                               const SizedBox(height: 16),
                               Text(
-                                l10n.profileBlogDeleteCommentBody,
+                                l10n.profileBlogCommentSessionChanged,
                                 style: TextStyle(color: native.body),
                               ),
-                            ],
-                            if (state.phase == BlogCommentPhase.unknown) ...[
-                              const SizedBox(height: 12),
-                              Semantics(
-                                liveRegion: true,
-                                child: Text(
-                                  l10n.profileBlogCommentOutcomeUnknown,
+                            ] else ...[
+                              if (deleting) ...[
+                                const SizedBox(height: 16),
+                                Text(
+                                  l10n.profileBlogDeleteCommentBody,
                                   style: TextStyle(color: native.body),
                                 ),
-                              ),
-                            ] else if (state.failure != null) ...[
-                              const SizedBox(height: 12),
-                              Semantics(
-                                liveRegion: true,
-                                child: Text(
-                                  _failureText(l10n, state.failure),
-                                  style: TextStyle(color: native.body),
+                              ],
+                              if (state.phase == BlogCommentPhase.unknown) ...[
+                                const SizedBox(height: 12),
+                                Semantics(
+                                  liveRegion: true,
+                                  child: Text(
+                                    l10n.profileBlogCommentOutcomeUnknown,
+                                    style: TextStyle(color: native.body),
+                                  ),
                                 ),
-                              ),
+                              ] else if (state.failure != null) ...[
+                                const SizedBox(height: 12),
+                                Semantics(
+                                  liveRegion: true,
+                                  child: Text(
+                                    _failureText(l10n, state.failure),
+                                    style: TextStyle(color: native.body),
+                                  ),
+                                ),
+                              ],
                             ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                  if (state.phase != BlogCommentPhase.expired && !deleting) ...[
-                    if (state.replyTo case final comment?)
-                      SliverToBoxAdapter(
-                        child: BlogCommentReplyContext(comment: comment),
+                    if (state.phase != BlogCommentPhase.expired &&
+                        !deleting) ...[
+                      if (state.replyTo case final comment?)
+                        SliverToBoxAdapter(
+                          child: BlogCommentReplyContext(comment: comment),
+                        ),
+                      SliverFillRemaining(
+                        child: _inputWasEditable
+                            ? BlogCommentInput(
+                                controller: _input,
+                                editorKey: _editorKey,
+                              )
+                            : const SizedBox.expand(),
                       ),
-                    SliverFillRemaining(
-                      child: _inputWasEditable
-                          ? BlogCommentInput(
-                              controller: _input,
-                              editorKey: _editorKey,
-                            )
-                          : const SizedBox.expand(),
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),

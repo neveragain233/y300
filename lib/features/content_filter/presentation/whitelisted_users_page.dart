@@ -8,6 +8,7 @@ import 'package:y300/features/content_filter/application/whitelisted_users_contr
 import 'package:y300/features/content_filter/domain/models/whitelisted_user.dart';
 import 'package:y300/l10n/app_localizations.dart';
 import 'package:y300/shared/widgets/adaptive_panel.dart';
+import 'package:y300/shared/widgets/eink_scroll_pager.dart';
 import 'package:y300/shared/widgets/app_grouped_list.dart';
 import 'package:y300/shared/widgets/app_page_app_bar.dart';
 import 'package:y300/shared/widgets/app_text_input.dart';
@@ -42,84 +43,91 @@ class _WhitelistedUsersPageState extends ConsumerState<WhitelistedUsersPage> {
           ),
         ],
       ),
-      body: SafeArea(
-        top: false,
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
-            child: asyncUsers.when(
-              loading: () => const AppCenteredLoadingView(),
-              error: (_, _) => Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        l10n.contentFilterLoadFailed,
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 12),
-                      FilledButton(
-                        key: const Key('content-filter-whitelist-retry-button'),
-                        onPressed: () =>
-                            ref.invalidate(whitelistedUsersControllerProvider),
-                        child: Text(l10n.commonRetry),
-                      ),
-                    ],
+      body: EInkScrollPager(
+        child: SafeArea(
+          top: false,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: asyncUsers.when(
+                loading: () => const AppCenteredLoadingView(),
+                error: (_, _) => Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          l10n.contentFilterLoadFailed,
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 12),
+                        FilledButton(
+                          key: const Key(
+                            'content-filter-whitelist-retry-button',
+                          ),
+                          onPressed: () => ref.invalidate(
+                            whitelistedUsersControllerProvider,
+                          ),
+                          child: Text(l10n.commonRetry),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              data: (users) => ListView(
-                key: const Key('content-filter-whitelisted-users-list'),
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                children: [
-                  AppGroupedSection(
-                    title: l10n.contentFilterWhitelistedUsersHint,
-                    children: [
-                      if (users.isEmpty)
-                        Padding(
-                          key: const Key('content-filter-whitelist-user-empty'),
-                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
-                          child: Text(
-                            l10n.contentFilterWhitelistedUsersEmpty,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
+                data: (users) => ListView(
+                  key: const Key('content-filter-whitelisted-users-list'),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                  children: [
+                    AppGroupedSection(
+                      title: l10n.contentFilterWhitelistedUsersHint,
+                      children: [
+                        if (users.isEmpty)
+                          Padding(
+                            key: const Key(
+                              'content-filter-whitelist-user-empty',
                             ),
-                          ),
-                        )
-                      else
-                        for (final user in users)
-                          AppGroupedRow(
-                            key: Key(
-                              'content-filter-whitelist-user-${user.uid}',
+                            padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
+                            child: Text(
+                              l10n.contentFilterWhitelistedUsersEmpty,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
                             ),
-                            leading: const Icon(Icons.verified_user_outlined),
-                            title: user.username.isNotEmpty
-                                ? user.username
-                                : 'UID ${user.uid}',
-                            subtitle: user.username.isNotEmpty
-                                ? 'UID ${user.uid}'
-                                : null,
-                            trailing: TextButton(
+                          )
+                        else
+                          for (final user in users)
+                            AppGroupedRow(
                               key: Key(
-                                'content-filter-delete-whitelist-user-${user.uid}',
+                                'content-filter-whitelist-user-${user.uid}',
                               ),
-                              style: TextButton.styleFrom(
-                                minimumSize: const Size(56, 48),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
+                              leading: const Icon(Icons.verified_user_outlined),
+                              title: user.username.isNotEmpty
+                                  ? user.username
+                                  : 'UID ${user.uid}',
+                              subtitle: user.username.isNotEmpty
+                                  ? 'UID ${user.uid}'
+                                  : null,
+                              trailing: TextButton(
+                                key: Key(
+                                  'content-filter-delete-whitelist-user-${user.uid}',
                                 ),
+                                style: TextButton.styleFrom(
+                                  minimumSize: const Size(56, 48),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                  ),
+                                ),
+                                onPressed: () => unawaited(_removeUser(user)),
+                                child: Text(l10n.contentFilterKeywordDelete),
                               ),
-                              onPressed: () => unawaited(_removeUser(user)),
-                              child: Text(l10n.contentFilterKeywordDelete),
                             ),
-                          ),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

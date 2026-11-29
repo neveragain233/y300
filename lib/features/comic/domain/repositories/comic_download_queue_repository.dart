@@ -27,9 +27,18 @@ abstract interface class ComicDownloadQueueRepository {
     required DateTime now,
   });
 
+  Future<void> requeueWithProgress({
+    required int id,
+    required int completedImages,
+    required int? totalImages,
+    required DateTime now,
+  });
+
   Future<void> requestCancel({required int id, required DateTime now});
 
   Future<void> retry({required int id, required DateTime now});
+
+  Future<void> retryAllFailed({required DateTime now});
 
   Future<void> delete(int id);
 

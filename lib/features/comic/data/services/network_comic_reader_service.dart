@@ -37,6 +37,8 @@ class NetworkComicReaderService implements ComicReaderService {
       failure: (failure) => ComicEpisodeImagesFetchFailed(
         reason: _mapDataReadFailureReason(failure.kind),
         message: failure.diagnosticMessage,
+        errorCode: failure.code,
+        statusCode: failure.statusCode,
       ),
     );
   }
@@ -99,6 +101,8 @@ class NetworkComicReaderService implements ComicReaderService {
         cacheKey: result.cacheKey,
         bytes: result.bytes,
         fromCache: result.fromCache,
+        failureKind: result.failureKind,
+        statusCode: result.statusCode,
       );
     }
 

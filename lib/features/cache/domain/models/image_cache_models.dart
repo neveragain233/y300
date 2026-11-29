@@ -183,6 +183,20 @@ class CachedImageRecord {
   }
 }
 
+enum ImageCacheFailureKind {
+  securityChallenge,
+  accessDenied,
+  rateLimited,
+  timeout,
+  network,
+  notFound,
+  unauthorized,
+  invalidContent,
+  server,
+  cancelled,
+  unknown,
+}
+
 class CachedImageResult {
   const CachedImageResult({
     required this.success,
@@ -193,6 +207,8 @@ class CachedImageResult {
     this.width,
     this.height,
     this.handoff,
+    this.failureKind,
+    this.statusCode,
   });
 
   final bool success;
@@ -203,6 +219,8 @@ class CachedImageResult {
   final int? width;
   final int? height;
   final ImageCacheResourceHandoff? handoff;
+  final ImageCacheFailureKind? failureKind;
+  final int? statusCode;
 
   static const CachedImageResult failed = CachedImageResult(success: false);
 }

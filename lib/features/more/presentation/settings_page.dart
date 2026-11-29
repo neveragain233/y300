@@ -31,6 +31,7 @@ import 'package:y300/l10n/app_localizations.dart';
 import 'package:y300/shared/widgets/app_grouped_list.dart';
 import 'package:y300/shared/widgets/app_page_app_bar.dart';
 import 'package:y300/shared/widgets/app_switch_row.dart';
+import 'package:y300/shared/widgets/eink_scroll_pager.dart';
 import 'package:y300/shared/widgets/transient_feedback.dart';
 
 /// 全屏设置主页：把原先散在“我的”里的应用偏好收敛为四个分组。
@@ -91,275 +92,282 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           ),
         ],
       ),
-      body: SafeArea(
-        top: false,
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
-            child: SingleChildScrollView(
-              key: const Key('settings-page-list'),
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _anchor(
-                    SettingsSearchTarget.settingsDisplayInterface,
-                    AppGroupedSection(
-                      title: l10n.settingsSectionDisplayInterface,
-                      margin: EdgeInsets.zero,
-                      children: [
-                        AppGroupedRow(
-                          key: const Key('more-appearance-entry'),
-                          leading: const Icon(Icons.palette_outlined),
-                          title: l10n.appearanceTitle,
-                          showChevron: true,
-                          onTap: () => _pushPage(const AppearancePage()),
-                        ),
-                        AppGroupedRow(
-                          key: const Key('more-eink-entry'),
-                          leading: const Icon(
-                            Icons.chrome_reader_mode_outlined,
-                          ),
-                          title: l10n.appearanceEInkSectionTitle,
-                          subtitle: appearance.eInkMode
-                              ? l10n.eInkStatusEnabled
-                              : l10n.eInkStatusDisabled,
-                          showChevron: true,
-                          onTap: () => _pushPage(const EInkSettingsPage()),
-                        ),
-                        AppGroupedRow(
-                          key: const Key('more-navigation-management-entry'),
-                          leading: const Icon(Icons.view_week_outlined),
-                          title: l10n.moreNavigationManagement,
-                          enabled: navigationReady,
-                          showChevron: true,
-                          onTap: navigationReady
-                              ? () =>
-                                    _pushPage(const NavigationManagementPage())
-                              : null,
-                        ),
-                      ],
-                    ),
-                  ),
-                  _anchor(
-                    SettingsSearchTarget.settingsReadingPosts,
-                    AppGroupedSection(
-                      title: l10n.settingsSectionReadingPosts,
-                      margin: EdgeInsets.zero,
-                      children: [
-                        AppGroupedRow(
-                          key: const Key('more-thread-controls-entry'),
-                          leading: const Icon(Icons.touch_app_outlined),
-                          title: l10n.threadControlsTitle,
-                          showChevron: true,
-                          onTap: () =>
-                              _pushPage(const ThreadControlsSettingsPage()),
-                        ),
-                        AppSwitchRow(
-                          key: const Key('settings-expand-ratings-by-default'),
-                          leading: const Icon(Icons.favorite_outline),
-                          title: l10n.threadExpandRatingsByDefault,
-                          subtitle: l10n.threadExpandRatingsByDefaultHint,
-                          disabled: controlsPreferences == null,
-                          value:
-                              controlsPreferences?.expandRatingsByDefault ??
-                              true,
-                          onChanged: controlsPreferences == null
-                              ? null
-                              : (value) => unawaited(
-                                  _saveThreadPreferences(
-                                    context,
-                                    l10n,
-                                    controlsPreferences.copyWith(
-                                      expandRatingsByDefault: value,
-                                    ),
-                                  ),
-                                ),
-                        ),
-                        AppSwitchRow(
-                          key: const Key('settings-restore-active-reader'),
-                          title: l10n.restoreActiveReader,
-                          leading: const Icon(Icons.auto_stories_outlined),
-                          value:
-                              ref
-                                  .watch(restoreReaderPreferenceProvider)
-                                  .value ??
-                              false,
-                          disabled: !ref
-                              .watch(restoreReaderPreferenceProvider)
-                              .hasValue,
-                          onChanged: (enabled) async {
-                            try {
-                              await ref
-                                  .read(
-                                    restoreReaderPreferenceProvider.notifier,
-                                  )
-                                  .set(enabled);
-                            } catch (_) {
-                              if (context.mounted) {
-                                showTransientSnackBar(
-                                  context,
-                                  l10n.threadControlsSaveFailed,
-                                );
-                              }
-                            }
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: AppGroupedSection(
-                      margin: EdgeInsets.zero,
-                      children: [
-                        AppGroupedRow(
-                          key: const Key('more-content-filter-entry'),
-                          leading: const Icon(Icons.visibility_off_outlined),
-                          title: l10n.contentFilterEntry,
-                          showChevron: true,
-                          onTap: _pushContentFilter,
-                        ),
-                      ],
-                    ),
-                  ),
-                  _anchor(
-                    SettingsSearchTarget.settingsGeneral,
-                    AppGroupedSection(
-                      title: l10n.settingsSectionGeneral,
-                      margin: EdgeInsets.zero,
-                      children: [
-                        AppGroupedRow(
-                          key: const Key('settings-language-entry'),
-                          leading: const Icon(Icons.translate_outlined),
-                          title: l10n.appLanguageSectionTitle,
-                          subtitle: _languageLabel(
-                            l10n,
-                            appearance.languagePreference,
-                          ),
-                          onTap: () => _pickLanguage(context, l10n),
-                        ),
-                        AppGroupedRow(
-                          leading: const Icon(Icons.open_in_browser),
-                          key: const Key('settings-external-browser'),
-                          title: l10n.externalBrowserPreference,
-                          subtitle: externalBrowser == true
-                              ? l10n.externalBrowserStandalone
-                              : l10n.externalBrowserInApp,
-                          enabled: externalBrowser != null,
-                          onTap: externalBrowser == null
-                              ? null
-                              : () async {
-                                  final next = await showAppFormDialog<bool>(
-                                    context: context,
-                                    title: l10n.externalBrowserPreference,
-                                    actions: [
-                                      for (final value in [false, true])
-                                        AppDialogAction(
-                                          label: value
-                                              ? l10n.externalBrowserStandalone
-                                              : l10n.externalBrowserInApp,
-                                          onPressed: () => Navigator.of(
-                                            context,
-                                            rootNavigator: true,
-                                          ).pop(value),
-                                        ),
-                                    ],
-                                  );
-                                  if (next == null || !mounted) return;
-                                  try {
-                                    await ref
-                                        .read(
-                                          externalBrowserPreferenceProvider
-                                              .notifier,
-                                        )
-                                        .set(next);
-                                  } catch (_) {
-                                    if (context.mounted) {
-                                      showTransientSnackBar(
-                                        context,
-                                        l10n.threadControlsSaveFailed,
-                                      );
-                                    }
-                                  }
-                                },
-                        ),
-                        AppSwitchRow(
-                          key: const Key('settings-message-channel-disabled'),
-                          leading: const Icon(Icons.notifications_off_outlined),
-                          title: l10n.messageChannelDisable,
-                          subtitle: l10n.messageChannelDisableHint,
-                          value: access.value ?? false,
-                          disabled: !access.hasValue,
-                          onChanged: (value) async {
-                            try {
-                              await ref
-                                  .read(messageChannelAccessProvider.notifier)
-                                  .setDisabled(value);
-                            } catch (_) {
-                              if (context.mounted) {
-                                showTransientSnackBar(
-                                  context,
-                                  l10n.threadControlsSaveFailed,
-                                );
-                              }
-                            }
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                  _anchor(
-                    SettingsSearchTarget.settingsNetworkStorage,
-                    AppGroupedSection(
-                      title: l10n.settingsSectionNetworkStorage,
-                      margin: EdgeInsets.zero,
-                      children: [
-                        AppSwitchRow(
-                          key: const Key('settings-cache-only'),
-                          title: l10n.networkForceCache,
-                          leading: const Icon(Icons.offline_bolt_outlined),
-                          value: ref.watch(forumAvailabilityProvider).forced,
-                          onChanged: ref
-                              .read(forumAvailabilityProvider)
-                              .setManual,
-                        ),
-                        AppGroupedRow(
-                          key: const Key('more-data-storage-entry'),
-                          leading: const Icon(Icons.storage_outlined),
-                          title: l10n.moreDataAndStorage,
-                          showChevron: true,
-                          onTap: () => _pushPage(const DataStoragePage()),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: AppGroupedSection(
-                      margin: EdgeInsets.zero,
-                      children: [
-                        AppGroupedRow(
-                          key: const Key('more-about-entry'),
-                          leading: const Icon(Icons.info_outline),
-                          title: l10n.moreAbout,
-                          showChevron: true,
-                          onTap: () => _pushPage(const AboutPage()),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (debugTiles.isNotEmpty)
+      body: EInkScrollPager(
+        child: SafeArea(
+          top: false,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: SingleChildScrollView(
+                key: const Key('settings-page-list'),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                     _anchor(
-                      SettingsSearchTarget.settingsDebug,
+                      SettingsSearchTarget.settingsDisplayInterface,
                       AppGroupedSection(
-                        title: l10n.settingsSectionDebug,
+                        title: l10n.settingsSectionDisplayInterface,
                         margin: EdgeInsets.zero,
-                        children: debugTiles,
+                        children: [
+                          AppGroupedRow(
+                            key: const Key('more-appearance-entry'),
+                            leading: const Icon(Icons.palette_outlined),
+                            title: l10n.appearanceTitle,
+                            showChevron: true,
+                            onTap: () => _pushPage(const AppearancePage()),
+                          ),
+                          AppGroupedRow(
+                            key: const Key('more-eink-entry'),
+                            leading: const Icon(
+                              Icons.chrome_reader_mode_outlined,
+                            ),
+                            title: l10n.appearanceEInkSectionTitle,
+                            subtitle: appearance.eInkMode
+                                ? l10n.eInkStatusEnabled
+                                : l10n.eInkStatusDisabled,
+                            showChevron: true,
+                            onTap: () => _pushPage(const EInkSettingsPage()),
+                          ),
+                          AppGroupedRow(
+                            key: const Key('more-navigation-management-entry'),
+                            leading: const Icon(Icons.view_week_outlined),
+                            title: l10n.moreNavigationManagement,
+                            enabled: navigationReady,
+                            showChevron: true,
+                            onTap: navigationReady
+                                ? () => _pushPage(
+                                    const NavigationManagementPage(),
+                                  )
+                                : null,
+                          ),
+                        ],
                       ),
                     ),
-                ],
+                    _anchor(
+                      SettingsSearchTarget.settingsReadingPosts,
+                      AppGroupedSection(
+                        title: l10n.settingsSectionReadingPosts,
+                        margin: EdgeInsets.zero,
+                        children: [
+                          AppGroupedRow(
+                            key: const Key('more-thread-controls-entry'),
+                            leading: const Icon(Icons.touch_app_outlined),
+                            title: l10n.threadControlsTitle,
+                            showChevron: true,
+                            onTap: () =>
+                                _pushPage(const ThreadControlsSettingsPage()),
+                          ),
+                          AppSwitchRow(
+                            key: const Key(
+                              'settings-expand-ratings-by-default',
+                            ),
+                            leading: const Icon(Icons.favorite_outline),
+                            title: l10n.threadExpandRatingsByDefault,
+                            subtitle: l10n.threadExpandRatingsByDefaultHint,
+                            disabled: controlsPreferences == null,
+                            value:
+                                controlsPreferences?.expandRatingsByDefault ??
+                                true,
+                            onChanged: controlsPreferences == null
+                                ? null
+                                : (value) => unawaited(
+                                    _saveThreadPreferences(
+                                      context,
+                                      l10n,
+                                      controlsPreferences.copyWith(
+                                        expandRatingsByDefault: value,
+                                      ),
+                                    ),
+                                  ),
+                          ),
+                          AppSwitchRow(
+                            key: const Key('settings-restore-active-reader'),
+                            title: l10n.restoreActiveReader,
+                            leading: const Icon(Icons.auto_stories_outlined),
+                            value:
+                                ref
+                                    .watch(restoreReaderPreferenceProvider)
+                                    .value ??
+                                false,
+                            disabled: !ref
+                                .watch(restoreReaderPreferenceProvider)
+                                .hasValue,
+                            onChanged: (enabled) async {
+                              try {
+                                await ref
+                                    .read(
+                                      restoreReaderPreferenceProvider.notifier,
+                                    )
+                                    .set(enabled);
+                              } catch (_) {
+                                if (context.mounted) {
+                                  showTransientSnackBar(
+                                    context,
+                                    l10n.threadControlsSaveFailed,
+                                  );
+                                }
+                              }
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: AppGroupedSection(
+                        margin: EdgeInsets.zero,
+                        children: [
+                          AppGroupedRow(
+                            key: const Key('more-content-filter-entry'),
+                            leading: const Icon(Icons.visibility_off_outlined),
+                            title: l10n.contentFilterEntry,
+                            showChevron: true,
+                            onTap: _pushContentFilter,
+                          ),
+                        ],
+                      ),
+                    ),
+                    _anchor(
+                      SettingsSearchTarget.settingsGeneral,
+                      AppGroupedSection(
+                        title: l10n.settingsSectionGeneral,
+                        margin: EdgeInsets.zero,
+                        children: [
+                          AppGroupedRow(
+                            key: const Key('settings-language-entry'),
+                            leading: const Icon(Icons.translate_outlined),
+                            title: l10n.appLanguageSectionTitle,
+                            subtitle: _languageLabel(
+                              l10n,
+                              appearance.languagePreference,
+                            ),
+                            onTap: () => _pickLanguage(context, l10n),
+                          ),
+                          AppGroupedRow(
+                            leading: const Icon(Icons.open_in_browser),
+                            key: const Key('settings-external-browser'),
+                            title: l10n.externalBrowserPreference,
+                            subtitle: externalBrowser == true
+                                ? l10n.externalBrowserStandalone
+                                : l10n.externalBrowserInApp,
+                            enabled: externalBrowser != null,
+                            onTap: externalBrowser == null
+                                ? null
+                                : () async {
+                                    final next = await showAppFormDialog<bool>(
+                                      context: context,
+                                      title: l10n.externalBrowserPreference,
+                                      actions: [
+                                        for (final value in [false, true])
+                                          AppDialogAction(
+                                            label: value
+                                                ? l10n.externalBrowserStandalone
+                                                : l10n.externalBrowserInApp,
+                                            onPressed: () => Navigator.of(
+                                              context,
+                                              rootNavigator: true,
+                                            ).pop(value),
+                                          ),
+                                      ],
+                                    );
+                                    if (next == null || !mounted) return;
+                                    try {
+                                      await ref
+                                          .read(
+                                            externalBrowserPreferenceProvider
+                                                .notifier,
+                                          )
+                                          .set(next);
+                                    } catch (_) {
+                                      if (context.mounted) {
+                                        showTransientSnackBar(
+                                          context,
+                                          l10n.threadControlsSaveFailed,
+                                        );
+                                      }
+                                    }
+                                  },
+                          ),
+                          AppSwitchRow(
+                            key: const Key('settings-message-channel-disabled'),
+                            leading: const Icon(
+                              Icons.notifications_off_outlined,
+                            ),
+                            title: l10n.messageChannelDisable,
+                            subtitle: l10n.messageChannelDisableHint,
+                            value: access.value ?? false,
+                            disabled: !access.hasValue,
+                            onChanged: (value) async {
+                              try {
+                                await ref
+                                    .read(messageChannelAccessProvider.notifier)
+                                    .setDisabled(value);
+                              } catch (_) {
+                                if (context.mounted) {
+                                  showTransientSnackBar(
+                                    context,
+                                    l10n.threadControlsSaveFailed,
+                                  );
+                                }
+                              }
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                    _anchor(
+                      SettingsSearchTarget.settingsNetworkStorage,
+                      AppGroupedSection(
+                        title: l10n.settingsSectionNetworkStorage,
+                        margin: EdgeInsets.zero,
+                        children: [
+                          AppSwitchRow(
+                            key: const Key('settings-cache-only'),
+                            title: l10n.networkForceCache,
+                            leading: const Icon(Icons.offline_bolt_outlined),
+                            value: ref.watch(forumAvailabilityProvider).forced,
+                            onChanged: ref
+                                .read(forumAvailabilityProvider)
+                                .setManual,
+                          ),
+                          AppGroupedRow(
+                            key: const Key('more-data-storage-entry'),
+                            leading: const Icon(Icons.storage_outlined),
+                            title: l10n.moreDataAndStorage,
+                            showChevron: true,
+                            onTap: () => _pushPage(const DataStoragePage()),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: AppGroupedSection(
+                        margin: EdgeInsets.zero,
+                        children: [
+                          AppGroupedRow(
+                            key: const Key('more-about-entry'),
+                            leading: const Icon(Icons.info_outline),
+                            title: l10n.moreAbout,
+                            showChevron: true,
+                            onTap: () => _pushPage(const AboutPage()),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (debugTiles.isNotEmpty)
+                      _anchor(
+                        SettingsSearchTarget.settingsDebug,
+                        AppGroupedSection(
+                          title: l10n.settingsSectionDebug,
+                          margin: EdgeInsets.zero,
+                          children: debugTiles,
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),

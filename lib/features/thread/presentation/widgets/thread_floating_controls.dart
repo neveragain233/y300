@@ -476,24 +476,61 @@ class _ThreadFloatingControlsState extends State<ThreadFloatingControls> {
               : forward
               ? l10n.threadControlsNextPost
               : l10n.threadControlsPreviousPost;
+          final enabled =
+              widget.hasContent && widget.navigation.canMove(forward);
+          final icon = Icon(
+            endAction
+                ? Icons.vertical_align_top
+                : forward
+                ? Icons.keyboard_arrow_down
+                : Icons.keyboard_arrow_up,
+            semanticLabel: label,
+          );
+          if (!forward) {
+            return Tooltip(
+              message: label,
+              excludeFromSemantics: true,
+              triggerMode: TooltipTriggerMode.manual,
+              child: TextButton(
+                key: const Key('thread-previous-post-button'),
+                style:
+                    TextButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                      fixedSize: const Size(48, 48),
+                      padding: EdgeInsets.zero,
+                      foregroundColor: foreground,
+                      splashFactory: NoSplash.splashFactory,
+                      overlayColor: Colors.transparent,
+                      animationDuration: Duration.zero,
+                    ).copyWith(
+                      backgroundColor: reduceMotion
+                          ? WidgetStateProperty.resolveWith(
+                              (states) => states.contains(WidgetState.pressed)
+                                  ? foreground.withValues(alpha: .10)
+                                  : Colors.transparent,
+                            )
+                          : const WidgetStatePropertyAll(Colors.transparent),
+                    ),
+                onPressed: enabled
+                    ? () =>
+                          widget.navigation.move(false, animate: !reduceMotion)
+                    : null,
+                onLongPress: enabled
+                    ? () => widget.navigation.topOrPrevious(
+                        animate: !reduceMotion,
+                      )
+                    : null,
+                child: icon,
+              ),
+            );
+          }
           return IconButton(
-            key: Key(
-              forward
-                  ? 'thread-next-post-button'
-                  : 'thread-previous-post-button',
-            ),
+            key: const Key('thread-next-post-button'),
             tooltip: label,
-            onPressed: widget.hasContent && widget.navigation.canMove(forward)
-                ? () => widget.navigation.move(forward, animate: !reduceMotion)
+            onPressed: enabled
+                ? () => widget.navigation.move(true, animate: !reduceMotion)
                 : null,
-            icon: Icon(
-              endAction
-                  ? Icons.vertical_align_top
-                  : forward
-                  ? Icons.keyboard_arrow_down
-                  : Icons.keyboard_arrow_up,
-              semanticLabel: label,
-            ),
+            icon: icon,
           );
         }
 

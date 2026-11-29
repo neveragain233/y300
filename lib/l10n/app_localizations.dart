@@ -12125,6 +12125,174 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'该用户已在网页黑名单中，请先移出黑名单后再加入白名单'**
   String get contentFilterWhitelistedUserBlacklistedError;
+
+  /// No description provided for @comicDownloadRateLimited.
+  ///
+  /// In zh, this message translates to:
+  /// **'触发原站限流或安全校验，已自动冷却等待'**
+  String get comicDownloadRateLimited;
+
+  /// No description provided for @comicDownloadAccessDenied.
+  ///
+  /// In zh, this message translates to:
+  /// **'原站拒绝访问，队列已暂停'**
+  String get comicDownloadAccessDenied;
+
+  /// No description provided for @comicDownloadNetworkTransient.
+  ///
+  /// In zh, this message translates to:
+  /// **'网络波动，将自动重试'**
+  String get comicDownloadNetworkTransient;
+
+  /// No description provided for @comicProgressiveDownloadNextFive.
+  ///
+  /// In zh, this message translates to:
+  /// **'渐进缓存接下来 5 话'**
+  String get comicProgressiveDownloadNextFive;
+
+  /// No description provided for @comicProgressiveDownloadUnread.
+  ///
+  /// In zh, this message translates to:
+  /// **'渐进缓存全部未读'**
+  String get comicProgressiveDownloadUnread;
+
+  /// No description provided for @comicProgressiveDownloadAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'渐进缓存全部章节'**
+  String get comicProgressiveDownloadAll;
+
+  /// No description provided for @comicProgressiveDownloadEnqueued.
+  ///
+  /// In zh, this message translates to:
+  /// **'已加入 {count} 话到渐进缓存队列'**
+  String comicProgressiveDownloadEnqueued(int count);
+
+  /// No description provided for @comicProgressiveDownloadNoneAvailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有需要缓存的章节'**
+  String get comicProgressiveDownloadNoneAvailable;
+
+  /// No description provided for @comicProgressiveQueueTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'渐进缓存控制'**
+  String get comicProgressiveQueueTitle;
+
+  /// No description provided for @comicProgressivePaceTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'缓存节奏'**
+  String get comicProgressivePaceTitle;
+
+  /// No description provided for @comicProgressivePaceSteady.
+  ///
+  /// In zh, this message translates to:
+  /// **'稳妥（默认）'**
+  String get comicProgressivePaceSteady;
+
+  /// No description provided for @comicProgressivePaceSteadyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'单图间隔 3–5 秒，每 40 张休整约 50 秒'**
+  String get comicProgressivePaceSteadyHint;
+
+  /// No description provided for @comicProgressivePaceGentle.
+  ///
+  /// In zh, this message translates to:
+  /// **'极缓'**
+  String get comicProgressivePaceGentle;
+
+  /// No description provided for @comicProgressivePaceGentleHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'单图间隔 5–8 秒，每 25 张休整约 90 秒'**
+  String get comicProgressivePaceGentleHint;
+
+  /// No description provided for @comicProgressiveResume.
+  ///
+  /// In zh, this message translates to:
+  /// **'继续'**
+  String get comicProgressiveResume;
+
+  /// No description provided for @comicProgressivePause.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂停'**
+  String get comicProgressivePause;
+
+  /// No description provided for @comicProgressiveRetryAllFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'重试全部失败任务（{count}）'**
+  String comicProgressiveRetryAllFailed(int count);
+
+  /// No description provided for @comicProgressiveStatusIdle.
+  ///
+  /// In zh, this message translates to:
+  /// **'队列空闲'**
+  String get comicProgressiveStatusIdle;
+
+  /// No description provided for @comicProgressiveStatusRunning.
+  ///
+  /// In zh, this message translates to:
+  /// **'渐进缓存中 · 本批 {completed}/{limit} 张'**
+  String comicProgressiveStatusRunning(int completed, int limit);
+
+  /// No description provided for @comicProgressiveStatusBatchResting.
+  ///
+  /// In zh, this message translates to:
+  /// **'本批完成，休整中'**
+  String get comicProgressiveStatusBatchResting;
+
+  /// No description provided for @comicProgressiveStatusRateLimitCooling.
+  ///
+  /// In zh, this message translates to:
+  /// **'触发原站限流，冷却中'**
+  String get comicProgressiveStatusRateLimitCooling;
+
+  /// No description provided for @comicProgressiveStatusPausedByUser.
+  ///
+  /// In zh, this message translates to:
+  /// **'已手动暂停'**
+  String get comicProgressiveStatusPausedByUser;
+
+  /// No description provided for @comicProgressiveStatusPausedByAccessDenied.
+  ///
+  /// In zh, this message translates to:
+  /// **'原站拒绝访问，已暂停'**
+  String get comicProgressiveStatusPausedByAccessDenied;
+
+  /// No description provided for @comicProgressiveStatusPausedInBackground.
+  ///
+  /// In zh, this message translates to:
+  /// **'后台暂缓中'**
+  String get comicProgressiveStatusPausedInBackground;
+
+  /// No description provided for @comicProgressiveStatusPausedOffline.
+  ///
+  /// In zh, this message translates to:
+  /// **'离线模式已暂停'**
+  String get comicProgressiveStatusPausedOffline;
+
+  /// No description provided for @comicProgressiveResumeAt.
+  ///
+  /// In zh, this message translates to:
+  /// **'预计 {time} 自动继续'**
+  String comicProgressiveResumeAt(String time);
+
+  /// No description provided for @comicProgressivePausedInBackgroundHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'回到应用前台亮屏后自动继续（过检需要前台环境）'**
+  String get comicProgressivePausedInBackgroundHint;
+
+  /// No description provided for @comicProgressivePausedByAccessDeniedHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'请稍后手动点击继续，或检查登录态'**
+  String get comicProgressivePausedByAccessDeniedHint;
 }
 
 class _AppLocalizationsDelegate

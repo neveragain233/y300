@@ -166,6 +166,9 @@ abstract final class PreferenceKeys {
   static const downloadStorageDirectory = PreferenceKey<String>(
     PreferenceKeyNames.downloadStorageDirectory,
   );
+  static const comicDownloadPaceTierV1 = PreferenceKey<String>(
+    PreferenceKeyNames.comicDownloadPaceTierV1,
+  );
 
   static const replyStickerLastGroupId = PreferenceKey<String>(
     PreferenceKeyNames.replyStickerLastGroupId,

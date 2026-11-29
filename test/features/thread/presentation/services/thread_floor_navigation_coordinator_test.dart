@@ -606,6 +606,35 @@ void main() {
       expect(viewport.targets, ['p4']);
     },
   );
+
+  testWidgets(
+    'topOrPrevious jumps to page top first, then previous page when at top',
+    (tester) async {
+      var page = _page(number: 2, pids: ['p4', 'p5']);
+      final loaded = <bool>[];
+      final viewport = _Viewport()
+        ..visiblePostId = 'p5'
+        ..scrollOffset = 240;
+      final nav = ThreadFloorNavigationCoordinator(
+        readPage: () => page,
+        loadAdjacent: (forward, _) async {
+          loaded.add(forward);
+          page = _page(number: 1, pids: ['p1', 'p2', 'p3']);
+          return true;
+        },
+      );
+      addTearDown(nav.dispose);
+      nav.bind(viewport);
+
+      await nav.topOrPrevious(animate: false);
+      expect(viewport.pageTops, 1);
+      expect(loaded, isEmpty);
+
+      await _settle(tester, nav.topOrPrevious(animate: false));
+      expect(loaded, [false]);
+      expect(viewport.targets, ['p3']);
+    },
+  );
 }
 
 ThreadFloorPage _page({
@@ -658,7 +687,21 @@ class _Viewport implements ThreadFloorViewport {
 
   bool registerPageEnd = true;
   var pageEnds = 0;
+  var pageTops = 0;
   Completer<void>? endGate;
+  @override
+  Future<bool> revealPageTop({
+    required bool animate,
+    required bool Function() isCurrent,
+  }) async {
+    pageTops++;
+    if (!isCurrent()) return false;
+    scrollOffset = 0;
+    postHeaderAbove = false;
+    atBottom = false;
+    return true;
+  }
+
   @override
   Future<bool> revealPageEnd({
     required bool animate,

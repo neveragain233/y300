@@ -30,6 +30,8 @@ class ComicImageCacheResult {
     this.cacheKey,
     this.bytes = 0,
     this.fromCache = false,
+    this.failureKind,
+    this.statusCode,
   });
 
   final bool success;
@@ -37,4 +39,6 @@ class ComicImageCacheResult {
   final String? cacheKey;
   final int bytes;
   final bool fromCache;
+  final ImageCacheFailureKind? failureKind;
+  final int? statusCode;
 }

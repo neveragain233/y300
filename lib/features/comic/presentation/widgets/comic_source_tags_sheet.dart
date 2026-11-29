@@ -1,4 +1,5 @@
 import 'package:y300/shared/widgets/app_grouped_list.dart';
+import 'package:y300/shared/widgets/eink_scroll_pager.dart';
 import 'package:flutter/material.dart';
 import 'package:y300/features/comic/domain/services/comic_source_tag_reader.dart';
 import 'package:y300/features/tags/presentation/yamibo_tag_thread_page.dart';
@@ -58,27 +59,30 @@ Future<void> showComicSourceTagsSheet(
                         ),
                       );
                     }
-                    return ListView.builder(
-                      key: const Key('comic-source-tags-list'),
-                      itemCount: tags.length,
-                      itemBuilder: (context, index) {
-                        final tag = tags[index];
-                        return AppGroupedRow(
-                          key: Key('comic-source-tag-${tag.tagId}'),
-                          leading: const Icon(Icons.sell_outlined),
-                          title: tag.label,
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () {
-                            navigator.pop(sheetContext);
-                            navigator.push(
-                              MaterialPageRoute<void>(
-                                builder: (_) =>
-                                    YamiboTagThreadPage(tagId: tag.tagId),
-                              ),
-                            );
-                          },
-                        );
-                      },
+                    return EInkScrollPager(
+                      edgeTapAllowed: false,
+                      child: ListView.builder(
+                        key: const Key('comic-source-tags-list'),
+                        itemCount: tags.length,
+                        itemBuilder: (context, index) {
+                          final tag = tags[index];
+                          return AppGroupedRow(
+                            key: Key('comic-source-tag-${tag.tagId}'),
+                            leading: const Icon(Icons.sell_outlined),
+                            title: tag.label,
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () {
+                              navigator.pop(sheetContext);
+                              navigator.push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) =>
+                                      YamiboTagThreadPage(tagId: tag.tagId),
+                                ),
+                              );
+                            },
+                          );
+                        },
+                      ),
                     );
                   },
                 ),

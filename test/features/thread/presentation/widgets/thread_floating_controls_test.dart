@@ -606,6 +606,34 @@ void main() {
       expect(find.text(l10n.threadControlsPageUnknown(2)), findsOneWidget);
     },
   );
+
+  testWidgets('long-pressing double-key up button jumps to page top', (
+    tester,
+  ) async {
+    final viewport = _Viewport()..scrollOffset = 200;
+    final nav = _navigation(viewport);
+    final visibility = ValueNotifier<bool>(true);
+    addTearDown(() {
+      nav.dispose();
+      visibility.dispose();
+    });
+
+    await tester.pumpWidget(
+      _app(
+        nav,
+        visibility,
+        const ThreadControlsPreferences(singleNavigationButton: false),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.longPress(
+      find.byKey(const Key('thread-previous-post-button')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(viewport.pageTopCalls, 1);
+  });
 }
 
 ThreadFloorNavigationCoordinator _navigation(_Viewport viewport) =>
@@ -668,8 +696,10 @@ class _Viewport implements ThreadFloorViewport {
 
   @override
   void refreshEndGeometry() {}
+  double scrollOffset = 0;
+
   @override
-  double? get scrollPixels => 0;
+  double? get scrollPixels => scrollOffset;
 
   @override
   List<ThreadFloorImageStop> imageStops(String pid) => const [];
@@ -683,6 +713,18 @@ class _Viewport implements ThreadFloorViewport {
     required bool animate,
     required bool Function() isCurrent,
   }) async => isCurrent();
+
+  int pageTopCalls = 0;
+
+  @override
+  Future<bool> revealPageTop({
+    required bool animate,
+    required bool Function() isCurrent,
+  }) async {
+    pageTopCalls++;
+    return isCurrent();
+  }
+
   @override
   Future<bool> revealPageEnd({
     required bool animate,

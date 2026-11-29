@@ -9,6 +9,7 @@ import 'package:y300/features/auth/application/verified_session_owner.dart';
 import 'package:y300/features/thread/domain/models/thread_controls_preferences.dart';
 import 'package:y300/features/thread/presentation/thread_controls_preferences_controller.dart';
 import 'package:y300/features/thread/presentation/thread_controls_settings_page.dart';
+import 'package:y300/features/thread/presentation/services/thread_eink_paging_bridge.dart';
 import 'package:y300/features/thread/presentation/services/thread_floor_navigation_coordinator.dart';
 import 'package:y300/features/thread/presentation/services/thread_reply_tail_coordinator.dart';
 import 'package:y300/features/thread/presentation/services/thread_controls_visibility_controller.dart';
@@ -75,11 +76,11 @@ import 'package:y300/features/thread/presentation/thread_detail_state.dart';
 import 'package:y300/features/thread/presentation/thread_text_resolver.dart';
 import 'package:y300/features/thread/presentation/widgets/thread_detail_theme.dart';
 import 'package:y300/features/thread/presentation/widgets/thread_detail_app_bar.dart';
+import 'package:y300/features/thread/presentation/widgets/thread_detail_more_menu.dart';
 import 'package:y300/features/thread/presentation/widgets/thread_detail_widgets.dart';
 import 'package:y300/features/tags/presentation/yamibo_tag_thread_page.dart';
 import 'package:y300/shared/widgets/forum_pull_to_refresh.dart';
 import 'package:y300/l10n/app_localizations.dart';
-import 'package:y300/shared/widgets/app_popup_menu.dart';
 import 'package:y300/features/thread/domain/contracts/thread_body_reading_observer.dart';
 import 'package:y300/features/thread/presentation/services/thread_body_reading_coordinator.dart';
 
@@ -133,6 +134,7 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
   late final ScrollController _scrollController;
   late final ThreadImageReaderReturnCoordinator _imageReaderReturnCoordinator;
   late final ThreadFloorNavigationCoordinator _floorNavigation;
+  late final ThreadEInkPagingBridge _eInkPagingBridge;
   late final ThreadReplyTailCoordinator _replyTail;
   late final ThreadDetailScrollTitleObserver _titleObserver;
   Set<String> _tailMembership = const <String>{};
@@ -189,6 +191,25 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
       },
       onConfirmed: () => _bodyReadingCoordinator?.markUserNavigation(),
       onBoundaryReached: () => unawaited(HapticFeedback.lightImpact()),
+      onTailPending: _retryReplyTail,
+    );
+    _eInkPagingBridge = ThreadEInkPagingBridge(
+      readPage: _readFloorPage,
+      floorNavigation: _floorNavigation,
+      bottomControlsOcclusion: () => _controlsHeight + 16,
+      onNextPage: () => _runPageActionAndScrollTop(
+        ref
+            .read(threadDetailControllerProvider(_currentThreadArgs).notifier)
+            .loadNextPage,
+      ),
+      onPreviousPage: () => _runPageActionAndScrollTop(
+        ref
+            .read(threadDetailControllerProvider(_currentThreadArgs).notifier)
+            .loadPreviousPage,
+      ),
+      onReturnToFirstPost: () => _goToFirstPost(
+        ref.read(threadDetailControllerProvider(_currentThreadArgs).notifier),
+      ),
       onTailPending: _retryReplyTail,
     );
     _replyTail = ThreadReplyTailCoordinator(
@@ -625,6 +646,8 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
             // pager 只包实际滚动区，边缘层不会覆盖顶部分类标签栏。
             child: EInkScrollPager(
               controller: _scrollController,
+              boundaryDelegate: _eInkPagingBridge,
+              stepResolver: _eInkPagingBridge.resolveStep,
               cornerPadding: EdgeInsets.only(
                 right: 12,
                 bottom: 24 + _rightControlsHeight,
@@ -936,7 +959,7 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
             icon: const Icon(Icons.numbers),
           ),
         ),
-        more: _ThreadDetailMoreMenu(
+        more: ThreadDetailMoreMenu(
           state: state,
           onOnlyAuthor: () => _runReadingViewAction(
             controller.openOnlyAuthor,
@@ -1832,122 +1855,6 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
       mode: mode,
       converterId: converterId,
       sourceRevision: sourceRevision,
-    );
-  }
-}
-
-class _ThreadDetailMoreMenu extends StatelessWidget {
-  const _ThreadDetailMoreMenu({
-    required this.state,
-    required this.onOnlyAuthor,
-    required this.onAllPosts,
-    required this.onReverseOrder,
-    required this.onNormalOrder,
-    this.onReturnHome,
-    required this.onDisplaySettings,
-    required this.onControlsSettings,
-    required this.onBlockThread,
-    this.onBlockAuthor,
-  });
-
-  final ThreadDetailPageState state;
-  final VoidCallback onOnlyAuthor;
-  final VoidCallback onAllPosts;
-  final VoidCallback onReverseOrder;
-  final VoidCallback onNormalOrder;
-  final VoidCallback? onReturnHome;
-  final VoidCallback onDisplaySettings;
-  final VoidCallback onControlsSettings;
-  final VoidCallback onBlockThread;
-  final VoidCallback? onBlockAuthor;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return AppPopupMenuButton<String>(
-      key: const Key('thread-detail-more-menu'),
-      tooltip: l10n.threadDetailMore,
-      itemBuilder: (context) => [
-        if (state.supports(ThreadDetailCapability.alternateViews)) ...[
-          AppPopupMenuItem<String>(
-            value: state.isOnlyAuthorView ? 'all-posts' : 'only-author',
-            label: state.isOnlyAuthorView
-                ? l10n.threadDetailAllPosts
-                : l10n.threadDetailOnlyAuthor,
-            icon: const Icon(Icons.person_outline),
-          ),
-          AppPopupMenuItem<String>(
-            value: state.isReverseOrderView ? 'normal-order' : 'reverse-order',
-            label: state.isReverseOrderView
-                ? l10n.threadDetailNormalOrder
-                : l10n.threadDetailReverseOrder,
-            icon: const Icon(Icons.swap_vert),
-          ),
-        ],
-        AppPopupMenuItem<String>(
-          value: 'controls-settings',
-          label: l10n.threadControlsTitle,
-          icon: const Icon(Icons.settings_suggest_outlined),
-        ),
-        AppPopupMenuItem<String>(
-          key: const Key('thread-detail-display-settings-menu-item'),
-          value: 'display-settings',
-          label: l10n.threadDetailDisplaySettings,
-          icon: const Icon(Icons.tune),
-        ),
-        AppPopupMenuItem<String>(
-          key: const Key('thread-detail-block-menu-item'),
-          value: 'block-thread',
-          label: l10n.contentFilterBlockAction,
-          icon: const Icon(Icons.visibility_off_outlined),
-        ),
-        if (onBlockAuthor != null)
-          AppPopupMenuItem<String>(
-            key: const Key('thread-detail-block-author-menu-item'),
-            value: 'block-author',
-            label: l10n.blacklistBlockAuthor,
-            icon: const Icon(Icons.person_off_outlined),
-            danger: true,
-          ),
-        if (onReturnHome != null)
-          AppPopupMenuItem<String>(
-            key: const Key('thread-detail-back-home-menu-item'),
-            value: 'home',
-            label: l10n.threadDetailBackHome,
-            icon: const Icon(Icons.home_outlined),
-          ),
-      ],
-      onSelected: (value) {
-        switch (value) {
-          case 'only-author':
-            onOnlyAuthor();
-            return;
-          case 'all-posts':
-            onAllPosts();
-            return;
-          case 'reverse-order':
-            onReverseOrder();
-            return;
-          case 'normal-order':
-            onNormalOrder();
-            return;
-          case 'controls-settings':
-            onControlsSettings();
-            return;
-          case 'display-settings':
-            onDisplaySettings();
-            return;
-          case 'block-thread':
-            onBlockThread();
-            return;
-          case 'block-author':
-            onBlockAuthor?.call();
-            return;
-          case 'home':
-            onReturnHome?.call();
-            return;
-        }
-      },
     );
   }
 }

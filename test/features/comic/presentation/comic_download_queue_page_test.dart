@@ -1,11 +1,14 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
 import '../../../test_support/localized_test_app.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:y300/features/comic/data/providers/comic_download_queue_providers.dart';
 import 'package:y300/features/comic/domain/models/comic_download_queue_models.dart';
 import 'package:y300/features/comic/domain/services/comic_download_queue.dart';
+import 'package:y300/features/comic/domain/services/comic_progressive_download_policy.dart';
 import 'package:y300/features/comic/presentation/comic_download_queue_page.dart';
 
 void main() {
@@ -143,6 +146,83 @@ void main() {
     expect(find.text('正在快取'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'renders progressive controls, cooling HH:mm time, pause/resume, pace tier, and retry all',
+    (tester) async {
+      final snapshot = ValueNotifier<ComicDownloadQueueSnapshot>(
+        ComicDownloadQueueSnapshot(
+          entries: <ComicDownloadQueueEntry>[
+            _entry(
+              id: 1,
+              episodeTitle: '第 1 话',
+              status: ComicDownloadQueueStatus.pending,
+            ),
+            _entry(
+              id: 2,
+              episodeTitle: '第 2 话',
+              status: ComicDownloadQueueStatus.failed,
+              lastError: 'http_405',
+            ),
+          ],
+          phase: ComicDownloadQueuePhase.rateLimitCooling,
+          nextResumeAt: DateTime(2026, 7, 22, 14, 5),
+          batchCompletedImages: 12,
+          batchImageLimit: 40,
+          paceTier: ComicDownloadPaceTier.steady,
+        ),
+      );
+      final queue = _RecordingQueue(snapshot);
+      addTearDown(snapshot.dispose);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            comicDownloadQueueProvider.overrideWithValue(queue),
+            comicDownloadQueueSnapshotProvider.overrideWithValue(snapshot),
+          ],
+          child: const LocalizedTestApp(home: ComicDownloadQueuePage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('14:05'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('comic-download-pace-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('极缓').last);
+      await tester.pumpAndSettle();
+      expect(queue.paceTiers, <ComicDownloadPaceTier>[
+        ComicDownloadPaceTier.gentle,
+      ]);
+
+      await tester.tap(
+        find.byKey(const Key('comic-download-pause-resume-button')),
+      );
+      await tester.pumpAndSettle();
+      expect(queue.pauseCalls, 1);
+
+      await tester.tap(
+        find.byKey(const Key('comic-download-retry-all-failed-row')),
+      );
+      await tester.pumpAndSettle();
+      expect(queue.retryAllCalls, 1);
+
+      snapshot.value = ComicDownloadQueueSnapshot(
+        entries: snapshot.value.entries,
+        phase: ComicDownloadQueuePhase.pausedByUser,
+        batchCompletedImages: 12,
+        batchImageLimit: 40,
+        paceTier: ComicDownloadPaceTier.gentle,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const Key('comic-download-pause-resume-button')),
+      );
+      await tester.pumpAndSettle();
+      expect(queue.resumeCalls, 1);
+    },
+  );
 }
 
 ComicDownloadQueueEntry _entry({
@@ -177,6 +257,10 @@ final class _RecordingQueue implements ComicDownloadQueue {
   final List<int> canceledIds = <int>[];
   final List<int> retriedIds = <int>[];
   final List<int> removedIds = <int>[];
+  final List<ComicDownloadPaceTier> paceTiers = <ComicDownloadPaceTier>[];
+  int pauseCalls = 0;
+  int resumeCalls = 0;
+  int retryAllCalls = 0;
 
   @override
   Future<void> cancel(int taskId) async {
@@ -210,6 +294,26 @@ final class _RecordingQueue implements ComicDownloadQueue {
 
   @override
   Future<void> cancelEpisode(String comicId, String episodeId) async {}
+
+  @override
+  Future<void> pause() async {
+    pauseCalls += 1;
+  }
+
+  @override
+  Future<void> resume() async {
+    resumeCalls += 1;
+  }
+
+  @override
+  Future<void> retryAllFailed() async {
+    retryAllCalls += 1;
+  }
+
+  @override
+  Future<void> setPaceTier(ComicDownloadPaceTier tier) async {
+    paceTiers.add(tier);
+  }
 
   @override
   Future<void> start() async {}

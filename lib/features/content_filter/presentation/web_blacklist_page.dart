@@ -8,6 +8,7 @@ import 'package:y300/features/auth/application/verified_session_owner.dart';
 import 'package:y300/features/blacklist/application/blacklist_display_preferences_controller.dart';
 import 'package:y300/features/blacklist/application/blacklist_sync_controller.dart';
 import 'package:y300/features/blacklist/data/providers/blacklist_providers.dart';
+import 'package:y300/shared/widgets/eink_scroll_pager.dart';
 import 'package:y300/features/blacklist/domain/models/blacklist_pending_mutation.dart';
 import 'package:y300/features/blacklist/domain/models/blacklist_snapshot.dart';
 import 'package:y300/l10n/app_localizations.dart';
@@ -188,116 +189,121 @@ class _WebBlacklistPageState extends ConsumerState<WebBlacklistPage> {
     return Scaffold(
       key: const Key('web-blacklist-page'),
       appBar: AppPageAppBar(title: l10n.contentFilterWebBlacklistSection),
-      body: SafeArea(
-        top: false,
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
-            child: ListView(
-              key: const Key('content-filter-web-blacklist-list'),
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-              children: [
-                AppGroupedSection(
-                  title: account == null
-                      ? l10n.contentFilterWebBlacklistSection
-                      : '${l10n.contentFilterWebBlacklistSection} · '
-                            '${l10n.contentFilterWebBlacklistCount(visibleMembers.length)}',
-                  children: [
-                    AppGroupedRow(
-                      key: const Key('content-filter-blacklist-refresh'),
-                      leading: const Icon(Icons.sync),
-                      title: l10n.contentFilterWebBlacklistRefresh,
-                      trailing: syncing
-                          ? const SizedBox.square(
-                              dimension: 18,
-                              child: AppProgressSpinner(strokeWidth: 2),
-                            )
-                          : null,
-                      enabled: owner != null && !syncing,
-                      onTap: _refreshBlacklist,
-                    ),
-                    for (final member in visibleMembers)
+      body: EInkScrollPager(
+        child: SafeArea(
+          top: false,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: ListView(
+                key: const Key('content-filter-web-blacklist-list'),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                children: [
+                  AppGroupedSection(
+                    title: account == null
+                        ? l10n.contentFilterWebBlacklistSection
+                        : '${l10n.contentFilterWebBlacklistSection} · '
+                              '${l10n.contentFilterWebBlacklistCount(visibleMembers.length)}',
+                    children: [
                       AppGroupedRow(
-                        key: Key(
-                          'content-filter-blacklist-member-${member.userId}',
-                        ),
-                        leading: const Icon(Icons.person_off_outlined),
-                        title: member.username,
-                        subtitle: l10n.contentFilterWebBlacklistMemberUid(
-                          member.userId,
-                        ),
-                        trailing: !removeSupported || sessionUid == null
-                            ? null
-                            : _busyUserIds.contains(member.userId)
+                        key: const Key('content-filter-blacklist-refresh'),
+                        leading: const Icon(Icons.sync),
+                        title: l10n.contentFilterWebBlacklistRefresh,
+                        trailing: syncing
                             ? const SizedBox.square(
                                 dimension: 18,
                                 child: AppProgressSpinner(strokeWidth: 2),
                               )
-                            : TextButton(
-                                key: Key(
-                                  'content-filter-blacklist-remove-${member.userId}',
+                            : null,
+                        enabled: owner != null && !syncing,
+                        onTap: _refreshBlacklist,
+                      ),
+                      for (final member in visibleMembers)
+                        AppGroupedRow(
+                          key: Key(
+                            'content-filter-blacklist-member-${member.userId}',
+                          ),
+                          leading: const Icon(Icons.person_off_outlined),
+                          title: member.username,
+                          subtitle: l10n.contentFilterWebBlacklistMemberUid(
+                            member.userId,
+                          ),
+                          trailing: !removeSupported || sessionUid == null
+                              ? null
+                              : _busyUserIds.contains(member.userId)
+                              ? const SizedBox.square(
+                                  dimension: 18,
+                                  child: AppProgressSpinner(strokeWidth: 2),
+                                )
+                              : TextButton(
+                                  key: Key(
+                                    'content-filter-blacklist-remove-${member.userId}',
+                                  ),
+                                  style: TextButton.styleFrom(
+                                    minimumSize: const Size(72, 48),
+                                  ),
+                                  onPressed: () => _removeMember(member),
+                                  child: Text(
+                                    l10n.contentFilterWebBlacklistRemove,
+                                  ),
                                 ),
-                                style: TextButton.styleFrom(
-                                  minimumSize: const Size(72, 48),
-                                ),
-                                onPressed: () => _removeMember(member),
-                                child: Text(
-                                  l10n.contentFilterWebBlacklistRemove,
-                                ),
-                              ),
-                      ),
-                    for (final item in pendingMutations)
-                      _PendingMutationRow(
-                        mutation: item,
-                        busy: _busyUserIds.contains(item.userId),
-                        canRetry: owner != null,
-                        l10n: l10n,
-                        onRetry: () => unawaited(_retryPending(item)),
-                        onCancel: () => unawaited(_cancelPending(item)),
-                      ),
-                    if (owner != null &&
-                        widget.managedBlacklistRouteBuilder != null)
-                      AppGroupedRow(
-                        key: const Key('content-filter-open-blacklist-web'),
-                        leading: const Icon(Icons.open_in_new, size: 20),
-                        title: l10n.contentFilterWebBlacklistOpen,
-                        showChevron: true,
-                        enabled: !_syncing,
-                        onTap: _openManagedBlacklist,
-                      ),
-                  ],
-                ),
-                _BlacklistStatus(
-                  owner: owner,
-                  account: account,
-                  loading: blacklistLoading,
-                  l10n: l10n,
-                ),
-                if (account != null)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 0, 4, 16),
-                    child: Text(
-                      l10n.contentFilterWebBlacklistNote,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
+                        ),
+                      for (final item in pendingMutations)
+                        _PendingMutationRow(
+                          mutation: item,
+                          busy: _busyUserIds.contains(item.userId),
+                          canRetry: owner != null,
+                          l10n: l10n,
+                          onRetry: () => unawaited(_retryPending(item)),
+                          onCancel: () => unawaited(_cancelPending(item)),
+                        ),
+                      if (owner != null &&
+                          widget.managedBlacklistRouteBuilder != null)
+                        AppGroupedRow(
+                          key: const Key('content-filter-open-blacklist-web'),
+                          leading: const Icon(Icons.open_in_new, size: 20),
+                          title: l10n.contentFilterWebBlacklistOpen,
+                          showChevron: true,
+                          enabled: !_syncing,
+                          onTap: _openManagedBlacklist,
+                        ),
+                    ],
                   ),
-                AppGroupedSection(
-                  children: [
-                    AppSwitchRow(
-                      key: const Key('content-filter-hide-blacklisted-threads'),
-                      leading: const Icon(Icons.filter_alt_outlined),
-                      title: l10n.contentFilterHideBlacklistedThreads,
-                      subtitle: l10n.contentFilterHideBlacklistedThreadsDetail,
-                      value: hideBlacklistedThreads,
-                      onChanged: (value) =>
-                          unawaited(_setHideBlacklistedThreads(value)),
+                  _BlacklistStatus(
+                    owner: owner,
+                    account: account,
+                    loading: blacklistLoading,
+                    l10n: l10n,
+                  ),
+                  if (account != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 0, 4, 16),
+                      child: Text(
+                        l10n.contentFilterWebBlacklistNote,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
                     ),
-                  ],
-                ),
-              ],
+                  AppGroupedSection(
+                    children: [
+                      AppSwitchRow(
+                        key: const Key(
+                          'content-filter-hide-blacklisted-threads',
+                        ),
+                        leading: const Icon(Icons.filter_alt_outlined),
+                        title: l10n.contentFilterHideBlacklistedThreads,
+                        subtitle:
+                            l10n.contentFilterHideBlacklistedThreadsDetail,
+                        value: hideBlacklistedThreads,
+                        onChanged: (value) =>
+                            unawaited(_setHideBlacklistedThreads(value)),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),

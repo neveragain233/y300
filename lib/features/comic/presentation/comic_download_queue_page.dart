@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:y300/features/comic/data/providers/comic_download_queue_providers.dart';
 import 'package:y300/features/comic/domain/models/comic_download_queue_models.dart';
+import 'package:y300/features/comic/domain/services/comic_download_queue.dart';
+import 'package:y300/features/comic/domain/services/comic_progressive_download_policy.dart';
 import 'package:y300/features/comic/presentation/comic_text_resolver.dart';
 import 'package:y300/features/library_shared/presentation/services/library_error_summary.dart';
 import 'package:y300/l10n/app_localizations.dart';
 import 'package:y300/shared/widgets/app_grouped_list.dart';
+import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:y300/shared/widgets/app_page_app_bar.dart';
+import 'package:y300/shared/widgets/app_select_menu.dart';
+import 'package:y300/shared/widgets/eink_scroll_pager.dart';
 import 'package:y300/shared/widgets/transient_feedback.dart';
 
 class ComicDownloadQueuePage extends ConsumerWidget {
@@ -23,12 +27,6 @@ class ComicDownloadQueuePage extends ConsumerWidget {
       body: ValueListenableBuilder<ComicDownloadQueueSnapshot>(
         valueListenable: snapshot,
         builder: (context, value, _) {
-          if (value.isEmpty) {
-            return Center(
-              key: const Key('comic-download-queue-empty'),
-              child: Text(l10n.comicDownloadQueueEmpty),
-            );
-          }
           final active = value.activeEntry;
           final pending = value.entries
               .where(
@@ -38,73 +36,91 @@ class ComicDownloadQueuePage extends ConsumerWidget {
           final failed = value.entries
               .where((entry) => entry.status == ComicDownloadQueueStatus.failed)
               .toList(growable: false);
-          return ListView(
-            key: const Key('comic-download-queue-list'),
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            children: [
-              if (active != null)
-                AppGroupedSection(
-                  title: l10n.comicDownloadActive,
-                  children: [
-                    _ActiveDownloadRow(
-                      entry: active,
-                      onCancel: () => _runAction(
-                        context,
-                        action: () => queue.cancel(active.id),
-                        failureMessage: (error) =>
-                            l10n.comicDownloadCancelFailed(
-                              LibraryErrorSummary.resolve(l10n, error),
-                            ),
-                      ),
-                    ),
-                  ],
+          return EInkScrollPager(
+            child: ListView(
+              key: value.isEmpty
+                  ? const Key('comic-download-queue-empty')
+                  : const Key('comic-download-queue-list'),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              children: [
+                _ProgressiveControlSection(
+                  snapshot: value,
+                  queue: queue,
+                  onRunAction: (action, failureMessage) => _runAction(
+                    context,
+                    action: action,
+                    failureMessage: failureMessage,
+                  ),
                 ),
-              if (pending.isNotEmpty)
-                AppGroupedSection(
-                  title: l10n.comicDownloadPending,
-                  children: [
-                    for (var index = 0; index < pending.length; index++)
-                      _PendingDownloadRow(
-                        entry: pending[index],
-                        position: index + 1,
-                        onRemove: () => _runAction(
+                if (value.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 48),
+                    child: Center(child: Text(l10n.comicDownloadQueueEmpty)),
+                  ),
+                if (active != null)
+                  AppGroupedSection(
+                    title: l10n.comicDownloadActive,
+                    children: [
+                      _ActiveDownloadRow(
+                        entry: active,
+                        onCancel: () => _runAction(
                           context,
-                          action: () => queue.remove(pending[index].id),
+                          action: () => queue.cancel(active.id),
                           failureMessage: (error) =>
-                              l10n.comicDownloadRemoveFailed(
+                              l10n.comicDownloadCancelFailed(
                                 LibraryErrorSummary.resolve(l10n, error),
                               ),
                         ),
                       ),
-                  ],
-                ),
-              if (failed.isNotEmpty)
-                AppGroupedSection(
-                  title: l10n.comicDownloadFailedSection,
-                  children: [
-                    for (final entry in failed)
-                      _FailedDownloadRow(
-                        entry: entry,
-                        onRetry: () => _runAction(
-                          context,
-                          action: () => queue.retry(entry.id),
-                          failureMessage: (error) =>
-                              l10n.comicDownloadRetryFailed(
-                                LibraryErrorSummary.resolve(l10n, error),
-                              ),
+                    ],
+                  ),
+                if (pending.isNotEmpty)
+                  AppGroupedSection(
+                    title: l10n.comicDownloadPending,
+                    children: [
+                      for (var index = 0; index < pending.length; index++)
+                        _PendingDownloadRow(
+                          entry: pending[index],
+                          position: index + 1,
+                          onRemove: () => _runAction(
+                            context,
+                            action: () => queue.remove(pending[index].id),
+                            failureMessage: (error) =>
+                                l10n.comicDownloadRemoveFailed(
+                                  LibraryErrorSummary.resolve(l10n, error),
+                                ),
+                          ),
                         ),
-                        onRemove: () => _runAction(
-                          context,
-                          action: () => queue.remove(entry.id),
-                          failureMessage: (error) =>
-                              l10n.comicDownloadRemoveFailed(
-                                LibraryErrorSummary.resolve(l10n, error),
-                              ),
+                    ],
+                  ),
+                if (failed.isNotEmpty)
+                  AppGroupedSection(
+                    title: l10n.comicDownloadFailedSection,
+                    children: [
+                      for (final entry in failed)
+                        _FailedDownloadRow(
+                          entry: entry,
+                          onRetry: () => _runAction(
+                            context,
+                            action: () => queue.retry(entry.id),
+                            failureMessage: (error) =>
+                                l10n.comicDownloadRetryFailed(
+                                  LibraryErrorSummary.resolve(l10n, error),
+                                ),
+                          ),
+                          onRemove: () => _runAction(
+                            context,
+                            action: () => queue.remove(entry.id),
+                            failureMessage: (error) =>
+                                l10n.comicDownloadRemoveFailed(
+                                  LibraryErrorSummary.resolve(l10n, error),
+                                ),
+                          ),
                         ),
-                      ),
-                  ],
-                ),
-            ],
+                    ],
+                  ),
+              ],
+            ),
           );
         },
       ),
@@ -124,6 +140,162 @@ class ComicDownloadQueuePage extends ConsumerWidget {
       }
       showTransientSnackBar(context, failureMessage(error));
     }
+  }
+}
+
+class _ProgressiveControlSection extends StatelessWidget {
+  const _ProgressiveControlSection({
+    required this.snapshot,
+    required this.queue,
+    required this.onRunAction,
+  });
+
+  final ComicDownloadQueueSnapshot snapshot;
+  final ComicDownloadQueue queue;
+  final Future<void> Function(
+    Future<void> Function() action,
+    String Function(Object error) failureMessage,
+  )
+  onRunAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final isPaused =
+        snapshot.phase == ComicDownloadQueuePhase.pausedByUser ||
+        snapshot.phase == ComicDownloadQueuePhase.pausedByAccessDenied;
+    final canTogglePause =
+        !snapshot.isEmpty &&
+        snapshot.phase != ComicDownloadQueuePhase.pausedOffline;
+    return AppGroupedSection(
+      title: l10n.comicProgressiveQueueTitle,
+      children: [
+        AppGroupedRow(
+          key: const Key('comic-download-pace-row'),
+          leading: const Icon(Icons.speed_outlined),
+          title: l10n.comicProgressivePaceTitle,
+          subtitle: _paceSubtitle(l10n, snapshot.paceTier),
+          trailing: AppSelectMenu<ComicDownloadPaceTier>(
+            key: const Key('comic-download-pace-menu'),
+            value: snapshot.paceTier,
+            options: [
+              AppSelectOption(
+                value: ComicDownloadPaceTier.steady,
+                label: l10n.comicProgressivePaceSteady,
+              ),
+              AppSelectOption(
+                value: ComicDownloadPaceTier.gentle,
+                label: l10n.comicProgressivePaceGentle,
+              ),
+            ],
+            onSelected: (tier) => onRunAction(
+              () => queue.setPaceTier(tier),
+              (error) => LibraryErrorSummary.resolve(l10n, error),
+            ),
+          ),
+        ),
+        AppGroupedRow(
+          key: const Key('comic-download-status-row'),
+          leading: Icon(_statusIcon(snapshot.phase)),
+          title: _statusTitle(l10n, snapshot),
+          subtitle: _statusSubtitle(l10n, snapshot),
+          trailing: canTogglePause
+              ? TextButton(
+                  key: const Key('comic-download-pause-resume-button'),
+                  onPressed: () => onRunAction(
+                    isPaused ? queue.resume : queue.pause,
+                    (error) => LibraryErrorSummary.resolve(l10n, error),
+                  ),
+                  child: Text(
+                    isPaused
+                        ? l10n.comicProgressiveResume
+                        : l10n.comicProgressivePause,
+                  ),
+                )
+              : null,
+        ),
+        if (snapshot.failedCount > 0)
+          AppGroupedRow(
+            key: const Key('comic-download-retry-all-failed-row'),
+            leading: const Icon(Icons.refresh),
+            title: l10n.comicProgressiveRetryAllFailed(snapshot.failedCount),
+            onTap: () => onRunAction(
+              queue.retryAllFailed,
+              (error) => l10n.comicDownloadRetryFailed(
+                LibraryErrorSummary.resolve(l10n, error),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  String _paceSubtitle(AppLocalizations l10n, ComicDownloadPaceTier tier) {
+    return switch (tier) {
+      ComicDownloadPaceTier.steady => l10n.comicProgressivePaceSteadyHint,
+      ComicDownloadPaceTier.gentle => l10n.comicProgressivePaceGentleHint,
+    };
+  }
+
+  IconData _statusIcon(ComicDownloadQueuePhase phase) {
+    return switch (phase) {
+      ComicDownloadQueuePhase.running => Icons.downloading_outlined,
+      ComicDownloadQueuePhase.batchResting => Icons.coffee_outlined,
+      ComicDownloadQueuePhase.rateLimitCooling => Icons.hourglass_top_outlined,
+      ComicDownloadQueuePhase.pausedByUser => Icons.pause_circle_outline,
+      ComicDownloadQueuePhase.pausedByAccessDenied => Icons.shield_outlined,
+      ComicDownloadQueuePhase.pausedInBackground =>
+        Icons.visibility_off_outlined,
+      ComicDownloadQueuePhase.pausedOffline => Icons.cloud_off_outlined,
+      ComicDownloadQueuePhase.idle => Icons.check_circle_outline,
+    };
+  }
+
+  String _statusTitle(
+    AppLocalizations l10n,
+    ComicDownloadQueueSnapshot snapshot,
+  ) {
+    return switch (snapshot.phase) {
+      ComicDownloadQueuePhase.idle => l10n.comicProgressiveStatusIdle,
+      ComicDownloadQueuePhase.running => l10n.comicProgressiveStatusRunning(
+        snapshot.batchCompletedImages,
+        snapshot.batchImageLimit,
+      ),
+      ComicDownloadQueuePhase.batchResting =>
+        l10n.comicProgressiveStatusBatchResting,
+      ComicDownloadQueuePhase.rateLimitCooling =>
+        l10n.comicProgressiveStatusRateLimitCooling,
+      ComicDownloadQueuePhase.pausedByUser =>
+        l10n.comicProgressiveStatusPausedByUser,
+      ComicDownloadQueuePhase.pausedByAccessDenied =>
+        l10n.comicProgressiveStatusPausedByAccessDenied,
+      ComicDownloadQueuePhase.pausedInBackground =>
+        l10n.comicProgressiveStatusPausedInBackground,
+      ComicDownloadQueuePhase.pausedOffline =>
+        l10n.comicProgressiveStatusPausedOffline,
+    };
+  }
+
+  String? _statusSubtitle(
+    AppLocalizations l10n,
+    ComicDownloadQueueSnapshot snapshot,
+  ) {
+    final resumeAt = snapshot.nextResumeAt;
+    if (resumeAt != null &&
+        (snapshot.phase == ComicDownloadQueuePhase.batchResting ||
+            snapshot.phase == ComicDownloadQueuePhase.rateLimitCooling)) {
+      final local = resumeAt.toLocal();
+      final hh = local.hour.toString().padLeft(2, '0');
+      final mm = local.minute.toString().padLeft(2, '0');
+      return l10n.comicProgressiveResumeAt('$hh:$mm');
+    }
+    if (snapshot.phase == ComicDownloadQueuePhase.pausedInBackground) {
+      return l10n.comicProgressivePausedInBackgroundHint;
+    }
+    if (snapshot.phase == ComicDownloadQueuePhase.pausedByAccessDenied) {
+      return l10n.comicProgressivePausedByAccessDeniedHint;
+    }
+    return null;
   }
 }
 

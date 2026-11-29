@@ -70,6 +70,7 @@ abstract final class PreferenceKeyNames {
   static const legacyCacheRootMigrationVersion =
       'storage.cache_root.migration_version';
   static const downloadStorageDirectory = 'download_storage_dir';
+  static const comicDownloadPaceTierV1 = 'comic.download.pace_tier.v1';
 
   static const replyStickerLastGroupId = 'reply_sticker_last_group_id';
 

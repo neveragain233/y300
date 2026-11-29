@@ -8,6 +8,7 @@ import 'package:y300/features/more/data/about_providers.dart';
 import 'package:y300/features/more/domain/models/about_app_info.dart';
 import 'package:y300/features/more/presentation/more_text_resolver.dart';
 import 'package:y300/l10n/app_localizations.dart';
+import 'package:y300/shared/widgets/eink_scroll_pager.dart';
 import 'package:y300/shared/widgets/app_grouped_list.dart';
 import 'package:y300/shared/widgets/app_page_app_bar.dart';
 import 'package:y300/shared/widgets/transient_feedback.dart';
@@ -33,43 +34,45 @@ class _AboutPageState extends ConsumerState<AboutPage> {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppPageAppBar(title: l10n.moreAbout),
-      body: SafeArea(
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: ListView(
-              key: const Key('about-page-list'),
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-              children: [
-                _AboutHeader(appInfo: appInfo.value),
-                AppGroupedSection(
-                  title: l10n.moreAboutVersionSection,
-                  children: [
-                    const AppUpdateCheckTile(showVersionSubtitle: false),
-                    AppGroupedRow(
-                      key: const Key('about-release-notes-entry'),
-                      leading: const Icon(Icons.history_outlined),
-                      title: l10n.moreAboutReleaseNotes,
-                      showChevron: true,
-                      enabled: _installedVersion(appInfo.value) != null,
-                      onTap: () => _openReleaseNotes(appInfo.value),
-                    ),
-                  ],
-                ),
-                AppGroupedSection(
-                  title: l10n.moreAboutProjectSection,
-                  children: [
-                    AppGroupedRow(
-                      key: const Key('about-github-entry'),
-                      leading: const FaIcon(FontAwesomeIcons.github),
-                      title: l10n.moreAboutGitHub,
-                      trailing: const Icon(Icons.open_in_new, size: 18),
-                      onTap: _openGitHubRepository,
-                    ),
-                  ],
-                ),
-              ],
+      body: EInkScrollPager(
+        child: SafeArea(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: ListView(
+                key: const Key('about-page-list'),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                children: [
+                  _AboutHeader(appInfo: appInfo.value),
+                  AppGroupedSection(
+                    title: l10n.moreAboutVersionSection,
+                    children: [
+                      const AppUpdateCheckTile(showVersionSubtitle: false),
+                      AppGroupedRow(
+                        key: const Key('about-release-notes-entry'),
+                        leading: const Icon(Icons.history_outlined),
+                        title: l10n.moreAboutReleaseNotes,
+                        showChevron: true,
+                        enabled: _installedVersion(appInfo.value) != null,
+                        onTap: () => _openReleaseNotes(appInfo.value),
+                      ),
+                    ],
+                  ),
+                  AppGroupedSection(
+                    title: l10n.moreAboutProjectSection,
+                    children: [
+                      AppGroupedRow(
+                        key: const Key('about-github-entry'),
+                        leading: const FaIcon(FontAwesomeIcons.github),
+                        title: l10n.moreAboutGitHub,
+                        trailing: const Icon(Icons.open_in_new, size: 18),
+                        onTap: _openGitHubRepository,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),

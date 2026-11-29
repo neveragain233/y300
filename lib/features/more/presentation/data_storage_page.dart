@@ -1,5 +1,6 @@
 import 'package:y300/shared/widgets/app_grouped_list.dart';
 import 'package:y300/shared/widgets/app_loading_indicator.dart';
+import 'package:y300/shared/widgets/eink_scroll_pager.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:y300/features/more/presentation/data_storage_controller.dart';
@@ -25,114 +26,118 @@ class DataStoragePage extends ConsumerWidget {
     return Scaffold(
       key: const Key('data-storage-page'),
       appBar: AppPageAppBar(title: l10n.moreDataAndStorage),
-      body: SafeArea(
-        top: false,
-        child: migration.when(
-          loading: () =>
-              _StorageMigrationOnlyView(pathPreview: pathPreview, l10n: l10n),
-          error: (_, _) => _StorageMigrationOnlyView(
-            pathPreview: pathPreview,
-            l10n: l10n,
-            failureCode: StorageRootMigrationFailureCode.unknown,
-            onRetry: () => ref
-                .read(storageRootMigrationControllerProvider.notifier)
-                .retry(),
-          ),
-          data: (migrationResult) => state.when(
-            loading: () => const AppCenteredLoadingView(),
-            error: (error, _) => Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  l10n.moreStorageLoadFailed('$error'),
-                  textAlign: TextAlign.center,
+      body: EInkScrollPager(
+        child: SafeArea(
+          top: false,
+          child: migration.when(
+            loading: () =>
+                _StorageMigrationOnlyView(pathPreview: pathPreview, l10n: l10n),
+            error: (_, _) => _StorageMigrationOnlyView(
+              pathPreview: pathPreview,
+              l10n: l10n,
+              failureCode: StorageRootMigrationFailureCode.unknown,
+              onRetry: () => ref
+                  .read(storageRootMigrationControllerProvider.notifier)
+                  .retry(),
+            ),
+            data: (migrationResult) => state.when(
+              loading: () => const AppCenteredLoadingView(),
+              error: (error, _) => Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    l10n.moreStorageLoadFailed('$error'),
+                    textAlign: TextAlign.center,
+                  ),
                 ),
               ),
-            ),
-            data: (viewState) {
-              return ListView(
-                key: const Key('data-storage-page-list'),
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-                children: [
-                  if (migrationResult.status.phase ==
-                          StorageRootMigrationPhase.blocked ||
-                      migrationResult.status.phase ==
-                          StorageRootMigrationPhase.cleanupPending) ...[
-                    _StorageMigrationStatusCard(
-                      status: migrationResult.status,
-                      currentPath:
-                          migrationResult.status.phase ==
-                              StorageRootMigrationPhase.blocked
-                          ? viewState.customStoragePath
-                          : null,
-                      targetPath:
-                          migrationResult.status.phase ==
-                              StorageRootMigrationPhase.blocked
-                          ? viewState.defaultStoragePath
-                          : null,
-                      retrying: false,
-                      onRetry: () => ref
-                          .read(storageRootMigrationControllerProvider.notifier)
-                          .retry(),
+              data: (viewState) {
+                return ListView(
+                  key: const Key('data-storage-page-list'),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                  children: [
+                    if (migrationResult.status.phase ==
+                            StorageRootMigrationPhase.blocked ||
+                        migrationResult.status.phase ==
+                            StorageRootMigrationPhase.cleanupPending) ...[
+                      _StorageMigrationStatusCard(
+                        status: migrationResult.status,
+                        currentPath:
+                            migrationResult.status.phase ==
+                                StorageRootMigrationPhase.blocked
+                            ? viewState.customStoragePath
+                            : null,
+                        targetPath:
+                            migrationResult.status.phase ==
+                                StorageRootMigrationPhase.blocked
+                            ? viewState.defaultStoragePath
+                            : null,
+                        retrying: false,
+                        onRetry: () => ref
+                            .read(
+                              storageRootMigrationControllerProvider.notifier,
+                            )
+                            .retry(),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                    ...buildDataStorageDebugActionWidgets(
+                      enabled: !viewState.isUpdating,
+                      l10n: l10n,
+                      onReloadUsage: () => ref
+                          .read(dataStorageControllerProvider.notifier)
+                          .reloadUsage(),
+                      onExportDiagnostics: () => ref
+                          .read(dataStorageControllerProvider.notifier)
+                          .exportCacheDiagnostics(),
                     ),
-                    const SizedBox(height: 16),
+                    AppGroupedRow.content(
+                      key: const Key('data-storage-cache-usage'),
+                      title: Text(
+                        l10n.moreStorageClearCache,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      trailing: FilledButton(
+                        key: const Key('data-storage-clear-cache-button'),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(64, 48),
+                        ),
+                        onPressed: viewState.isUpdating
+                            ? null
+                            : () => ref
+                                  .read(dataStorageControllerProvider.notifier)
+                                  .clearCache(),
+                        child: Text(l10n.moreStorageClear),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      formatDataStorageBytes(viewState.clearableCacheBytes),
+                      key: const Key('data-storage-clearable-cache-size'),
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 12),
+                    buildDataStorageDebugOverview(viewState.usageReport, l10n),
+                    const SizedBox(height: 8),
+                    _CacheLimitControl(
+                      valueBytes: viewState.cacheMaxBytes,
+                      enabled: !viewState.isUpdating,
+                      onCommit: (bytes) => ref
+                          .read(dataStorageControllerProvider.notifier)
+                          .updateCacheMaxBytes(bytes),
+                    ),
+                    Text(
+                      l10n.moreStorageCacheDescription,
+                      key: const Key('data-storage-cache-hint'),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                   ],
-                  ...buildDataStorageDebugActionWidgets(
-                    enabled: !viewState.isUpdating,
-                    l10n: l10n,
-                    onReloadUsage: () => ref
-                        .read(dataStorageControllerProvider.notifier)
-                        .reloadUsage(),
-                    onExportDiagnostics: () => ref
-                        .read(dataStorageControllerProvider.notifier)
-                        .exportCacheDiagnostics(),
-                  ),
-                  AppGroupedRow.content(
-                    key: const Key('data-storage-cache-usage'),
-                    title: Text(
-                      l10n.moreStorageClearCache,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    trailing: FilledButton(
-                      key: const Key('data-storage-clear-cache-button'),
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(64, 48),
-                      ),
-                      onPressed: viewState.isUpdating
-                          ? null
-                          : () => ref
-                                .read(dataStorageControllerProvider.notifier)
-                                .clearCache(),
-                      child: Text(l10n.moreStorageClear),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    formatDataStorageBytes(viewState.clearableCacheBytes),
-                    key: const Key('data-storage-clearable-cache-size'),
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: 12),
-                  buildDataStorageDebugOverview(viewState.usageReport, l10n),
-                  const SizedBox(height: 8),
-                  _CacheLimitControl(
-                    valueBytes: viewState.cacheMaxBytes,
-                    enabled: !viewState.isUpdating,
-                    onCommit: (bytes) => ref
-                        .read(dataStorageControllerProvider.notifier)
-                        .updateCacheMaxBytes(bytes),
-                  ),
-                  Text(
-                    l10n.moreStorageCacheDescription,
-                    key: const Key('data-storage-cache-hint'),
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
-              );
-            },
+                );
+              },
+            ),
           ),
         ),
       ),

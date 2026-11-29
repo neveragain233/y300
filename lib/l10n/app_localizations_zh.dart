@@ -7154,6 +7154,99 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get contentFilterWhitelistedUserBlacklistedError =>
       '该用户已在网页黑名单中，请先移出黑名单后再加入白名单';
+
+  @override
+  String get comicDownloadRateLimited => '触发原站限流或安全校验，已自动冷却等待';
+
+  @override
+  String get comicDownloadAccessDenied => '原站拒绝访问，队列已暂停';
+
+  @override
+  String get comicDownloadNetworkTransient => '网络波动，将自动重试';
+
+  @override
+  String get comicProgressiveDownloadNextFive => '渐进缓存接下来 5 话';
+
+  @override
+  String get comicProgressiveDownloadUnread => '渐进缓存全部未读';
+
+  @override
+  String get comicProgressiveDownloadAll => '渐进缓存全部章节';
+
+  @override
+  String comicProgressiveDownloadEnqueued(int count) {
+    return '已加入 $count 话到渐进缓存队列';
+  }
+
+  @override
+  String get comicProgressiveDownloadNoneAvailable => '没有需要缓存的章节';
+
+  @override
+  String get comicProgressiveQueueTitle => '渐进缓存控制';
+
+  @override
+  String get comicProgressivePaceTitle => '缓存节奏';
+
+  @override
+  String get comicProgressivePaceSteady => '稳妥（默认）';
+
+  @override
+  String get comicProgressivePaceSteadyHint => '单图间隔 3–5 秒，每 40 张休整约 50 秒';
+
+  @override
+  String get comicProgressivePaceGentle => '极缓';
+
+  @override
+  String get comicProgressivePaceGentleHint => '单图间隔 5–8 秒，每 25 张休整约 90 秒';
+
+  @override
+  String get comicProgressiveResume => '继续';
+
+  @override
+  String get comicProgressivePause => '暂停';
+
+  @override
+  String comicProgressiveRetryAllFailed(int count) {
+    return '重试全部失败任务（$count）';
+  }
+
+  @override
+  String get comicProgressiveStatusIdle => '队列空闲';
+
+  @override
+  String comicProgressiveStatusRunning(int completed, int limit) {
+    return '渐进缓存中 · 本批 $completed/$limit 张';
+  }
+
+  @override
+  String get comicProgressiveStatusBatchResting => '本批完成，休整中';
+
+  @override
+  String get comicProgressiveStatusRateLimitCooling => '触发原站限流，冷却中';
+
+  @override
+  String get comicProgressiveStatusPausedByUser => '已手动暂停';
+
+  @override
+  String get comicProgressiveStatusPausedByAccessDenied => '原站拒绝访问，已暂停';
+
+  @override
+  String get comicProgressiveStatusPausedInBackground => '后台暂缓中';
+
+  @override
+  String get comicProgressiveStatusPausedOffline => '离线模式已暂停';
+
+  @override
+  String comicProgressiveResumeAt(String time) {
+    return '预计 $time 自动继续';
+  }
+
+  @override
+  String get comicProgressivePausedInBackgroundHint =>
+      '回到应用前台亮屏后自动继续（过检需要前台环境）';
+
+  @override
+  String get comicProgressivePausedByAccessDeniedHint => '请稍后手动点击继续，或检查登录态';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -14308,4 +14401,97 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String get contentFilterWhitelistedUserBlacklistedError =>
       '該使用者已在網頁黑名單中，請先移出黑名單後再加入白名單';
+
+  @override
+  String get comicDownloadRateLimited => '觸發原站限流或安全校驗，已自動冷卻等待';
+
+  @override
+  String get comicDownloadAccessDenied => '原站拒絕存取，佇列已暫停';
+
+  @override
+  String get comicDownloadNetworkTransient => '網路波動，將自動重試';
+
+  @override
+  String get comicProgressiveDownloadNextFive => '漸進快取接下來 5 話';
+
+  @override
+  String get comicProgressiveDownloadUnread => '漸進快取全部未讀';
+
+  @override
+  String get comicProgressiveDownloadAll => '漸進快取全部章節';
+
+  @override
+  String comicProgressiveDownloadEnqueued(int count) {
+    return '已加入 $count 話到漸進快取佇列';
+  }
+
+  @override
+  String get comicProgressiveDownloadNoneAvailable => '沒有需要快取的章節';
+
+  @override
+  String get comicProgressiveQueueTitle => '漸進快取控制';
+
+  @override
+  String get comicProgressivePaceTitle => '快取節奏';
+
+  @override
+  String get comicProgressivePaceSteady => '穩妥（預設）';
+
+  @override
+  String get comicProgressivePaceSteadyHint => '單圖間隔 3–5 秒，每 40 張休整約 50 秒';
+
+  @override
+  String get comicProgressivePaceGentle => '極緩';
+
+  @override
+  String get comicProgressivePaceGentleHint => '單圖間隔 5–8 秒，每 25 張休整約 90 秒';
+
+  @override
+  String get comicProgressiveResume => '繼續';
+
+  @override
+  String get comicProgressivePause => '暫停';
+
+  @override
+  String comicProgressiveRetryAllFailed(int count) {
+    return '重試全部失敗任務（$count）';
+  }
+
+  @override
+  String get comicProgressiveStatusIdle => '佇列空閒';
+
+  @override
+  String comicProgressiveStatusRunning(int completed, int limit) {
+    return '漸進快取中 · 本批 $completed/$limit 張';
+  }
+
+  @override
+  String get comicProgressiveStatusBatchResting => '本批完成，休整中';
+
+  @override
+  String get comicProgressiveStatusRateLimitCooling => '觸發原站限流，冷卻中';
+
+  @override
+  String get comicProgressiveStatusPausedByUser => '已手動暫停';
+
+  @override
+  String get comicProgressiveStatusPausedByAccessDenied => '原站拒絕存取，已暫停';
+
+  @override
+  String get comicProgressiveStatusPausedInBackground => '背景暫緩中';
+
+  @override
+  String get comicProgressiveStatusPausedOffline => '離線模式已暫停';
+
+  @override
+  String comicProgressiveResumeAt(String time) {
+    return '預計 $time 自動繼續';
+  }
+
+  @override
+  String get comicProgressivePausedInBackgroundHint =>
+      '回到應用程式前景亮屏後自動繼續（過檢需要前景環境）';
+
+  @override
+  String get comicProgressivePausedByAccessDeniedHint => '請稍後手動點擊繼續，或檢查登入狀態';
 }

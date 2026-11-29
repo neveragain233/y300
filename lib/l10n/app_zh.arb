@@ -4838,5 +4838,64 @@
       }
     }
   },
-  "contentFilterWhitelistedUserBlacklistedError": "该用户已在网页黑名单中，请先移出黑名单后再加入白名单"
+  "contentFilterWhitelistedUserBlacklistedError": "该用户已在网页黑名单中，请先移出黑名单后再加入白名单",
+  "comicDownloadRateLimited": "触发原站限流或安全校验，已自动冷却等待",
+  "comicDownloadAccessDenied": "原站拒绝访问，队列已暂停",
+  "comicDownloadNetworkTransient": "网络波动，将自动重试",
+  "comicProgressiveDownloadNextFive": "渐进缓存接下来 5 话",
+  "comicProgressiveDownloadUnread": "渐进缓存全部未读",
+  "comicProgressiveDownloadAll": "渐进缓存全部章节",
+  "comicProgressiveDownloadEnqueued": "已加入 {count} 话到渐进缓存队列",
+  "@comicProgressiveDownloadEnqueued": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "comicProgressiveDownloadNoneAvailable": "没有需要缓存的章节",
+  "comicProgressiveQueueTitle": "渐进缓存控制",
+  "comicProgressivePaceTitle": "缓存节奏",
+  "comicProgressivePaceSteady": "稳妥（默认）",
+  "comicProgressivePaceSteadyHint": "单图间隔 3–5 秒，每 40 张休整约 50 秒",
+  "comicProgressivePaceGentle": "极缓",
+  "comicProgressivePaceGentleHint": "单图间隔 5–8 秒，每 25 张休整约 90 秒",
+  "comicProgressiveResume": "继续",
+  "comicProgressivePause": "暂停",
+  "comicProgressiveRetryAllFailed": "重试全部失败任务（{count}）",
+  "@comicProgressiveRetryAllFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "comicProgressiveStatusIdle": "队列空闲",
+  "comicProgressiveStatusRunning": "渐进缓存中 · 本批 {completed}/{limit} 张",
+  "@comicProgressiveStatusRunning": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "comicProgressiveStatusBatchResting": "本批完成，休整中",
+  "comicProgressiveStatusRateLimitCooling": "触发原站限流，冷却中",
+  "comicProgressiveStatusPausedByUser": "已手动暂停",
+  "comicProgressiveStatusPausedByAccessDenied": "原站拒绝访问，已暂停",
+  "comicProgressiveStatusPausedInBackground": "后台暂缓中",
+  "comicProgressiveStatusPausedOffline": "离线模式已暂停",
+  "comicProgressiveResumeAt": "预计 {time} 自动继续",
+  "@comicProgressiveResumeAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "comicProgressivePausedInBackgroundHint": "回到应用前台亮屏后自动继续（过检需要前台环境）",
+  "comicProgressivePausedByAccessDeniedHint": "请稍后手动点击继续，或检查登录态"
 }

@@ -41,6 +41,7 @@ import 'package:y300/l10n/app_localizations.dart';
 import 'package:y300/shared/widgets/adaptive_panel.dart';
 import 'package:y300/shared/widgets/app_page_app_bar.dart';
 import 'package:y300/shared/widgets/app_status_views.dart';
+import 'package:y300/shared/widgets/eink_scroll_pager.dart';
 import 'package:y300/shared/widgets/delayed_loading_status.dart';
 import 'package:y300/shared/widgets/forum_cached_avatar.dart';
 import 'package:y300/shared/widgets/forum_content_spacing.dart';
@@ -358,7 +359,7 @@ class _ProfileBlogDetailPageState extends ConsumerState<ProfileBlogDetailPage> {
           builder: (context, state, _) => Scaffold(
             backgroundColor: palette.background,
             appBar: AppPageAppBar(
-              titleWidget: _BlogDetailTitle(
+              titleWidget: BlogDetailTitle(
                 data: state.data,
                 initialTitle: _allowInitialTitle ? widget.initialTitle : null,
               ),
@@ -650,57 +651,60 @@ class _ProfileBlogListContentState extends State<_ProfileBlogListContent> {
     final failedPage = state.failure != null ? state.requestedPage : null;
     return KeyedSubtree(
       key: const Key('profile-blog-list'),
-      child: NotificationListener<ScrollNotification>(
-        onNotification: _scrollController.handleScrollNotification,
-        child: ListView.builder(
-          key: PageStorageKey((
-            widget.accountId,
-            state.query.scope,
-            state.query.order,
-            state.query.ownerUserId,
-            state.query.categoryId,
-            state.query.personalCategoryId,
-          )),
-          controller: _scrollController,
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          itemCount: data.items.length + 1,
-          itemBuilder: (context, index) {
-            if (index == data.items.length) {
-              return Column(
-                children: [
-                  if (data.items.isEmpty)
-                    AppEmptyState(title: l10n.profileBlogEmpty),
-                  _PaginationBar(
-                    state: state,
-                    onLoadPreviousPage: () =>
-                        unawaited(_loadPage(state.currentPage - 1)),
-                    onLoadNextPage: () => unawaited(
-                      _loadPage(failedPage ?? state.currentPage + 1),
+      child: EInkScrollPager(
+        controller: _scrollController,
+        child: NotificationListener<ScrollNotification>(
+          onNotification: _scrollController.handleScrollNotification,
+          child: ListView.builder(
+            key: PageStorageKey((
+              widget.accountId,
+              state.query.scope,
+              state.query.order,
+              state.query.ownerUserId,
+              state.query.categoryId,
+              state.query.personalCategoryId,
+            )),
+            controller: _scrollController,
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            itemCount: data.items.length + 1,
+            itemBuilder: (context, index) {
+              if (index == data.items.length) {
+                return Column(
+                  children: [
+                    if (data.items.isEmpty)
+                      AppEmptyState(title: l10n.profileBlogEmpty),
+                    _PaginationBar(
+                      state: state,
+                      onLoadPreviousPage: () =>
+                          unawaited(_loadPage(state.currentPage - 1)),
+                      onLoadNextPage: () => unawaited(
+                        _loadPage(failedPage ?? state.currentPage + 1),
+                      ),
+                      onSelectPage: (page) async {
+                        // The picker route must close before checking ownership.
+                        await WidgetsBinding.instance.endOfFrame;
+                        if (mounted) await _loadPage(page);
+                      },
                     ),
-                    onSelectPage: (page) async {
-                      // The picker route must close before checking ownership.
-                      await WidgetsBinding.instance.endOfFrame;
-                      if (mounted) await _loadPage(page);
-                    },
-                  ),
-                ],
+                  ],
+                );
+              }
+              final item = data.items[index];
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _ProfileBlogListCard(
+                  key: Key('profile-blog-item-${item.blogId}'),
+                  item: item,
+                  capabilities: state.capabilities,
+                  palette: palette,
+                  imageReferer: widget.imageReferer,
+                  onTap: () => widget.onOpenBlog(item),
+                  onAction: (action) => widget.onAction(item, action),
+                ),
               );
-            }
-            final item = data.items[index];
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: _ProfileBlogListCard(
-                key: Key('profile-blog-item-${item.blogId}'),
-                item: item,
-                capabilities: state.capabilities,
-                palette: palette,
-                imageReferer: widget.imageReferer,
-                onTap: () => widget.onOpenBlog(item),
-                onAction: (action) => widget.onAction(item, action),
-              ),
-            );
-          },
+            },
+          ),
         ),
       ),
     );
@@ -1019,141 +1023,125 @@ class _ProfileBlogDetailContent extends StatelessWidget {
         capabilities?.supports(UserBlogDetailCapability.orderedComments) ==
             true &&
         data.comments.isNotEmpty;
-    return CustomScrollView(
-      key: const Key('profile-blog-detail'),
-      physics: const AlwaysScrollableScrollPhysics(),
-      // Content above this origin grows upward. Late article image sizes do
-      // not move an initial comment target or require a delayed scroll jump.
-      center: focusComments && hasComments ? commentsStart : null,
-      slivers: [
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(
-            ForumContentSpacing.pageHorizontal,
-            ForumContentSpacing.listTop,
-            ForumContentSpacing.pageHorizontal,
-            0,
-          ),
-          sliver: SliverList.list(
-            children: [
-              _BlogDetailCard(
-                data: data,
-                capabilities: capabilities,
-                palette: palette,
-                imageReferer: imageReferer,
-                linkBaseUri: linkBaseUri,
-                onOpenLink: onOpenLink,
-                onComment: onComment,
-                onArticleAction: onArticleAction,
-              ),
-            ],
-          ),
-        ),
-        SliverPadding(
-          key: commentsStart,
-          padding: EdgeInsets.fromLTRB(
-            ForumContentSpacing.pageHorizontal,
-            hasComments ? 12 : 0,
-            ForumContentSpacing.pageHorizontal,
-            24,
-          ),
-          sliver: SliverList.list(
-            children: [
-              if (hasComments) ...[
-                Text(
-                  key: const Key('profile-blog-comments-heading'),
-                  AppLocalizations.of(context).profileBlogComments,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: palette.itemTitle,
-                    fontWeight: FontWeight.w700,
-                  ),
+    return EInkScrollPager(
+      child: CustomScrollView(
+        key: const Key('profile-blog-detail'),
+        physics: const AlwaysScrollableScrollPhysics(),
+        // Content above this origin grows upward. Late article image sizes do
+        // not move an initial comment target or require a delayed scroll jump.
+        center: focusComments && hasComments ? commentsStart : null,
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(
+              ForumContentSpacing.pageHorizontal,
+              ForumContentSpacing.listTop,
+              ForumContentSpacing.pageHorizontal,
+              0,
+            ),
+            sliver: SliverList.list(
+              children: [
+                _BlogDetailCard(
+                  data: data,
+                  capabilities: capabilities,
+                  palette: palette,
+                  imageReferer: imageReferer,
+                  linkBaseUri: linkBaseUri,
+                  onOpenLink: onOpenLink,
+                  onComment: onComment,
+                  onArticleAction: onArticleAction,
                 ),
-                const SizedBox(height: 10),
-                for (final comment in data.comments) ...[
-                  _CommentCard(
-                    key: Key('profile-blog-comment-${comment.commentId}'),
-                    article: data,
-                    comment: comment,
-                    capabilities: capabilities,
-                    palette: palette,
-                    imageReferer: imageReferer,
-                    onAction: (action) => onComment(action, comment),
-                    linkBaseUri: linkBaseUri,
-                    onOpenLink: onOpenLink,
-                  ),
-                  const SizedBox(height: 8),
-                ],
               ],
-              if (onShowAllComments != null ||
-                  onLoadNextComments != null ||
-                  onPreviousComments != null ||
-                  isLoadingComments ||
-                  onRetryComments != null)
-                Wrap(
-                  key: const Key('blog-comment-pagination'),
-                  spacing: 8,
-                  children: [
-                    if (onShowAllComments != null)
-                      TextButton(
-                        onPressed: isLoading ? null : onShowAllComments,
-                        child: Text(
-                          AppLocalizations.of(context).profileBlogAllComments,
-                        ),
-                      ),
-                    if (onPreviousComments != null)
-                      TextButton(
-                        onPressed: isLoading ? null : onPreviousComments,
-                        child: Text(
-                          AppLocalizations.of(context).commonPreviousPage,
-                        ),
-                      ),
-                    if (onLoadNextComments != null ||
-                        isLoadingComments ||
-                        onRetryComments != null)
-                      TextButton(
-                        key: onRetryComments == null
-                            ? null
-                            : const Key('profile-blog-comments-retry'),
-                        onPressed: isLoading
-                            ? null
-                            : onRetryComments ?? onLoadNextComments,
-                        child: isLoadingComments
-                            ? DelayedLoadingStatus(
-                                label: l10n.profileBlogLoadingComments,
-                                beforeDelay: Text(l10n.profileBlogMoreComments),
-                              )
-                            : Text(
-                                onRetryComments == null
-                                    ? l10n.profileBlogMoreComments
-                                    : l10n.profileBlogRetryComments,
-                              ),
-                      ),
-                  ],
-                ),
-            ],
+            ),
           ),
-        ),
-      ],
+          SliverPadding(
+            key: commentsStart,
+            padding: EdgeInsets.fromLTRB(
+              ForumContentSpacing.pageHorizontal,
+              hasComments ? 12 : 0,
+              ForumContentSpacing.pageHorizontal,
+              24,
+            ),
+            sliver: SliverList.list(
+              children: [
+                if (hasComments) ...[
+                  Text(
+                    key: const Key('profile-blog-comments-heading'),
+                    AppLocalizations.of(context).profileBlogComments,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: palette.itemTitle,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  for (final comment in data.comments) ...[
+                    _CommentCard(
+                      key: Key('profile-blog-comment-${comment.commentId}'),
+                      article: data,
+                      comment: comment,
+                      capabilities: capabilities,
+                      palette: palette,
+                      imageReferer: imageReferer,
+                      onAction: (action) => onComment(action, comment),
+                      linkBaseUri: linkBaseUri,
+                      onOpenLink: onOpenLink,
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                ],
+                if (onShowAllComments != null ||
+                    onLoadNextComments != null ||
+                    onPreviousComments != null ||
+                    isLoadingComments ||
+                    onRetryComments != null)
+                  Wrap(
+                    key: const Key('blog-comment-pagination'),
+                    spacing: 8,
+                    children: [
+                      if (onShowAllComments != null)
+                        TextButton(
+                          onPressed: isLoading ? null : onShowAllComments,
+                          child: Text(
+                            AppLocalizations.of(context).profileBlogAllComments,
+                          ),
+                        ),
+                      if (onPreviousComments != null)
+                        TextButton(
+                          onPressed: isLoading ? null : onPreviousComments,
+                          child: Text(
+                            AppLocalizations.of(context).commonPreviousPage,
+                          ),
+                        ),
+                      if (onLoadNextComments != null ||
+                          isLoadingComments ||
+                          onRetryComments != null)
+                        TextButton(
+                          key: onRetryComments == null
+                              ? null
+                              : const Key('profile-blog-comments-retry'),
+                          onPressed: isLoading
+                              ? null
+                              : onRetryComments ?? onLoadNextComments,
+                          child: isLoadingComments
+                              ? DelayedLoadingStatus(
+                                  label: l10n.profileBlogLoadingComments,
+                                  beforeDelay: Text(
+                                    l10n.profileBlogMoreComments,
+                                  ),
+                                )
+                              : Text(
+                                  onRetryComments == null
+                                      ? l10n.profileBlogMoreComments
+                                      : l10n.profileBlogRetryComments,
+                                ),
+                        ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
-  }
-}
-
-class _BlogDetailTitle extends ConsumerWidget {
-  const _BlogDetailTitle({required this.data, required this.initialTitle});
-  final UserBlogDetailData? data;
-  final String? initialTitle;
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final title = data?.title ?? initialTitle;
-    if (title == null) {
-      return Text(AppLocalizations.of(context).profileBlogTitle);
-    }
-    final display = watchBlogDisplayText(
-      ref,
-      data == null
-          ? BlogContentSource(text: [title])
-          : BlogContentSource.article(data!),
-    );
-    return Text(display.text(title));
   }
 }
 

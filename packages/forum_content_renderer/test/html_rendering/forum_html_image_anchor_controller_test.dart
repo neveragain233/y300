@@ -182,6 +182,9 @@ void main() {
       await _frames(tester);
       final stops = anchors.layoutStops(scroll.position);
       expect(stops.map((stop) => stop.index), expanded ? [0, 1] : [0]);
+      for (final stop in stops) {
+        expect(stop.height, greaterThan(0));
+      }
     }
     expect(tester.takeException(), isNull);
   });

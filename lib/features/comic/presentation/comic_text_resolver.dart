@@ -103,6 +103,10 @@ abstract final class ComicTextResolver {
       ComicDownloadFailureCode.noImages => l10n.comicDownloadNoImages,
       ComicDownloadFailureCode.imageDownloadFailed =>
         l10n.comicDownloadImageFailed,
+      ComicDownloadFailureCode.rateLimited => l10n.comicDownloadRateLimited,
+      ComicDownloadFailureCode.accessDenied => l10n.comicDownloadAccessDenied,
+      ComicDownloadFailureCode.networkTransient =>
+        l10n.comicDownloadNetworkTransient,
       ComicDownloadFailureCode.storageFailed => l10n.comicDownloadStorageFailed,
       ComicDownloadFailureCode.unknown => l10n.comicDownloadUnknownFailure,
     };

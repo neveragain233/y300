@@ -1,4 +1,5 @@
 import 'package:y300/features/comic/domain/services/comic_download_service.dart';
+
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -199,6 +200,150 @@ void main() {
     expect(repository.entries, isEmpty);
     expect(stateRepository.downloadedEpisodeIds, <String>['episode:1']);
   });
+
+  test('pause and resume control pending queue execution', () async {
+    final repository = _MemoryQueueRepository();
+    final downloadService = _RecordingDownloadService();
+    final refreshBus = LibraryShelfRefreshBus();
+    addTearDown(refreshBus.dispose);
+    final service = ComicDownloadQueueService(
+      queueRepository: repository,
+      downloadService: downloadService,
+      libraryStateRepository: _RecordingLibraryStateRepository(),
+      shelfRefreshBus: refreshBus,
+      storageRootAccessGate: const _ReadyStorageRootAccessGate(),
+    );
+    addTearDown(service.dispose);
+
+    await service.start();
+    await service.pause();
+    await service.enqueueTargets(<ComicDownloadTarget>[_target('episode:1')]);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(service.snapshot.value.phase, ComicDownloadQueuePhase.pausedByUser);
+    expect(downloadService.episodeIds, isEmpty);
+
+    await service.resume();
+    await service.drainForTest();
+    expect(downloadService.episodeIds, <String>['episode:1']);
+    expect(service.snapshot.value.phase, ComicDownloadQueuePhase.idle);
+  });
+
+  test('background lifecycle pauses queue and foreground resumes it', () async {
+    final repository = _MemoryQueueRepository();
+    final downloadService = _RecordingDownloadService();
+    final refreshBus = LibraryShelfRefreshBus();
+    addTearDown(refreshBus.dispose);
+    final service = ComicDownloadQueueService(
+      queueRepository: repository,
+      downloadService: downloadService,
+      libraryStateRepository: _RecordingLibraryStateRepository(),
+      shelfRefreshBus: refreshBus,
+      storageRootAccessGate: const _ReadyStorageRootAccessGate(),
+    );
+    addTearDown(service.dispose);
+
+    await service.start();
+    service.setAppInForeground(false);
+    await service.enqueueTargets(<ComicDownloadTarget>[_target('episode:1')]);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(
+      service.snapshot.value.phase,
+      ComicDownloadQueuePhase.pausedInBackground,
+    );
+    expect(downloadService.episodeIds, isEmpty);
+
+    service.setAppInForeground(true);
+    await service.drainForTest();
+    expect(downloadService.episodeIds, <String>['episode:1']);
+  });
+
+  test(
+    'rate-limit failure requeues with progress and enters global cooldown',
+    () async {
+      final repository = _MemoryQueueRepository();
+      final downloadService = _CodedFailureDownloadService(
+        failureCodes: <String, ComicDownloadFailureCode>{
+          'episode:1': ComicDownloadFailureCode.rateLimited,
+        },
+      );
+      final refreshBus = LibraryShelfRefreshBus();
+      addTearDown(refreshBus.dispose);
+      var now = DateTime(2026, 7, 22, 10, 0);
+      final service = ComicDownloadQueueService(
+        queueRepository: repository,
+        downloadService: downloadService,
+        libraryStateRepository: _RecordingLibraryStateRepository(),
+        shelfRefreshBus: refreshBus,
+        storageRootAccessGate: const _ReadyStorageRootAccessGate(),
+        nowProvider: () => now,
+      );
+      addTearDown(service.dispose);
+
+      await service.start();
+      await service.enqueueTargets(<ComicDownloadTarget>[
+        _target('episode:1'),
+        _target('episode:2'),
+      ]);
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(
+        service.snapshot.value.phase,
+        ComicDownloadQueuePhase.rateLimitCooling,
+      );
+      expect(service.snapshot.value.nextResumeAt, isNotNull);
+      expect(downloadService.episodeIds, <String>['episode:1']);
+      final requeued = repository.entries.firstWhere(
+        (entry) => entry.episodeId == 'episode:1',
+      );
+      expect(requeued.status, ComicDownloadQueueStatus.pending);
+      expect(requeued.completedImages, 1);
+    },
+  );
+
+  test(
+    'accessDenied failure enters cooldown before hitting next episode',
+    () async {
+      final repository = _MemoryQueueRepository();
+      final downloadService = _CodedFailureDownloadService(
+        failureCodes: <String, ComicDownloadFailureCode>{
+          'episode:1': ComicDownloadFailureCode.accessDenied,
+        },
+      );
+      final refreshBus = LibraryShelfRefreshBus();
+      addTearDown(refreshBus.dispose);
+      final service = ComicDownloadQueueService(
+        queueRepository: repository,
+        downloadService: downloadService,
+        libraryStateRepository: _RecordingLibraryStateRepository(),
+        shelfRefreshBus: refreshBus,
+        storageRootAccessGate: const _ReadyStorageRootAccessGate(),
+      );
+      addTearDown(service.dispose);
+
+      await service.start();
+      await service.enqueueTargets(<ComicDownloadTarget>[
+        _target('episode:1'),
+        _target('episode:2'),
+      ]);
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(
+        service.snapshot.value.phase,
+        ComicDownloadQueuePhase.rateLimitCooling,
+      );
+      expect(service.snapshot.value.nextResumeAt, isNotNull);
+      expect(downloadService.episodeIds, <String>['episode:1']);
+      final requeued = repository.entries.firstWhere(
+        (entry) => entry.episodeId == 'episode:1',
+      );
+      expect(requeued.status, ComicDownloadQueueStatus.pending);
+      expect(requeued.completedImages, 1);
+    },
+  );
 }
 
 ComicDownloadTarget _target(String episodeId) {
@@ -413,6 +558,39 @@ final class _MemoryQueueRepository implements ComicDownloadQueueRepository {
     _entries.removeWhere((entry) => entry.comicId == comicId);
   }
 
+  @override
+  Future<void> requeueWithProgress({
+    required int id,
+    required int completedImages,
+    required int? totalImages,
+    required DateTime now,
+  }) async {
+    final index = _indexOf(id);
+    if (index < 0) return;
+    _entries[index] = _copyEntry(
+      _entries[index],
+      status: ComicDownloadQueueStatus.pending,
+      completedImages: completedImages,
+      totalImages: totalImages,
+      clearError: true,
+      updatedAt: now,
+    );
+  }
+
+  @override
+  Future<void> retryAllFailed({required DateTime now}) async {
+    for (var i = 0; i < _entries.length; i++) {
+      if (_entries[i].status == ComicDownloadQueueStatus.failed) {
+        _entries[i] = _copyEntry(
+          _entries[i],
+          status: ComicDownloadQueueStatus.pending,
+          clearError: true,
+          updatedAt: now,
+        );
+      }
+    }
+  }
+
   int _indexOf(int id) => _entries.indexWhere((entry) => entry.id == id);
 }
 
@@ -484,6 +662,48 @@ ComicDownloadQueueEntry _copyEntry(
     createdAt: entry.createdAt,
     updatedAt: updatedAt ?? entry.updatedAt,
   );
+}
+
+class _CodedFailureDownloadService implements ComicDownloadService {
+  _CodedFailureDownloadService({required this.failureCodes});
+
+  final Map<String, ComicDownloadFailureCode> failureCodes;
+  final List<String> episodeIds = <String>[];
+
+  @override
+  Future<DownloadedComicEpisode> downloadEpisode({
+    required String comicId,
+    required String episodeId,
+    ComicDownloadProgressObserver? observer,
+    ComicDownloadCancellationToken? cancellationToken,
+  }) async {
+    episodeIds.add(episodeId);
+    await observer?.onImagesResolved(2);
+    await observer?.onImageCompleted(completedImages: 1, totalImages: 2);
+    final code = failureCodes[episodeId];
+    if (code != null) {
+      throw ComicDownloadFailedException(code);
+    }
+    await observer?.onImageCompleted(completedImages: 2, totalImages: 2);
+    return DownloadedComicEpisode(
+      workId: comicId,
+      episodeId: episodeId,
+      cbzPath: '$episodeId.cbz',
+      imageFiles: const <String>['001.jpg', '002.jpg'],
+    );
+  }
+
+  @override
+  Future<void> deleteEpisodeDownload({
+    required String comicId,
+    required String episodeId,
+  }) async {}
+
+  @override
+  Future<List<ComicEpisodeImageItem>> getDownloadedEpisodeImages({
+    required String comicId,
+    required String episodeId,
+  }) async => const <ComicEpisodeImageItem>[];
 }
 
 class _RecordingDownloadService implements ComicDownloadService {

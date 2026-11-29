@@ -180,6 +180,134 @@ void main() {
     expect(find.byKey(_upKey), findsNothing);
     expect(find.byKey(_downKey), findsNothing);
   });
+
+  testWidgets('long-pressing up jumps to page top, then previous page', (
+    tester,
+  ) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    var prevCalls = 0;
+    var nextCalls = 0;
+    var firstPostCalls = 0;
+    final delegate = _FakeBoundaryDelegate(
+      hasPreviousPage: true,
+      hasNextPage: true,
+      onPrevious: () async => prevCalls += 1,
+      onNext: () async => nextCalls += 1,
+      onFirstPost: () async => firstPostCalls += 1,
+    );
+    final handler = EInkScrollPageHandler(
+      controller,
+      ripple: const NoopEInkPageRippleService(),
+      boundaryDelegate: delegate,
+    );
+    addTearDown(handler.dispose);
+
+    await _pumpCorner(tester, controller: controller, handler: handler);
+    controller.jumpTo(500);
+    await tester.pump();
+
+    // Long press while scrolled down -> jumps to current page top (0), not previous page.
+    await tester.longPress(find.byKey(_upKey));
+    await tester.pump();
+    expect(controller.offset, 0);
+    expect(prevCalls, 0);
+
+    // At top, icon switches to double-arrow-up; long press or tap triggers previous page.
+    expect(
+      tester
+          .widget<Icon>(
+            find.descendant(
+              of: find.byKey(_upKey),
+              matching: find.byType(Icon),
+            ),
+          )
+          .icon,
+      Icons.keyboard_double_arrow_up,
+    );
+    await tester.longPress(find.byKey(_upKey));
+    await tester.pump();
+    expect(prevCalls, 1);
+
+    // Scroll to bottom -> down button switches to double-arrow-down and triggers next page.
+    controller.jumpTo(controller.position.maxScrollExtent);
+    await tester.pump();
+    expect(
+      tester
+          .widget<Icon>(
+            find.descendant(
+              of: find.byKey(_downKey),
+              matching: find.byType(Icon),
+            ),
+          )
+          .icon,
+      Icons.keyboard_double_arrow_down,
+    );
+    await tester.tap(find.byKey(_downKey));
+    await tester.pump();
+    expect(nextCalls, 1);
+
+    // At thread end (no next page) -> down button switches to vertical_align_top.
+    delegate.hasNextPage = false;
+    delegate.atThreadEnd = true;
+    handler.refreshBounds();
+    await tester.pump();
+    expect(
+      tester
+          .widget<Icon>(
+            find.descendant(
+              of: find.byKey(_downKey),
+              matching: find.byType(Icon),
+            ),
+          )
+          .icon,
+      Icons.vertical_align_top,
+    );
+    await tester.tap(find.byKey(_downKey));
+    await tester.pump();
+    expect(firstPostCalls, 1);
+  });
+}
+
+class _FakeBoundaryDelegate implements EInkScrollPageBoundaryDelegate {
+  _FakeBoundaryDelegate({
+    required this.hasPreviousPage,
+    required this.hasNextPage,
+    required this.onPrevious,
+    required this.onNext,
+    required this.onFirstPost,
+  });
+
+  @override
+  bool hasPreviousPage;
+
+  @override
+  bool hasNextPage;
+
+  @override
+  bool isLoadingPage = false;
+
+  @override
+  bool atThreadEnd = false;
+
+  @override
+  bool tailPending = false;
+
+  final Future<void> Function() onPrevious;
+  final Future<void> Function() onNext;
+  final Future<void> Function() onFirstPost;
+
+  @override
+  Future<void> onNextPage() => onNext();
+
+  @override
+  Future<void> onPreviousPage() => onPrevious();
+
+  @override
+  Future<void> onReturnToFirstPost() => onFirstPost();
+
+  @override
+  void onTailPending() {}
 }
 
 BoxDecoration _decorationOf(WidgetTester tester, Key key) {

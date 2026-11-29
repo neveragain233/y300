@@ -1,7 +1,7 @@
 part of 'thread_detail_widgets.dart';
 
 mixin _ThreadDetailFloorNavigation on ConsumerState<ThreadDetailContent>
-    implements ThreadFloorViewport {
+    implements ThreadFloorViewport, ThreadViewportGeometryReader {
   ThreadPostViewportAnchorCoordinator get _projectionAnchorCoordinator;
   GlobalKey get _viewportKey;
   GlobalKey get _listEndKey;
@@ -174,6 +174,7 @@ mixin _ThreadDetailFloorNavigation on ConsumerState<ThreadDetailContent>
           cacheKey: stop.cacheKey,
           url: stop.url,
           offset: stop.offset,
+          height: stop.height,
         ),
       );
     }
@@ -308,6 +309,122 @@ mixin _ThreadDetailFloorNavigation on ConsumerState<ThreadDetailContent>
   }
 
   static const double _endTolerance = 1;
+
+  @override
+  Size? get viewportSize {
+    final box = _viewportKey.currentContext?.findRenderObject();
+    return box is RenderBox && box.attached && box.hasSize ? box.size : null;
+  }
+
+  @override
+  double get topOcclusion => _repliesHeaderPinned ? _repliesHeaderHeight : 0.0;
+
+  @override
+  List<ThreadViewportFloorBox> mountedFloorBoxes() {
+    final controller = widget.scrollController;
+    if (!mounted || controller == null || controller.positions.length != 1) {
+      return const <ThreadViewportFloorBox>[];
+    }
+    final position = controller.position;
+    if (!position.hasContentDimensions) {
+      return const <ThreadViewportFloorBox>[];
+    }
+    final boxes = <ThreadViewportFloorBox>[];
+    for (final pid in _sourcePidsFor(widget)) {
+      final headerContext = _floorTopContext(pid);
+      final cardContext = _projectionAnchorCoordinator
+          .keyForPid(pid)
+          .currentContext;
+      final marker = headerContext?.findRenderObject();
+      if (marker is! RenderBox || !marker.attached || !marker.hasSize) {
+        continue;
+      }
+      final viewport = RenderAbstractViewport.maybeOf(marker);
+      if (viewport == null) continue;
+      final occlusion = _imageTopInset(pid);
+      final top = viewport.getOffsetToReveal(marker, 0).offset - occlusion;
+      if (!top.isFinite) continue;
+      final cardBox = cardContext?.findRenderObject();
+      final height = cardBox is RenderBox && cardBox.attached && cardBox.hasSize
+          ? cardBox.size.height
+          : marker.size.height;
+      boxes.add(
+        ThreadViewportFloorBox(
+          pid: pid,
+          top: top.clamp(position.minScrollExtent, position.maxScrollExtent),
+          bottom: (top + height).clamp(
+            position.minScrollExtent,
+            position.maxScrollExtent + height,
+          ),
+        ),
+      );
+    }
+    return boxes;
+  }
+
+  @override
+  List<ThreadViewportImageBox> mountedImageBoxes() {
+    if (!mounted) return const <ThreadViewportImageBox>[];
+    final boxes = <ThreadViewportImageBox>[];
+    for (final pid in _sourcePidsFor(widget)) {
+      for (final stop in imageStops(pid)) {
+        final height = stop.height;
+        if (height == null || height <= 0) continue;
+        boxes.add(
+          ThreadViewportImageBox(
+            postId: pid,
+            index: stop.index,
+            top: stop.offset,
+            bottom: stop.offset + height,
+          ),
+        );
+      }
+    }
+    return boxes;
+  }
+
+  @override
+  Future<bool> revealPageTop({
+    required bool animate,
+    required bool Function() isCurrent,
+  }) async {
+    final controller = widget.scrollController;
+    if (!mounted || controller == null || controller.positions.length != 1) {
+      return false;
+    }
+    final generation = ++_floorGeneration;
+    final layoutIdentity = _renderLayoutIdentity;
+    bool current() =>
+        mounted &&
+        generation == _floorGeneration &&
+        layoutIdentity == _renderLayoutIdentity &&
+        isCurrent() &&
+        identical(controller, widget.scrollController) &&
+        controller.positions.length == 1;
+    const duration = Duration(milliseconds: 180);
+    final endpoint = await _navigateToEndpoint(
+      target: ThreadDetailQuickScrollTarget.top,
+      animate: animate,
+      duration: duration,
+      isCurrent: current,
+    );
+    if (!current()) return false;
+    if (endpoint == ThreadDetailEndpointNavigationResult.reached) {
+      return true;
+    }
+    _projectionAnchorCoordinator.beginExplicitNavigation();
+    _pendingChunkAnchor = null;
+    if (animate) {
+      await controller.animateTo(
+        controller.position.minScrollExtent,
+        duration: duration,
+        curve: Curves.easeOutCubic,
+      );
+    } else {
+      controller.jumpTo(controller.position.minScrollExtent);
+    }
+    return current();
+  }
 
   @override
   Future<bool> revealPageEnd({

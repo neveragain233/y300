@@ -8,6 +8,7 @@ import 'package:y300/app/settings/app_glass_level.dart';
 import 'package:y300/app/settings/app_navigation_bar_style.dart';
 import 'package:y300/app/settings/app_navigation_lens_motion.dart';
 import 'package:y300/app/settings/bold_font_provider.dart';
+import 'package:y300/shared/widgets/eink_scroll_pager.dart';
 import 'package:y300/app/theme/app_dynamic_colors.dart';
 import 'package:y300/app/theme/app_theme.dart';
 import 'package:y300/app/theme/app_theme_color_source.dart';
@@ -98,392 +99,397 @@ class _AppearancePageState extends ConsumerState<AppearancePage> {
     return Scaffold(
       key: const Key('appearance-page'),
       appBar: AppPageAppBar(title: l10n.appearanceTitle),
-      body: SafeArea(
-        top: false,
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
-            child: SingleChildScrollView(
-              key: const Key('appearance-page-list'),
-              padding: const EdgeInsets.only(bottom: 32),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _anchor(
-                    SettingsSearchTarget.appearanceTop,
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        _horizontalPadding,
-                        8,
-                        _horizontalPadding,
-                        0,
-                      ),
-                      child: Column(
-                        children: [
-                          AppearanceLivePreview(
-                            theme: theme,
-                            glassLevel: eInkMode
-                                ? AppGlassLevel.off
-                                : settings.glassLevel,
-                            navigationStyle: effectiveNavigationStyle,
-                            previewKey: _previewKey(
-                              settings,
-                              resolvedBrightness,
-                              dynamicColors,
+      body: EInkScrollPager(
+        child: SafeArea(
+          top: false,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: SingleChildScrollView(
+                key: const Key('appearance-page-list'),
+                padding: const EdgeInsets.only(bottom: 32),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _anchor(
+                      SettingsSearchTarget.appearanceTop,
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          _horizontalPadding,
+                          8,
+                          _horizontalPadding,
+                          0,
+                        ),
+                        child: Column(
+                          children: [
+                            AppearanceLivePreview(
+                              theme: theme,
+                              glassLevel: eInkMode
+                                  ? AppGlassLevel.off
+                                  : settings.glassLevel,
+                              navigationStyle: effectiveNavigationStyle,
+                              previewKey: _previewKey(
+                                settings,
+                                resolvedBrightness,
+                                dynamicColors,
+                              ),
+                              title: l10n.appNavigationForum,
+                              semanticsLabel:
+                                  l10n.appearancePreviewSemanticsLabel,
                             ),
-                            title: l10n.appNavigationForum,
-                            semanticsLabel:
-                                l10n.appearancePreviewSemanticsLabel,
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            l10n.appearancePreviewCaption,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  _anchor(
-                    SettingsSearchTarget.appearanceThemeMode,
-                    _AppearanceGroup(
-                      title: l10n.appearanceThemeModeSectionTitle,
-                      child: _OptionGrid(
-                        maxColumns: 3,
-                        minCardWidth: 96,
-                        children: [
-                          for (final preference
-                              in AppBrightnessPreference.values)
-                            _AppearanceOptionCard(
-                              key: Key(
-                                'appearance-theme-mode-${preference.name}',
-                              ),
-                              title: MoreTextResolver.brightnessLabel(
-                                l10n,
-                                preference,
-                              ),
-                              description:
-                                  MoreTextResolver.brightnessDescription(
-                                    l10n,
-                                    preference,
-                                  ),
-                              selected:
-                                  settings.brightnessPreference == preference,
-                              thumbnail: _ThemeModeThumb(
-                                preference: preference,
-                                scope: scope,
-                              ),
-                              onPressed: () => _commit(
-                                () => ref
-                                    .read(
-                                      appAppearanceControllerProvider.notifier,
-                                    )
-                                    .setBrightnessPreference(preference),
-                                failure: (error) =>
-                                    l10n.moreThemeSaveFailed('$error'),
+                            const SizedBox(height: 10),
+                            Text(
+                              l10n.appearancePreviewCaption,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
                               ),
                             ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  _anchor(
-                    SettingsSearchTarget.appearanceColorTheme,
-                    _AppearanceGroup(
-                      title: l10n.moreColorThemeSectionTitle,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _OptionGrid(
-                            maxColumns: 4,
-                            minCardWidth: 76,
-                            children: [
-                              for (final family in AppThemeFamily.values)
-                                _AppearanceOptionCard(
-                                  key: Key(
-                                    'appearance-theme-family-${family.name}',
-                                  ),
-                                  title: MoreTextResolver.themeFamilyLabel(
-                                    l10n,
-                                    family,
-                                  ),
-                                  selected:
-                                      settings.colorSource ==
-                                          AppThemeColorSource.preset &&
-                                      settings.themeFamily == family,
-                                  thumbnail: _ColorOptionThumb(
-                                    theme: scope.themeFor(
-                                      brightness: resolvedBrightness,
-                                      family: family,
-                                      colorSource: AppThemeColorSource.preset,
-                                    ),
-                                    dotKeyPrefix:
-                                        'appearance-theme-family-dot-${family.name}',
-                                  ),
-                                  onPressed: () => _commit(
-                                    () => ref
-                                        .read(
-                                          appAppearanceControllerProvider
-                                              .notifier,
-                                        )
-                                        .setThemeFamily(family),
-                                    failure: (error) =>
-                                        l10n.moreThemeSaveFailed('$error'),
-                                  ),
-                                ),
+                    _anchor(
+                      SettingsSearchTarget.appearanceThemeMode,
+                      _AppearanceGroup(
+                        title: l10n.appearanceThemeModeSectionTitle,
+                        child: _OptionGrid(
+                          maxColumns: 3,
+                          minCardWidth: 96,
+                          children: [
+                            for (final preference
+                                in AppBrightnessPreference.values)
                               _AppearanceOptionCard(
-                                key: const Key('appearance-theme-dynamic'),
-                                title: l10n.appearanceDynamicColorLabel,
-                                selected:
-                                    settings.colorSource ==
-                                    AppThemeColorSource.dynamic,
-                                thumbnail: _ColorOptionThumb(
-                                  theme: theme,
-                                  dotKeyPrefix:
-                                      'appearance-theme-family-dot-dynamic',
+                                key: Key(
+                                  'appearance-theme-mode-${preference.name}',
                                 ),
-                                onPressed: dynamicAvailable
-                                    ? () => _commit(
-                                        () => ref
-                                            .read(
-                                              appAppearanceControllerProvider
-                                                  .notifier,
-                                            )
-                                            .setColorSource(
-                                              AppThemeColorSource.dynamic,
-                                            ),
-                                        failure: (error) =>
-                                            l10n.moreThemeSaveFailed('$error'),
-                                      )
-                                    : null,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          if (!dynamicAvailable)
-                            _AppearanceCaption(
-                              key: const Key('appearance-dynamic-fallback'),
-                              text: l10n.moreThemeDynamicUnavailable(
-                                MoreTextResolver.themeFamilyLabel(
+                                title: MoreTextResolver.brightnessLabel(
                                   l10n,
-                                  settings.themeFamily,
+                                  preference,
                                 ),
-                              ),
-                            )
-                          else if (settings.colorSource ==
-                              AppThemeColorSource.dynamic)
-                            _AppearanceCaption(
-                              text: l10n.moreThemeDynamicDescription,
-                            )
-                          else
-                            _AppearanceCaption(
-                              text: MoreTextResolver.themeFamilyDescription(
-                                l10n,
-                                settings.themeFamily,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  _anchor(
-                    SettingsSearchTarget.appearanceBoldFont,
-                    _AppearanceGroup(
-                      title: l10n.appearanceTextSectionTitle,
-                      child: AppGroupedSection(
-                        children: [
-                          AppSwitchRow(
-                            key: const Key('appearance-bold-font-switch'),
-                            title: l10n.appearanceBoldFontTitle,
-                            subtitle: l10n.appearanceBoldFontSubtitle,
-                            value: boldFont,
-                            onChanged: (value) => _commit(
-                              () => ref
-                                  .read(boldFontEnabledProvider.notifier)
-                                  .setEnabled(value),
-                              failure: (error) =>
-                                  l10n.moreThemeSaveFailed('$error'),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  _anchor(
-                    SettingsSearchTarget.appearanceGlass,
-                    _AppearanceGroup(
-                      title: l10n.moreGlassSectionTitle,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _OptionGrid(
-                            maxColumns: 3,
-                            minCardWidth: 96,
-                            children: [
-                              for (final level in AppGlassLevel.values)
-                                _AppearanceOptionCard(
-                                  key: Key(
-                                    'appearance-glass-level-${level.name}',
-                                  ),
-                                  title: _glassLevelLabel(l10n, level),
-                                  selected: settings.glassLevel == level,
-                                  thumbnail: GlassLevelThumb(
-                                    theme: theme,
-                                    level: level,
-                                  ),
-                                  onPressed: () => _commit(
-                                    () => ref
-                                        .read(
-                                          appAppearanceControllerProvider
-                                              .notifier,
-                                        )
-                                        .setGlassLevel(level),
-                                    failure: (error) =>
-                                        l10n.moreThemeSaveFailed('$error'),
-                                  ),
+                                description:
+                                    MoreTextResolver.brightnessDescription(
+                                      l10n,
+                                      preference,
+                                    ),
+                                selected:
+                                    settings.brightnessPreference == preference,
+                                thumbnail: _ThemeModeThumb(
+                                  preference: preference,
+                                  scope: scope,
                                 ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          _AppearanceCaption(text: l10n.moreGlassDescription),
-                        ],
-                      ),
-                    ),
-                  ),
-                  _anchor(
-                    SettingsSearchTarget.appearanceNavigation,
-                    _AppearanceGroup(
-                      title: l10n.moreNavigationSectionTitle,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _OptionGrid(
-                            maxColumns: 2,
-                            minCardWidth: 130,
-                            children: [
-                              for (final style
-                                  in eInkMode
-                                      ? const [AppNavigationBarStyle.legacy]
-                                      : AppNavigationBarStyle.values)
-                                _AppearanceOptionCard(
-                                  key: Key(
-                                    'appearance-navigation-style-${style.name}',
-                                  ),
-                                  title: _navigationStyleLabel(l10n, style),
-                                  selected: effectiveNavigationStyle == style,
-                                  thumbnail: NavigationStyleSample(
-                                    theme: theme,
-                                    style: style,
-                                  ),
-                                  onPressed: () => _commit(
-                                    () => ref
-                                        .read(
-                                          appAppearanceControllerProvider
-                                              .notifier,
-                                        )
-                                        .setNavigationBarStyle(style),
-                                    failure: (error) =>
-                                        l10n.moreThemeSaveFailed('$error'),
-                                  ),
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          _AppearanceCaption(
-                            text:
-                                effectiveNavigationStyle ==
-                                    AppNavigationBarStyle.immersive
-                                ? l10n.moreNavigationStyleImmersiveDescription
-                                : l10n.moreNavigationStyleLegacyDescription,
-                          ),
-                          const SizedBox(height: 10),
-                          AppGroupedSection(
-                            margin: EdgeInsets.zero,
-                            dividerIndent: 16,
-                            children: [
-                              AppSwitchRow(
-                                key: const Key('appearance-navigation-swipe'),
-                                title: l10n.moreNavigationSwipeTitle,
-                                subtitle:
-                                    effectiveNavigationStyle ==
-                                        AppNavigationBarStyle.immersive
-                                    ? l10n.moreNavigationSwipeDescription
-                                    : l10n.moreNavigationSwipeUnavailable,
-                                value: settings.navigationSwipeEnabled,
-                                onChanged:
-                                    effectiveNavigationStyle ==
-                                        AppNavigationBarStyle.immersive
-                                    ? (enabled) => _commit(
-                                        () => ref
-                                            .read(
-                                              appAppearanceControllerProvider
-                                                  .notifier,
-                                            )
-                                            .setNavigationSwipeEnabled(enabled),
-                                        failure: (error) =>
-                                            l10n.moreThemeSaveFailed('$error'),
-                                      )
-                                    : null,
-                              ),
-                              AppSwitchRow(
-                                key: const Key('appearance-lens-follow'),
-                                title: l10n.appearanceLensFollowTitle,
-                                subtitle:
-                                    settings.navigationLensMotion ==
-                                        AppNavigationLensMotion.followPress
-                                    ? l10n.appearanceLensFollowPressDescription
-                                    : l10n.appearanceLensFromSelectionDescription,
-                                value:
-                                    settings.navigationLensMotion ==
-                                    AppNavigationLensMotion.followPress,
-                                onChanged: (followsPress) => _commit(
+                                onPressed: () => _commit(
                                   () => ref
                                       .read(
                                         appAppearanceControllerProvider
                                             .notifier,
                                       )
-                                      .setNavigationLensMotion(
-                                        followsPress
-                                            ? AppNavigationLensMotion
-                                                  .followPress
-                                            : AppNavigationLensMotion
-                                                  .fromSelection,
-                                      ),
+                                      .setBrightnessPreference(preference),
                                   failure: (error) =>
                                       l10n.moreThemeSaveFailed('$error'),
                                 ),
                               ),
-                            ],
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  _anchor(
-                    SettingsSearchTarget.appearanceReset,
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: _horizontalPadding,
-                      ),
-                      child: AppGroupedSection(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        children: [
-                          AppGroupedRow(
-                            key: const Key('appearance-reset'),
-                            leading: const Icon(Icons.restart_alt),
-                            title: l10n.appearanceResetAction,
-                            enabled: !_resetting,
-                            onTap: _confirmReset,
-                          ),
-                        ],
+                    _anchor(
+                      SettingsSearchTarget.appearanceColorTheme,
+                      _AppearanceGroup(
+                        title: l10n.moreColorThemeSectionTitle,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _OptionGrid(
+                              maxColumns: 4,
+                              minCardWidth: 76,
+                              children: [
+                                for (final family in AppThemeFamily.values)
+                                  _AppearanceOptionCard(
+                                    key: Key(
+                                      'appearance-theme-family-${family.name}',
+                                    ),
+                                    title: MoreTextResolver.themeFamilyLabel(
+                                      l10n,
+                                      family,
+                                    ),
+                                    selected:
+                                        settings.colorSource ==
+                                            AppThemeColorSource.preset &&
+                                        settings.themeFamily == family,
+                                    thumbnail: _ColorOptionThumb(
+                                      theme: scope.themeFor(
+                                        brightness: resolvedBrightness,
+                                        family: family,
+                                        colorSource: AppThemeColorSource.preset,
+                                      ),
+                                      dotKeyPrefix:
+                                          'appearance-theme-family-dot-${family.name}',
+                                    ),
+                                    onPressed: () => _commit(
+                                      () => ref
+                                          .read(
+                                            appAppearanceControllerProvider
+                                                .notifier,
+                                          )
+                                          .setThemeFamily(family),
+                                      failure: (error) =>
+                                          l10n.moreThemeSaveFailed('$error'),
+                                    ),
+                                  ),
+                                _AppearanceOptionCard(
+                                  key: const Key('appearance-theme-dynamic'),
+                                  title: l10n.appearanceDynamicColorLabel,
+                                  selected:
+                                      settings.colorSource ==
+                                      AppThemeColorSource.dynamic,
+                                  thumbnail: _ColorOptionThumb(
+                                    theme: theme,
+                                    dotKeyPrefix:
+                                        'appearance-theme-family-dot-dynamic',
+                                  ),
+                                  onPressed: dynamicAvailable
+                                      ? () => _commit(
+                                          () => ref
+                                              .read(
+                                                appAppearanceControllerProvider
+                                                    .notifier,
+                                              )
+                                              .setColorSource(
+                                                AppThemeColorSource.dynamic,
+                                              ),
+                                          failure: (error) => l10n
+                                              .moreThemeSaveFailed('$error'),
+                                        )
+                                      : null,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            if (!dynamicAvailable)
+                              _AppearanceCaption(
+                                key: const Key('appearance-dynamic-fallback'),
+                                text: l10n.moreThemeDynamicUnavailable(
+                                  MoreTextResolver.themeFamilyLabel(
+                                    l10n,
+                                    settings.themeFamily,
+                                  ),
+                                ),
+                              )
+                            else if (settings.colorSource ==
+                                AppThemeColorSource.dynamic)
+                              _AppearanceCaption(
+                                text: l10n.moreThemeDynamicDescription,
+                              )
+                            else
+                              _AppearanceCaption(
+                                text: MoreTextResolver.themeFamilyDescription(
+                                  l10n,
+                                  settings.themeFamily,
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                    _anchor(
+                      SettingsSearchTarget.appearanceBoldFont,
+                      _AppearanceGroup(
+                        title: l10n.appearanceTextSectionTitle,
+                        child: AppGroupedSection(
+                          children: [
+                            AppSwitchRow(
+                              key: const Key('appearance-bold-font-switch'),
+                              title: l10n.appearanceBoldFontTitle,
+                              subtitle: l10n.appearanceBoldFontSubtitle,
+                              value: boldFont,
+                              onChanged: (value) => _commit(
+                                () => ref
+                                    .read(boldFontEnabledProvider.notifier)
+                                    .setEnabled(value),
+                                failure: (error) =>
+                                    l10n.moreThemeSaveFailed('$error'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    _anchor(
+                      SettingsSearchTarget.appearanceGlass,
+                      _AppearanceGroup(
+                        title: l10n.moreGlassSectionTitle,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _OptionGrid(
+                              maxColumns: 3,
+                              minCardWidth: 96,
+                              children: [
+                                for (final level in AppGlassLevel.values)
+                                  _AppearanceOptionCard(
+                                    key: Key(
+                                      'appearance-glass-level-${level.name}',
+                                    ),
+                                    title: _glassLevelLabel(l10n, level),
+                                    selected: settings.glassLevel == level,
+                                    thumbnail: GlassLevelThumb(
+                                      theme: theme,
+                                      level: level,
+                                    ),
+                                    onPressed: () => _commit(
+                                      () => ref
+                                          .read(
+                                            appAppearanceControllerProvider
+                                                .notifier,
+                                          )
+                                          .setGlassLevel(level),
+                                      failure: (error) =>
+                                          l10n.moreThemeSaveFailed('$error'),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            _AppearanceCaption(text: l10n.moreGlassDescription),
+                          ],
+                        ),
+                      ),
+                    ),
+                    _anchor(
+                      SettingsSearchTarget.appearanceNavigation,
+                      _AppearanceGroup(
+                        title: l10n.moreNavigationSectionTitle,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _OptionGrid(
+                              maxColumns: 2,
+                              minCardWidth: 130,
+                              children: [
+                                for (final style
+                                    in eInkMode
+                                        ? const [AppNavigationBarStyle.legacy]
+                                        : AppNavigationBarStyle.values)
+                                  _AppearanceOptionCard(
+                                    key: Key(
+                                      'appearance-navigation-style-${style.name}',
+                                    ),
+                                    title: _navigationStyleLabel(l10n, style),
+                                    selected: effectiveNavigationStyle == style,
+                                    thumbnail: NavigationStyleSample(
+                                      theme: theme,
+                                      style: style,
+                                    ),
+                                    onPressed: () => _commit(
+                                      () => ref
+                                          .read(
+                                            appAppearanceControllerProvider
+                                                .notifier,
+                                          )
+                                          .setNavigationBarStyle(style),
+                                      failure: (error) =>
+                                          l10n.moreThemeSaveFailed('$error'),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            _AppearanceCaption(
+                              text:
+                                  effectiveNavigationStyle ==
+                                      AppNavigationBarStyle.immersive
+                                  ? l10n.moreNavigationStyleImmersiveDescription
+                                  : l10n.moreNavigationStyleLegacyDescription,
+                            ),
+                            const SizedBox(height: 10),
+                            AppGroupedSection(
+                              margin: EdgeInsets.zero,
+                              dividerIndent: 16,
+                              children: [
+                                AppSwitchRow(
+                                  key: const Key('appearance-navigation-swipe'),
+                                  title: l10n.moreNavigationSwipeTitle,
+                                  subtitle:
+                                      effectiveNavigationStyle ==
+                                          AppNavigationBarStyle.immersive
+                                      ? l10n.moreNavigationSwipeDescription
+                                      : l10n.moreNavigationSwipeUnavailable,
+                                  value: settings.navigationSwipeEnabled,
+                                  onChanged:
+                                      effectiveNavigationStyle ==
+                                          AppNavigationBarStyle.immersive
+                                      ? (enabled) => _commit(
+                                          () => ref
+                                              .read(
+                                                appAppearanceControllerProvider
+                                                    .notifier,
+                                              )
+                                              .setNavigationSwipeEnabled(
+                                                enabled,
+                                              ),
+                                          failure: (error) => l10n
+                                              .moreThemeSaveFailed('$error'),
+                                        )
+                                      : null,
+                                ),
+                                AppSwitchRow(
+                                  key: const Key('appearance-lens-follow'),
+                                  title: l10n.appearanceLensFollowTitle,
+                                  subtitle:
+                                      settings.navigationLensMotion ==
+                                          AppNavigationLensMotion.followPress
+                                      ? l10n.appearanceLensFollowPressDescription
+                                      : l10n.appearanceLensFromSelectionDescription,
+                                  value:
+                                      settings.navigationLensMotion ==
+                                      AppNavigationLensMotion.followPress,
+                                  onChanged: (followsPress) => _commit(
+                                    () => ref
+                                        .read(
+                                          appAppearanceControllerProvider
+                                              .notifier,
+                                        )
+                                        .setNavigationLensMotion(
+                                          followsPress
+                                              ? AppNavigationLensMotion
+                                                    .followPress
+                                              : AppNavigationLensMotion
+                                                    .fromSelection,
+                                        ),
+                                    failure: (error) =>
+                                        l10n.moreThemeSaveFailed('$error'),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    _anchor(
+                      SettingsSearchTarget.appearanceReset,
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: _horizontalPadding,
+                        ),
+                        child: AppGroupedSection(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          children: [
+                            AppGroupedRow(
+                              key: const Key('appearance-reset'),
+                              leading: const Icon(Icons.restart_alt),
+                              title: l10n.appearanceResetAction,
+                              enabled: !_resetting,
+                              onTap: _confirmReset,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

@@ -65,6 +65,15 @@ class _EInkCornerPagingButtonsState extends State<EInkCornerPagingButtons> {
       return const SizedBox.shrink();
     }
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final upIcon =
+        widget.handler.upActionKind == EInkCornerUpAction.previousPage
+        ? Icons.keyboard_double_arrow_up
+        : Icons.keyboard_arrow_up;
+    final downIcon = switch (widget.handler.downActionKind) {
+      EInkCornerDownAction.pageDown => Icons.keyboard_arrow_down,
+      EInkCornerDownAction.nextPage => Icons.keyboard_double_arrow_down,
+      EInkCornerDownAction.firstPost => Icons.vertical_align_top,
+    };
     return SafeArea(
       child: Padding(
         padding: widget.padding,
@@ -73,14 +82,15 @@ class _EInkCornerPagingButtonsState extends State<EInkCornerPagingButtons> {
           children: [
             _buildButton(
               key: const Key('eink-corner-page-up'),
-              icon: Icons.keyboard_arrow_up,
+              icon: upIcon,
               enabled: canPageUp,
               onTap: widget.handler.pageUp,
+              onLongPress: widget.handler.pageTopOrPrevious,
               isDark: isDark,
             ),
             _buildButton(
               key: const Key('eink-corner-page-down'),
-              icon: Icons.keyboard_arrow_down,
+              icon: downIcon,
               enabled: canPageDown,
               onTap: widget.handler.pageDown,
               isDark: isDark,
@@ -96,6 +106,7 @@ class _EInkCornerPagingButtonsState extends State<EInkCornerPagingButtons> {
     required IconData icon,
     required bool enabled,
     required VoidCallback onTap,
+    VoidCallback? onLongPress,
     required bool isDark,
   }) {
     final background = isDark
@@ -111,6 +122,7 @@ class _EInkCornerPagingButtonsState extends State<EInkCornerPagingButtons> {
       key: key,
       behavior: HitTestBehavior.opaque,
       onTap: enabled ? onTap : null,
+      onLongPress: enabled ? onLongPress : null,
       child: SizedBox(
         width: _hitSize,
         height: _hitSize,

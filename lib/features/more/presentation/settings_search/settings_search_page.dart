@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:y300/features/more/presentation/settings_search/settings_search_index.dart';
 import 'package:y300/l10n/app_localizations.dart';
 import 'package:y300/shared/widgets/app_grouped_list.dart';
+import 'package:y300/shared/widgets/eink_scroll_pager.dart';
 import 'package:y300/shared/widgets/inline_search_app_bar.dart';
 
 /// 设置搜索页：本地过滤显式索引，选中后带着目标返回设置主页。
@@ -77,29 +78,33 @@ class _SettingsSearchPageState extends State<SettingsSearchPage> {
     List<SettingsSearchEntry> index,
   ) {
     final recommended = recommendedSettingsSearchEntries(index);
-    return ListView(
-      key: const Key('settings-search-list'),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-      children: [
-        AppGroupedSection(
-          key: const Key('settings-search-recommended'),
-          title: l10n.settingsSearchRecommendedTitle,
-          children: [for (final entry in recommended) _buildResultRow(entry)],
-        ),
-      ],
+    return EInkScrollPager(
+      child: ListView(
+        key: const Key('settings-search-list'),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        children: [
+          AppGroupedSection(
+            key: const Key('settings-search-recommended'),
+            title: l10n.settingsSearchRecommendedTitle,
+            children: [for (final entry in recommended) _buildResultRow(entry)],
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildResults(List<SettingsSearchEntry> results) {
-    return ListView(
-      key: const Key('settings-search-list'),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-      children: [
-        AppGroupedSection(
-          key: const Key('settings-search-results'),
-          children: [for (final entry in results) _buildResultRow(entry)],
-        ),
-      ],
+    return EInkScrollPager(
+      child: ListView(
+        key: const Key('settings-search-list'),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        children: [
+          AppGroupedSection(
+            key: const Key('settings-search-results'),
+            children: [for (final entry in results) _buildResultRow(entry)],
+          ),
+        ],
+      ),
     );
   }
 

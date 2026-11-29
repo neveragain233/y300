@@ -18,6 +18,7 @@ import 'package:y300/features/comic/domain/services/comic_search_refresh_queue_s
 import 'package:y300/features/comic/domain/services/comic_reader_feature_flags.dart';
 import 'package:y300/features/comic/domain/services/comic_source_tag_reader.dart';
 import 'package:y300/features/comic/domain/services/comic_episode_refresh_service.dart';
+import 'package:y300/features/comic/presentation/adapters/comic_detail_input_error_mapper.dart';
 import 'package:content_title_core/content_title_core.dart';
 import 'package:yamibo_forum_client/yamibo_forum_client_contracts.dart';
 import 'package:y300/features/library_shared/domain/repositories/library_state_repository.dart';
@@ -47,6 +48,7 @@ class ComicDetailAdapter
         DetailChapterReadThroughAdapter,
         DetailWorkReadingResetAdapter,
         DetailChapterDownloadAdapter,
+        DetailProgressiveChapterDownloadAdapter,
         DetailChapterDownloadActivityAdapter,
         DetailMetadataEditor,
         DetailCatalogEditor,
@@ -437,6 +439,41 @@ class ComicDetailAdapter
 
   @override
   Future<void> downloadUnread({required String workId}) async {
+    await downloadUnreadCount(workId: workId);
+  }
+
+  @override
+  Future<int> downloadAllCount({required String workId}) async {
+    final bulkDownloadUseCase = _bulkDownloadUseCase;
+    if (bulkDownloadUseCase != null) {
+      final result = await bulkDownloadUseCase.downloadComics(<String>{workId});
+      return result.enqueuedCount;
+    }
+    final queue = _downloadQueue;
+    if (queue == null) {
+      throw const LibraryOperationException(
+        LibraryOperationFailureCode.unsupported,
+      );
+    }
+    final detail = await _repository.getComicDetail(comicId: workId);
+    final episodes = await _repository.getComicEpisodes(
+      comicId: workId,
+      descending: false,
+    );
+    final result = await queue.enqueueTargets(
+      episodes.map(
+        (episode) => _downloadTarget(
+          workId: workId,
+          comicTitle: detail?.title,
+          episode: episode,
+        ),
+      ),
+    );
+    return result.acceptedCount;
+  }
+
+  @override
+  Future<int> downloadUnreadCount({required String workId}) async {
     final queue = _downloadQueue;
     if (queue == null) {
       throw const LibraryOperationException(
@@ -464,7 +501,54 @@ class ComicDetailAdapter
         );
       }
     }
-    await queue.enqueueTargets(targets);
+    final result = await queue.enqueueTargets(targets);
+    return result.acceptedCount;
+  }
+
+  @override
+  Future<int> downloadNextUnread({
+    required String workId,
+    int count = 5,
+  }) async {
+    final queue = _downloadQueue;
+    if (queue == null) {
+      throw const LibraryOperationException(
+        LibraryOperationFailureCode.unsupported,
+      );
+    }
+    final detail = await _repository.getComicDetail(comicId: workId);
+    final episodes = _episodeSequence.order(
+      await _repository.getComicEpisodes(comicId: workId, descending: false),
+    );
+    final unreadTargets = <ComicDownloadTarget>[];
+    final fallbackTargets = <ComicDownloadTarget>[];
+    for (final episode in episodes) {
+      final state = await _stateRepository.getEpisodeState(
+        moduleKey: LibraryModuleKey.comic,
+        episodeId: episode.episodeId,
+      );
+      if (state?.isDownloaded == true) {
+        continue;
+      }
+      final target = _downloadTarget(
+        workId: workId,
+        comicTitle: detail?.title,
+        episode: episode,
+      );
+      if (!(state?.isRead ?? false)) {
+        unreadTargets.add(target);
+      } else {
+        fallbackTargets.add(target);
+      }
+    }
+    final picked = (unreadTargets.isNotEmpty ? unreadTargets : fallbackTargets)
+        .take(count)
+        .toList(growable: false);
+    if (picked.isEmpty) {
+      return 0;
+    }
+    final result = await queue.enqueueTargets(picked);
+    return result.acceptedCount;
   }
 
   @override
@@ -1013,7 +1097,7 @@ class ComicDetailAdapter
     } on ComicCatalogUrlInputException catch (error) {
       return DetailCatalogUpdateOutcome(
         code: DetailCatalogUpdateOutcomeCode.invalidInput,
-        inputErrorCode: _mapCatalogInputError(error.code),
+        inputErrorCode: mapComicCatalogInputError(error.code),
         expectedHost: error.expectedHost,
       );
     }
@@ -1084,7 +1168,7 @@ class ComicDetailAdapter
     } on ComicManualEpisodeInputException catch (error) {
       return DetailManualChapterAddOutcome(
         code: DetailManualChapterAddOutcomeCode.invalidInput,
-        inputErrorCode: _mapManualChapterInputError(error.code),
+        inputErrorCode: mapComicManualChapterInputError(error.code),
         expectedHost: error.expectedHost,
       );
     }
@@ -1381,42 +1465,6 @@ class ComicDetailAdapter
       TriStateFilterValue.exclude => !flag,
     };
   }
-}
-
-DetailCatalogInputErrorCode _mapCatalogInputError(
-  ComicCatalogUrlInputErrorCode code,
-) {
-  return switch (code) {
-    ComicCatalogUrlInputErrorCode.invalidUrl =>
-      DetailCatalogInputErrorCode.invalidUrl,
-    ComicCatalogUrlInputErrorCode.incompleteUrl =>
-      DetailCatalogInputErrorCode.incompleteUrl,
-    ComicCatalogUrlInputErrorCode.unsupportedScheme =>
-      DetailCatalogInputErrorCode.unsupportedScheme,
-    ComicCatalogUrlInputErrorCode.unexpectedHost =>
-      DetailCatalogInputErrorCode.unexpectedHost,
-    ComicCatalogUrlInputErrorCode.notTagCatalog =>
-      DetailCatalogInputErrorCode.notTagCatalog,
-  };
-}
-
-DetailManualChapterInputErrorCode _mapManualChapterInputError(
-  ComicManualEpisodeInputErrorCode code,
-) {
-  return switch (code) {
-    ComicManualEpisodeInputErrorCode.emptyInput =>
-      DetailManualChapterInputErrorCode.emptyInput,
-    ComicManualEpisodeInputErrorCode.invalidUrl =>
-      DetailManualChapterInputErrorCode.invalidUrl,
-    ComicManualEpisodeInputErrorCode.unsupportedScheme =>
-      DetailManualChapterInputErrorCode.unsupportedScheme,
-    ComicManualEpisodeInputErrorCode.unexpectedHost =>
-      DetailManualChapterInputErrorCode.unexpectedHost,
-    ComicManualEpisodeInputErrorCode.unsupportedThreadUrl =>
-      DetailManualChapterInputErrorCode.unsupportedThreadUrl,
-    ComicManualEpisodeInputErrorCode.missingTid =>
-      DetailManualChapterInputErrorCode.missingTid,
-  };
 }
 
 bool _isBlank(String? value) => value == null || value.trim().isEmpty;

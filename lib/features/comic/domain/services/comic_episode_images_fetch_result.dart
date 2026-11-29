@@ -32,8 +32,27 @@ class ComicEpisodeImagesFetched extends ComicEpisodeImagesFetchResult {
 }
 
 class ComicEpisodeImagesFetchFailed extends ComicEpisodeImagesFetchResult {
-  const ComicEpisodeImagesFetchFailed({required this.reason, this.message});
+  const ComicEpisodeImagesFetchFailed({
+    required this.reason,
+    this.message,
+    this.errorCode,
+    this.statusCode,
+  });
 
   final ComicEpisodeImagesFetchFailureReason reason;
   final String? message;
+  final String? errorCode;
+  final int? statusCode;
+
+  bool get isAccessDenied => errorCode == 'security_access_denied';
+
+  bool get isRateLimitedOrWaf =>
+      errorCode == 'security_challenge_persisted' ||
+      errorCode == 'security_verification_not_completed' ||
+      statusCode == 405 ||
+      statusCode == 429 ||
+      statusCode == 503;
+
+  bool get isTransientNetwork =>
+      reason == ComicEpisodeImagesFetchFailureReason.network;
 }

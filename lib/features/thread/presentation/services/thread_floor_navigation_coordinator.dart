@@ -1,5 +1,6 @@
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
+import 'package:y300/features/thread/domain/services/thread_viewport_page_step_planner.dart';
 
 final class ThreadFloorPage {
   const ThreadFloorPage({
@@ -34,6 +35,7 @@ final class ThreadFloorImageStop {
     required this.cacheKey,
     required this.url,
     required this.offset,
+    this.height,
   });
 
   final String postId;
@@ -41,6 +43,18 @@ final class ThreadFloorImageStop {
   final String cacheKey;
   final String url;
   final double offset;
+  final double? height;
+}
+
+/// 帖子正文视口的只读几何采样接口，供墨水屏整屏翻页规划使用。
+abstract interface class ThreadViewportGeometryReader {
+  Size? get viewportSize;
+
+  double get topOcclusion;
+
+  List<ThreadViewportFloorBox> mountedFloorBoxes();
+
+  List<ThreadViewportImageBox> mountedImageBoxes();
 }
 
 abstract interface class ThreadFloorViewport {
@@ -57,6 +71,11 @@ abstract interface class ThreadFloorViewport {
   void refreshEndGeometry();
 
   Future<bool> revealPageEnd({
+    required bool animate,
+    required bool Function() isCurrent,
+  });
+
+  Future<bool> revealPageTop({
     required bool animate,
     required bool Function() isCurrent,
   });
@@ -129,6 +148,16 @@ final class ThreadFloorNavigationCoordinator extends ChangeNotifier {
 
   bool get isNavigating => _pending != null;
   bool get isLoadingAdjacent => _loadingAdjacent;
+
+  ThreadViewportGeometryReader? get geometryReader =>
+      _viewport is ThreadViewportGeometryReader
+      ? _viewport as ThreadViewportGeometryReader
+      : null;
+
+  bool get viewportAtBottom {
+    _viewport?.refreshEndGeometry();
+    return _viewport?.atBottom == true;
+  }
 
   /// 全帖完整末端已确认（末页尾部归集完成且滚动到底）。
   bool get atEnd {
@@ -255,6 +284,10 @@ final class ThreadFloorNavigationCoordinator extends ChangeNotifier {
   Future<void> advance({required bool animate}) =>
       _navigate(forward, null, animate, single: true);
 
+  /// 长按“上”键：未在当前页页顶时回到当前页页顶；已在页顶且存在上一页时跳到上一页。
+  Future<void> topOrPrevious({required bool animate}) =>
+      _navigate(false, null, animate, pageTopOrPrevious: true);
+
   String? _resolveCurrentPid() {
     final page = readPage();
     if (page == null || page.pids.isEmpty) return null;
@@ -272,12 +305,14 @@ final class ThreadFloorNavigationCoordinator extends ChangeNotifier {
     bool animate, {
     bool single = false,
     bool topicBody = false,
+    bool pageTopOrPrevious = false,
   }) {
     if (_disposed) return Future.value();
     if (_pendingForward == forward &&
         _pendingPid == pid &&
         _pendingSingle == single &&
         _pendingTopicBody == topicBody &&
+        !pageTopOrPrevious &&
         _pending != null) {
       return _pending!;
     }
@@ -300,7 +335,9 @@ final class ThreadFloorNavigationCoordinator extends ChangeNotifier {
     _pendingSingle = single;
     _pendingTopicBody = topicBody;
     onStarted?.call();
-    final operation = topicBody
+    final operation = pageTopOrPrevious
+        ? _topOrPrevious(page, viewport, animate, current)
+        : topicBody
         ? _returnToTopicBody(viewport, animate, current)
         : pid == null
         ? _move(page, viewport, forward!, animate, current, single: single)
@@ -509,6 +546,36 @@ final class ThreadFloorNavigationCoordinator extends ChangeNotifier {
       }
       if (forward ? !next.hasNext : !next.hasPrevious) return;
     }
+  }
+
+  Future<void> _topOrPrevious(
+    ThreadFloorPage page,
+    ThreadFloorViewport viewport,
+    bool animate,
+    bool Function() current,
+  ) async {
+    final pixels = viewport.scrollPixels;
+    if (pixels != null && pixels <= 1.0) {
+      if (page.hasPrevious) {
+        await _loadAdjacentPage(
+          page,
+          viewport,
+          forward: false,
+          animate: animate,
+          current: current,
+        );
+      }
+      return;
+    }
+    final reached = await viewport.revealPageTop(
+      animate: animate,
+      isCurrent: current,
+    );
+    if (!current() || !reached) return;
+    if (page.pids.isNotEmpty) {
+      _lastVisiblePid = page.pids.first;
+    }
+    onConfirmed?.call();
   }
 
   Future<void> _returnToTopicBody(

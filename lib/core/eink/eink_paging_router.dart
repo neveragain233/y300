@@ -19,6 +19,37 @@ abstract interface class EInkPageHandler {
   void pageDown();
 }
 
+enum EInkCornerDownAction { pageDown, nextPage, firstPost }
+
+enum EInkCornerUpAction { pageUp, previousPage }
+
+/// 滚动翻页器在页顶/页底的跨页与回首楼委托（如帖子多页浏览）。
+abstract interface class EInkScrollPageBoundaryDelegate {
+  bool get hasPreviousPage;
+
+  bool get hasNextPage;
+
+  bool get isLoadingPage;
+
+  bool get atThreadEnd;
+
+  bool get tailPending;
+
+  Future<void> onNextPage();
+
+  Future<void> onPreviousPage();
+
+  Future<void> onReturnToFirstPost();
+
+  void onTailPending();
+}
+
+/// 可选步长规划器：根据当前滚动位置与方向返回目标偏移；返回 null 时回退默认 85% 屏步长。
+typedef EInkScrollStepResolver = double? Function({
+  required ScrollPosition position,
+  required bool forward,
+});
+
 class _EInkPageEntry {
   _EInkPageEntry({
     required this.token,
@@ -33,9 +64,7 @@ class _EInkPageEntry {
 
 /// 硬件翻页键与边缘步进的仲裁器。
 ///
-/// 页面按打开顺序注册，按键只交给最后注册且可见的目标。原生拦截的开关
-/// 由用户偏好与“是否存在活动目标”共同决定：列表页注册不会自行打开音量
-/// 键拦截，只有阅读器打开开关后才会。
+/// 页面按打开顺序注册，按键只交给最后注册且可见的目标。
 class EInkPagingRouter {
   EInkPagingRouter(this._keys, this._ripple);
 
@@ -105,9 +134,6 @@ class EInkPagingRouter {
   }
 
   /// 文本输入聚焦时实体翻页键让位给光标移动与输入法。
-  ///
-  /// 主焦点自身是 [EditableText]，或挂在 [EditableText] 内部（例如选择手柄）
-  /// 都算文本输入。
   bool get _isTextInputFocused {
     final focusContext = FocusManager.instance.primaryFocus?.context;
     if (focusContext == null || !focusContext.mounted) {
@@ -142,7 +168,6 @@ class EInkPagingRouter {
 
   void _syncNative() {
     if (!_hardwareKeysEnabled) {
-      // 默认关闭：不订阅方向、不打开拦截，只撤销此前的拦截。
       if (_lastNativeEnabled == true) {
         _lastNativeEnabled = false;
         unawaited(_keys.setEnabled(false));
@@ -155,7 +180,6 @@ class EInkPagingRouter {
       return;
     }
     if (!enabled && _lastNativeEnabled != true) {
-      // 开关打开但还没有目标：不打开拦截，也不补发关闭消息。
       return;
     }
     _lastNativeEnabled = enabled;
@@ -163,8 +187,17 @@ class EInkPagingRouter {
   }
 
   /// 为滚动列表创建步进目标；角标、边缘点击与实体键共用同一实现。
-  EInkScrollPageHandler createScrollHandler(ScrollController controller) {
-    return EInkScrollPageHandler(controller, ripple: _ripple);
+  EInkScrollPageHandler createScrollHandler(
+    ScrollController controller, {
+    EInkScrollPageBoundaryDelegate? boundaryDelegate,
+    EInkScrollStepResolver? stepResolver,
+  }) {
+    return EInkScrollPageHandler(
+      controller,
+      ripple: _ripple,
+      boundaryDelegate: boundaryDelegate,
+      stepResolver: stepResolver,
+    );
   }
 
   Future<void> dispose() async {
@@ -174,16 +207,17 @@ class EInkPagingRouter {
   }
 }
 
-/// 基于滚动控制器的步进目标：每次移动 85% 视口并触发一次 EPDC。
-///
-/// 监听控制器的滚动与挂载变化来维护可翻方向；布局首次完成后由持有方调用
-/// [refreshBounds]，因为首帧尺寸确定时控制器不一定再发通知。
+/// 基于滚动控制器的步进目标：默认每次移动 85% 视口，支持可选步长规划与跨页委托。
 class EInkScrollPageHandler extends ChangeNotifier implements EInkPageHandler {
   EInkScrollPageHandler(
     ScrollController controller, {
     required this.ripple,
     this.viewportFraction = 0.85,
-  }) : _controller = controller {
+    EInkScrollPageBoundaryDelegate? boundaryDelegate,
+    EInkScrollStepResolver? stepResolver,
+  }) : _controller = controller,
+       _boundaryDelegate = boundaryDelegate,
+       _stepResolver = stepResolver {
     _controller.addListener(_syncBounds);
     _syncBounds(notify: false);
   }
@@ -191,14 +225,19 @@ class EInkScrollPageHandler extends ChangeNotifier implements EInkPageHandler {
   ScrollController _controller;
   final EInkPageRippleService ripple;
   final double viewportFraction;
+  EInkScrollPageBoundaryDelegate? _boundaryDelegate;
+  EInkScrollStepResolver? _stepResolver;
+  bool _canScrollUp = false;
+  bool _canScrollDown = false;
   bool _canPageUp = false;
   bool _canPageDown = false;
+  EInkCornerUpAction _upActionKind = EInkCornerUpAction.pageUp;
+  EInkCornerDownAction _downActionKind = EInkCornerDownAction.pageDown;
   bool _disposed = false;
   int _jumpToken = 0;
 
   ScrollController get controller => _controller;
 
-  /// 页面重建或切换列表时替换控制器；监听随之迁移并立即重算边界。
   set controller(ScrollController controller) {
     if (identical(_controller, controller)) {
       return;
@@ -210,27 +249,51 @@ class EInkScrollPageHandler extends ChangeNotifier implements EInkPageHandler {
     _syncBounds();
   }
 
+  set boundaryDelegate(EInkScrollPageBoundaryDelegate? value) {
+    if (identical(_boundaryDelegate, value)) return;
+    _boundaryDelegate = value;
+    _syncBounds();
+  }
+
+  set stepResolver(EInkScrollStepResolver? value) {
+    if (identical(_stepResolver, value)) return;
+    _stepResolver = value;
+  }
+
+  /// 当前页内是否还能向上滚动（不含跨上一页；用于放行页顶下拉刷新）。
+  bool get canScrollUp => _canScrollUp;
+
   @override
   bool get canPageUp => _canPageUp;
 
   @override
   bool get canPageDown => _canPageDown;
 
+  EInkCornerUpAction get upActionKind => _upActionKind;
+
+  EInkCornerDownAction get downActionKind => _downActionKind;
+
   @override
   void pageUp() {
     if (!_disposed) {
-      _jump(-1);
+      unawaited(_performStep(-1));
     }
   }
 
   @override
   void pageDown() {
     if (!_disposed) {
-      _jump(1);
+      unawaited(_performStep(1));
     }
   }
 
-  /// 布局确定后可翻方向可能变化但控制器没有通知，由持有方在首帧后调用。
+  /// 长按“上”键：未在页顶时直接回当前页页顶；已在页顶且存在上一页时跳到上一页。
+  void pageTopOrPrevious() {
+    if (!_disposed) {
+      unawaited(_performTopOrPrevious());
+    }
+  }
+
   void refreshBounds() => _syncBounds();
 
   void _syncBounds({bool notify = true}) {
@@ -238,11 +301,43 @@ class EInkScrollPageHandler extends ChangeNotifier implements EInkPageHandler {
       return;
     }
     final bounds = _readBounds();
-    if (bounds.canUp == _canPageUp && bounds.canDown == _canPageDown) {
+    final delegate = _boundaryDelegate;
+    final loading = delegate?.isLoadingPage ?? false;
+    final nextCanUp =
+        !loading &&
+        (bounds.canUp || (delegate != null && delegate.hasPreviousPage));
+    final nextCanDown =
+        !loading &&
+        (bounds.canDown ||
+            (delegate != null &&
+                (delegate.hasNextPage ||
+                    delegate.tailPending ||
+                    delegate.atThreadEnd)));
+    final nextUpAction = !bounds.canUp && (delegate?.hasPreviousPage ?? false)
+        ? EInkCornerUpAction.previousPage
+        : EInkCornerUpAction.pageUp;
+    final nextDownAction = bounds.canDown
+        ? EInkCornerDownAction.pageDown
+        : (delegate?.hasNextPage ?? false)
+        ? EInkCornerDownAction.nextPage
+        : (delegate?.atThreadEnd ?? false)
+        ? EInkCornerDownAction.firstPost
+        : EInkCornerDownAction.pageDown;
+
+    if (bounds.canUp == _canScrollUp &&
+        bounds.canDown == _canScrollDown &&
+        nextCanUp == _canPageUp &&
+        nextCanDown == _canPageDown &&
+        nextUpAction == _upActionKind &&
+        nextDownAction == _downActionKind) {
       return;
     }
-    _canPageUp = bounds.canUp;
-    _canPageDown = bounds.canDown;
+    _canScrollUp = bounds.canUp;
+    _canScrollDown = bounds.canDown;
+    _canPageUp = nextCanUp;
+    _canPageDown = nextCanDown;
+    _upActionKind = nextUpAction;
+    _downActionKind = nextDownAction;
     if (notify) {
       notifyListeners();
     }
@@ -262,34 +357,113 @@ class EInkScrollPageHandler extends ChangeNotifier implements EInkPageHandler {
     );
   }
 
-  void _jump(int direction) {
-    unawaited(_performJump(direction));
+  Future<void> _performTopOrPrevious() async {
+    if (_disposed || _controller.positions.length != 1) {
+      return;
+    }
+    final delegate = _boundaryDelegate;
+    if (delegate?.isLoadingPage == true) {
+      return;
+    }
+    final position = _controller.position;
+    if (!position.hasContentDimensions) {
+      return;
+    }
+    if (position.pixels <= position.minScrollExtent + 1.0) {
+      if (delegate != null && delegate.hasPreviousPage) {
+        await ripple.triggerPageRippleBounded(
+          forward: false,
+          speed: EInkRippleSpeed.standard,
+        );
+        if (!_disposed) {
+          await delegate.onPreviousPage();
+        }
+      }
+      return;
+    }
+    final token = ++_jumpToken;
+    final controller = _controller;
+    await ripple.triggerPageRippleBounded(
+      forward: false,
+      speed: EInkRippleSpeed.standard,
+    );
+    if (_disposed ||
+        token != _jumpToken ||
+        !identical(_controller, controller) ||
+        controller.positions.length != 1) {
+      return;
+    }
+    final latest = controller.position;
+    if (!latest.hasContentDimensions) return;
+    if ((latest.pixels - latest.minScrollExtent).abs() > 0.5) {
+      controller.jumpTo(latest.minScrollExtent);
+    }
   }
 
-  Future<void> _performJump(int direction) async {
+  Future<void> _performStep(int direction) async {
     if (_disposed || _controller.positions.length != 1) {
+      return;
+    }
+    final delegate = _boundaryDelegate;
+    if (delegate?.isLoadingPage == true) {
       return;
     }
     final position = _controller.position;
     if (!position.hasContentDimensions || !position.hasViewportDimension) {
       return;
     }
+    final forward = direction > 0;
+    final atBoundary = forward
+        ? position.pixels >= position.maxScrollExtent - 1.0
+        : position.pixels <= position.minScrollExtent + 1.0;
+
+    if (atBoundary) {
+      if (delegate == null) {
+        return;
+      }
+      if (forward) {
+        if (delegate.hasNextPage) {
+          await ripple.triggerPageRippleBounded(
+            forward: true,
+            speed: EInkRippleSpeed.standard,
+          );
+          if (!_disposed) await delegate.onNextPage();
+        } else if (delegate.tailPending) {
+          delegate.onTailPending();
+        } else if (delegate.atThreadEnd) {
+          await ripple.triggerPageRippleBounded(
+            forward: true,
+            speed: EInkRippleSpeed.standard,
+          );
+          if (!_disposed) await delegate.onReturnToFirstPost();
+        }
+      } else if (delegate.hasPreviousPage) {
+        await ripple.triggerPageRippleBounded(
+          forward: false,
+          speed: EInkRippleSpeed.standard,
+        );
+        if (!_disposed) await delegate.onPreviousPage();
+      }
+      return;
+    }
+
     final viewport = position.viewportDimension;
     if (!viewport.isFinite || viewport <= 0) {
       return;
     }
     final step = (viewport * viewportFraction).clamp(120.0, viewport);
-    final target = (position.pixels + direction * step).clamp(
-      position.minScrollExtent,
-      position.maxScrollExtent,
-    );
+    final planned = _stepResolver?.call(position: position, forward: forward);
+    final rawTarget = planned ?? (position.pixels + direction * step);
+    final target = rawTarget
+        .clamp(position.minScrollExtent, position.maxScrollExtent)
+        .toDouble();
     if ((target - position.pixels).abs() < 0.5) {
       return;
     }
     final token = ++_jumpToken;
     final controller = _controller;
     await ripple.triggerPageRippleBounded(
-      forward: direction > 0,
+      forward: forward,
       speed: EInkRippleSpeed.standard,
     );
     if (_disposed ||

@@ -17,6 +17,7 @@ import 'package:y300/features/comic/domain/models/comic_detail_models.dart';
 import 'package:y300/features/comic/domain/models/comic_download_queue_models.dart';
 import 'package:y300/features/comic/domain/services/comic_download_execution.dart';
 import 'package:y300/features/comic/domain/services/comic_download_service.dart';
+import 'package:y300/features/comic/domain/services/comic_progressive_download_policy.dart';
 import 'package:y300/features/comic/domain/services/comic_episode_images_fetch_result.dart';
 import 'package:y300/features/comic/domain/services/comic_reader_service.dart';
 import 'package:y300/features/comic/data/providers/comic_reader_service_providers.dart';
@@ -163,11 +164,12 @@ class DefaultComicDownloadService
     try {
       for (final image in images) {
         cancellationToken?.throwIfCancellationRequested();
-        final source = await _resolveImageFile(
+        final resolved = await _resolveImageFile(
           detail: detail,
           image: image,
           cancellationToken: cancellationToken,
         );
+        final source = resolved.file;
         final extension = _imageExtension(
           localPath: source.path,
           mimeType: image.mimeType,
@@ -177,6 +179,10 @@ class DefaultComicDownloadService
             '${(image.imageIndex + 1).toString().padLeft(3, '0')}$extension';
         await source.copy(p.join(tempDir.path, fileName));
         imageFiles.add(fileName);
+        if (resolved.fromNetwork &&
+            observer is ComicDownloadNetworkProgressObserver) {
+          await observer.onNetworkImageCompleted();
+        }
         await observer?.onImageCompleted(
           completedImages: imageFiles.length,
           totalImages: images.length,
@@ -339,11 +345,12 @@ class DefaultComicDownloadService
     final result = await readerService.fetchEpisodeImages(episode.sourceTid);
     final fetched = switch (result) {
       ComicEpisodeImagesFetched(:final imageUrls) => imageUrls,
-      ComicEpisodeImagesFetchFailed(:final reason, :final message) =>
-        throw ComicDownloadFailedException(
-          ComicDownloadFailureCode.imageDownloadFailed,
-          detail: message?.trim().isNotEmpty == true ? message : reason.name,
-        ),
+      ComicEpisodeImagesFetchFailed() => throw ComicDownloadFailedException(
+        _failureCodeFromEpisodeFetch(result),
+        detail: result.message?.trim().isNotEmpty == true
+            ? result.message
+            : result.reason.name,
+      ),
     };
     if (fetched.isEmpty) {
       return const <ComicEpisodeImageItem>[];
@@ -356,7 +363,7 @@ class DefaultComicDownloadService
     return images;
   }
 
-  Future<io.File> _resolveImageFile({
+  Future<({io.File file, bool fromNetwork})> _resolveImageFile({
     required ComicDetail detail,
     required ComicEpisodeImageItem image,
     ComicDownloadCancellationToken? cancellationToken,
@@ -365,7 +372,7 @@ class DefaultComicDownloadService
     if (local != null) {
       final file = io.File(local);
       if (await file.exists()) {
-        return file;
+        return (file: file, fromNetwork: false);
       }
     }
 
@@ -388,7 +395,7 @@ class DefaultComicDownloadService
         localPath: cachedPath,
         bytes: cached?.bytes ?? 0,
       );
-      return io.File(cachedPath);
+      return (file: io.File(cachedPath), fromNetwork: false);
     }
 
     cancellationToken?.throwIfCancellationRequested();
@@ -407,7 +414,7 @@ class DefaultComicDownloadService
     final path = result.localPath;
     if (!result.success || path == null || path.trim().isEmpty) {
       throw ComicDownloadFailedException(
-        ComicDownloadFailureCode.imageDownloadFailed,
+        _failureCodeFromImageResult(result),
         detail: image.effectiveSourceUrl,
       );
     }
@@ -424,7 +431,39 @@ class DefaultComicDownloadService
       localPath: path,
       bytes: result.bytes,
     );
-    return io.File(path);
+    return (file: io.File(path), fromNetwork: !result.fromCache);
+  }
+
+  ComicDownloadFailureCode _failureCodeFromEpisodeFetch(
+    ComicEpisodeImagesFetchFailed failure,
+  ) {
+    if (failure.isAccessDenied) {
+      return ComicDownloadFailureCode.accessDenied;
+    }
+    if (failure.isRateLimitedOrWaf) {
+      return ComicDownloadFailureCode.rateLimited;
+    }
+    if (failure.isTransientNetwork) {
+      return ComicDownloadFailureCode.networkTransient;
+    }
+    return ComicDownloadFailureCode.imageDownloadFailed;
+  }
+
+  ComicDownloadFailureCode _failureCodeFromImageResult(
+    ComicImageCacheResult result,
+  ) {
+    return switch (result.failureKind) {
+      ImageCacheFailureKind.accessDenied =>
+        ComicDownloadFailureCode.accessDenied,
+      ImageCacheFailureKind.securityChallenge ||
+      ImageCacheFailureKind.rateLimited => ComicDownloadFailureCode.rateLimited,
+      ImageCacheFailureKind.timeout || ImageCacheFailureKind.network =>
+        ComicDownloadFailureCode.networkTransient,
+      _ =>
+        (result.statusCode == 429 || result.statusCode == 503)
+            ? ComicDownloadFailureCode.rateLimited
+            : ComicDownloadFailureCode.imageDownloadFailed,
+    };
   }
 
   Future<void> _ensureCoverIfPossible({
@@ -669,9 +708,8 @@ class DefaultComicDownloadService
           fileNames.add(fileName);
         }
       }
-      await io.File(
-        p.join(stagingDir.path, '.complete.json'),
-      ).writeAsString(jsonEncode(fileNames), encoding: utf8, flush: true);
+      await io.File(p.join(stagingDir.path, '.complete.json'))
+          .writeAsString(jsonEncode(fileNames), encoding: utf8, flush: true);
 
       try {
         await stagingDir.rename(targetDir.path);
@@ -872,7 +910,7 @@ final class MigrationGatedComicDownloadService
 
 final comicDownloadImageRequestGovernorProvider =
     Provider<ComicDownloadImageRequestGovernor>((ref) {
-      return DefaultComicDownloadImageRequestGovernor();
+      return AdaptiveComicDownloadGovernor();
     });
 
 final comicDownloadServiceProvider = Provider<ComicDownloadService>((ref) {

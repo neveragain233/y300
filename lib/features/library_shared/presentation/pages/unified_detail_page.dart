@@ -30,6 +30,7 @@ import 'package:y300/features/library_shared/domain/services/library_shelf_refre
 import 'package:y300/features/library_shared/presentation/controllers/unified_detail_controller.dart';
 import 'package:y300/features/library_shared/presentation/detail/unified_detail_catalog_sheet.dart';
 import 'package:y300/features/library_shared/presentation/detail/unified_detail_chapter_management_sheet.dart';
+import 'package:y300/features/library_shared/presentation/detail/unified_detail_download_menu.dart';
 import 'package:y300/features/library_shared/presentation/detail/unified_detail_cover_candidates_sheet.dart';
 import 'package:y300/features/library_shared/presentation/detail/unified_detail_chapter_tile.dart';
 import 'package:y300/features/library_shared/presentation/detail/unified_detail_filter_sheet.dart';
@@ -179,10 +180,14 @@ class _UnifiedDetailPageState extends State<_UnifiedDetailPageContent> {
 
   bool get _supportsChapterDownloads => _downloadAdapter != null;
 
-  // The bulk implementation stays available for persisted tasks and a
-  // reversible product-policy change, but the current UI only exposes
-  // chapter-level offline caching.
-  bool get _showsBulkDownloadActions => false;
+  DetailProgressiveChapterDownloadAdapter? get _progressiveDownloadAdapter {
+    final adapter = _page.adapter;
+    return adapter is DetailProgressiveChapterDownloadAdapter
+        ? adapter as DetailProgressiveChapterDownloadAdapter
+        : null;
+  }
+
+  bool get _showsBulkDownloadActions => _progressiveDownloadAdapter != null;
 
   DetailChapterDownloadActivityAdapter? get _downloadActivityAdapter {
     final adapter = _page.adapter;
@@ -1157,34 +1162,26 @@ class _UnifiedDetailPageState extends State<_UnifiedDetailPageContent> {
     return '$date  Tid:${chapter.sourceTid ?? '-'}';
   }
 
-  List<PopupMenuEntry<String>> _downloadMenuItems(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return [
-      AppPopupMenuItem<String>(
-        value: 'download-unread',
-        label: l10n.libraryDetailDownloadUnread,
-        icon: const Icon(Icons.download_for_offline_outlined),
-      ),
-      AppPopupMenuItem<String>(
-        value: 'download-all',
-        label: l10n.libraryDetailDownloadAll,
-        icon: const Icon(Icons.download_outlined),
-      ),
-    ];
-  }
+  List<PopupMenuEntry<String>> _downloadMenuItems(BuildContext context) =>
+      UnifiedDetailDownloadMenu.buildItems(context);
 
   Future<void> _handleDownloadMenuAction(String value) async {
     final downloadAdapter = _downloadAdapter;
-    if (downloadAdapter == null) {
-      return;
-    }
+    if (downloadAdapter == null) return;
     try {
-      if (value == 'download-unread') {
-        await downloadAdapter.downloadUnread(workId: _page.workId);
-        return;
-      }
-      if (value == 'download-all') {
-        await downloadAdapter.downloadAll(workId: _page.workId);
+      final enqueued = await UnifiedDetailDownloadMenu.handleSelection(
+        value: value,
+        workId: _page.workId,
+        downloadAdapter: downloadAdapter,
+        progressiveAdapter: _progressiveDownloadAdapter,
+      );
+      if (mounted && enqueued != null) {
+        final l10n = AppLocalizations.of(context);
+        _showDetailSnackBar(
+          enqueued > 0
+              ? l10n.comicProgressiveDownloadEnqueued(enqueued)
+              : l10n.comicProgressiveDownloadNoneAvailable,
+        );
       }
     } catch (error) {
       if (mounted) {

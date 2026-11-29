@@ -31,6 +31,7 @@ import 'package:y300/features/forum/presentation/mappers/forum_webview_history_v
 import 'package:y300/app/navigation/adaptive_detail_host.dart';
 import 'package:y300/features/forum/presentation/webview/forum_webview_controller.dart';
 import 'package:y300/features/forum/presentation/webview/forum_webview_driver.dart';
+import 'package:y300/features/forum/presentation/webview/forum_webview_eink_pager.dart';
 import 'package:y300/features/forum/presentation/webview/forum_webview_history_coordinator.dart';
 import 'package:y300/features/forum/presentation/webview/forum_webview_resource_diagnostic_recorder.dart';
 import 'package:y300/features/forum/presentation/webview/forum_webview_state.dart';
@@ -1164,7 +1165,10 @@ class _ForumWebViewPageState extends ConsumerState<ForumWebViewPage> {
     // Platform views must own vertical drag gestures directly. Re-wrapping the
     // WebView in a Flutter Scrollable brings back the mixed-shell scrolling
     // regressions UX-2 is trying to remove.
-    return driver.buildWidget(key: const Key('forum-webview-surface'));
+    return ForumWebViewEInkPager(
+      driver: driver,
+      child: driver.buildWidget(key: const Key('forum-webview-surface')),
+    );
   }
 
   Future<void> _openExternalUri(Uri uri) =>

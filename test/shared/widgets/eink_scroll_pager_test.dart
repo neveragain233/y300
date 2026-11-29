@@ -555,6 +555,91 @@ void main() {
       expect(harness.ripple.calls, 2);
     },
   );
+
+  testWidgets(
+    'supports omitted controller via PrimaryScrollController and two-stage boundary delegate',
+    (tester) async {
+      final harness = _Harness(edgeTapPaging: false);
+      addTearDown(harness.dispose);
+      var nextCalls = 0;
+      var previousCalls = 0;
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: harness.overrides,
+          child: MaterialApp(
+            home: Scaffold(
+              body: EInkScrollPager(
+                enabled: true,
+                boundaryDelegate: _TwoStageBoundaryDelegate(
+                  onNext: () async => nextCalls++,
+                  onPrevious: () async => previousCalls++,
+                ),
+                child: ListView(
+                  primary: true,
+                  children: const [SizedBox(height: 1100)],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // 1100 height - 600 viewport = 500 maxScrollExtent.
+      // First down: 0 -> 500 (stops at page bottom, does not jump immediately).
+      await tester.tap(find.byKey(_downKey));
+      await tester.pump();
+      expect(nextCalls, 0);
+
+      // Second down at bottom triggers onNextPage.
+      await tester.tap(find.byKey(_downKey));
+      await tester.pump();
+      expect(nextCalls, 1);
+
+      // Long-press up jumps to top first, then triggers previous page when at top.
+      await tester.longPress(find.byKey(_upKey));
+      await tester.pump();
+      expect(previousCalls, 0);
+      await tester.longPress(find.byKey(_upKey));
+      await tester.pump();
+      expect(previousCalls, 1);
+    },
+  );
+}
+
+class _TwoStageBoundaryDelegate implements EInkScrollPageBoundaryDelegate {
+  _TwoStageBoundaryDelegate({required this.onNext, required this.onPrevious});
+
+  final Future<void> Function() onNext;
+  final Future<void> Function() onPrevious;
+
+  @override
+  bool get hasNextPage => true;
+
+  @override
+  bool get hasPreviousPage => true;
+
+  @override
+  bool get isLoadingPage => false;
+
+  @override
+  bool get atThreadEnd => false;
+
+  @override
+  bool get tailPending => false;
+
+  @override
+  Future<void> onNextPage() => onNext();
+
+  @override
+  Future<void> onPreviousPage() => onPrevious();
+
+  @override
+  Future<void> onReturnToFirstPost() async {}
+
+  @override
+  void onTailPending() {}
 }
 
 class _FixedHardwareKeysController extends HardwarePageKeysController {

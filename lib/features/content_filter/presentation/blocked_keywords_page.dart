@@ -8,6 +8,7 @@ import 'package:y300/features/content_filter/domain/models/blocked_keyword.dart'
 import 'package:y300/features/content_filter/presentation/widgets/keyword_rule_tester_card.dart';
 import 'package:y300/l10n/app_localizations.dart';
 import 'package:y300/shared/widgets/adaptive_panel.dart';
+import 'package:y300/shared/widgets/eink_scroll_pager.dart';
 import 'package:y300/shared/widgets/app_capsule_tab_bar.dart';
 import 'package:y300/shared/widgets/app_grouped_list.dart';
 import 'package:y300/shared/widgets/app_page_app_bar.dart';
@@ -52,72 +53,74 @@ class _BlockedKeywordsPageState extends ConsumerState<BlockedKeywordsPage> {
           ),
         ],
       ),
-      body: SafeArea(
-        top: false,
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
-            child: ListView(
-              key: const Key('content-filter-blocked-keywords-list'),
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-              children: [
-                AppGroupedSection(
-                  children: [
-                    AppSwitchRow(
-                      key: const Key(
-                        'content-filter-hide-keyword-threads-switch',
+      body: EInkScrollPager(
+        child: SafeArea(
+          top: false,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: ListView(
+                key: const Key('content-filter-blocked-keywords-list'),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                children: [
+                  AppGroupedSection(
+                    children: [
+                      AppSwitchRow(
+                        key: const Key(
+                          'content-filter-hide-keyword-threads-switch',
+                        ),
+                        leading: const Icon(Icons.visibility_off_outlined),
+                        title: l10n.contentFilterHideBlockedCompletely,
+                        subtitle: l10n.contentFilterHideBlockedCompletelyDetail,
+                        value: hideCompletely,
+                        onChanged: (value) =>
+                            unawaited(_setHideCompletely(value)),
                       ),
-                      leading: const Icon(Icons.visibility_off_outlined),
-                      title: l10n.contentFilterHideBlockedCompletely,
-                      subtitle: l10n.contentFilterHideBlockedCompletelyDetail,
-                      value: hideCompletely,
-                      onChanged: (value) =>
-                          unawaited(_setHideCompletely(value)),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                AppCapsuleTabBar(
-                  tabs: [
-                    AppCapsuleTabItem(
-                      id: 'block',
-                      label: l10n.contentFilterTabBlock,
-                    ),
-                    AppCapsuleTabItem(
-                      id: 'allow',
-                      label: l10n.contentFilterTabAllow,
-                    ),
-                  ],
-                  selectedIndex: _selectedTabIndex,
-                  indicatorKey: const Key('content-filter-tab-indicator'),
-                  tabKeyBuilder: (id) => Key('content-filter-tab-$id'),
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  onTap: (index) {
-                    if (index != _selectedTabIndex) {
-                      setState(() => _selectedTabIndex = index);
-                    }
-                  },
-                ),
-                const SizedBox(height: 12),
-                ...asyncRules.when(
-                  loading: () => const [
-                    Padding(
-                      padding: EdgeInsets.all(24),
-                      child: AppCenteredLoadingView(),
-                    ),
-                  ],
-                  error: (_, _) => [
-                    _BlockedKeywordsLoadFailure(
-                      message: l10n.contentFilterLoadFailed,
-                      onRetry: () => ref
-                          .read(blockedKeywordsControllerProvider.notifier)
-                          .reload(),
-                    ),
-                  ],
-                  data: (rules) => _buildKeywordSection(l10n, rules),
-                ),
-              ],
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  AppCapsuleTabBar(
+                    tabs: [
+                      AppCapsuleTabItem(
+                        id: 'block',
+                        label: l10n.contentFilterTabBlock,
+                      ),
+                      AppCapsuleTabItem(
+                        id: 'allow',
+                        label: l10n.contentFilterTabAllow,
+                      ),
+                    ],
+                    selectedIndex: _selectedTabIndex,
+                    indicatorKey: const Key('content-filter-tab-indicator'),
+                    tabKeyBuilder: (id) => Key('content-filter-tab-$id'),
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    onTap: (index) {
+                      if (index != _selectedTabIndex) {
+                        setState(() => _selectedTabIndex = index);
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  ...asyncRules.when(
+                    loading: () => const [
+                      Padding(
+                        padding: EdgeInsets.all(24),
+                        child: AppCenteredLoadingView(),
+                      ),
+                    ],
+                    error: (_, _) => [
+                      _BlockedKeywordsLoadFailure(
+                        message: l10n.contentFilterLoadFailed,
+                        onRetry: () => ref
+                            .read(blockedKeywordsControllerProvider.notifier)
+                            .reload(),
+                      ),
+                    ],
+                    data: (rules) => _buildKeywordSection(l10n, rules),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

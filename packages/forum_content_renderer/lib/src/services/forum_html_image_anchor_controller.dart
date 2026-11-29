@@ -17,12 +17,14 @@ final class ForumHtmlImageLayoutStop {
     required this.cacheKey,
     required this.url,
     required this.offset,
+    this.height,
   });
 
   final int index;
   final String cacheKey;
   final String url;
   final double offset;
+  final double? height;
 }
 
 /// Reveals an already mounted readable image without preparing other images.
@@ -68,14 +70,15 @@ final class ForumHtmlImageAnchorController {
     }
     final stops = <ForumHtmlImageLayoutStop>[];
     for (final entry in _entries) {
-      final offset = _targetPixels(entry, position, topInset);
-      if (offset == null) continue;
+      final metrics = _targetMetrics(entry, position, topInset);
+      if (metrics == null) continue;
       stops.add(
         ForumHtmlImageLayoutStop(
           index: entry.index,
           cacheKey: entry.cacheKey,
           url: entry.url,
-          offset: offset,
+          offset: metrics.offset,
+          height: metrics.height,
         ),
       );
     }
@@ -152,6 +155,12 @@ final class ForumHtmlImageAnchorController {
     _ImageIdentity key,
     ScrollPosition position, [
     double topInset = 0,
+  ]) => _targetMetrics(key, position, topInset)?.offset;
+
+  ({double offset, double height})? _targetMetrics(
+    _ImageIdentity key,
+    ScrollPosition position, [
+    double topInset = 0,
   ]) {
     final anchor = _anchors[key];
     if (anchor == null ||
@@ -169,9 +178,12 @@ final class ForumHtmlImageAnchorController {
     if (viewport == null) return null;
     final target = viewport.getOffsetToReveal(box, 0).offset - topInset;
     if (!target.isFinite) return null;
-    return target
-        .clamp(position.minScrollExtent, position.maxScrollExtent)
-        .toDouble();
+    return (
+      offset: target
+          .clamp(position.minScrollExtent, position.maxScrollExtent)
+          .toDouble(),
+      height: box.size.height,
+    );
   }
 
   void _register(_ForumHtmlImageAnchorState anchor) {

@@ -10,6 +10,7 @@ import 'package:y300/features/comic/presentation/widgets/comic_comment_card.dart
 import 'package:y300/features/comic/presentation/widgets/comic_comment_surface.dart';
 import 'package:y300/features/thread/presentation/widgets/thread_detail_theme.dart';
 import 'package:y300/features/thread/presentation/widgets/thread_post_render_context.dart';
+import 'package:y300/shared/widgets/eink_scroll_pager.dart';
 
 /// One lazy comment row shared by the paged list and the vertical reader tail.
 class ComicCommentListItem extends StatelessWidget {
@@ -176,60 +177,64 @@ class _ComicCommentListSurfaceState extends State<ComicCommentListSurface>
     final listPadding = resolvedPadding.copyWith(
       top: resolvedPadding.top + MediaQuery.paddingOf(context).top,
     );
-    return ListView.builder(
+    return EInkScrollPager(
       controller: _presentation.scrollController,
-      scrollCacheExtent: const ScrollCacheExtent.viewport(1),
-      findChildIndexCallback: (key) {
-        if (key is! ValueKey<String>) return null;
-        final index = projection.items.indexWhere(
-          (item) => item.sourceItem.pid == key.value,
-        );
-        return index < 0 ? null : index;
-      },
-      key: const Key('comic-comment-list'),
-      padding: listPadding,
-      itemCount: itemCount,
-      itemBuilder: (context, index) {
-        if (index >= projection.items.length) {
-          if (loadResult.hasMore &&
-              widget.appendError == null &&
-              widget.onLoadMore == null) {
-            return const ComicCommentFeedbackSurface(
-              kind: ComicCommentFeedbackKind.loading,
+      edgeTapAllowed: false,
+      child: ListView.builder(
+        controller: _presentation.scrollController,
+        scrollCacheExtent: const ScrollCacheExtent.viewport(1),
+        findChildIndexCallback: (key) {
+          if (key is! ValueKey<String>) return null;
+          final index = projection.items.indexWhere(
+            (item) => item.sourceItem.pid == key.value,
+          );
+          return index < 0 ? null : index;
+        },
+        key: const Key('comic-comment-list'),
+        padding: listPadding,
+        itemCount: itemCount,
+        itemBuilder: (context, index) {
+          if (index >= projection.items.length) {
+            if (loadResult.hasMore &&
+                widget.appendError == null &&
+                widget.onLoadMore == null) {
+              return const ComicCommentFeedbackSurface(
+                kind: ComicCommentFeedbackKind.loading,
+                compact: true,
+              );
+            }
+            if (loadResult.hasMore &&
+                widget.appendError == null &&
+                widget.onLoadMore != null) {
+              return ComicCommentLoadMoreTrigger(
+                identity: loadResult.nextPage!,
+                onVisible: widget.onLoadMore!,
+                child: const ComicCommentFeedbackSurface(
+                  kind: ComicCommentFeedbackKind.loading,
+                  compact: true,
+                ),
+              );
+            }
+            return ComicCommentFeedbackSurface(
+              key: const Key('comic-comment-failure-state'),
+              kind: ComicCommentFeedbackKind.unavailable,
+              onAction: widget.onRetry,
               compact: true,
             );
           }
-          if (loadResult.hasMore &&
-              widget.appendError == null &&
-              widget.onLoadMore != null) {
-            return ComicCommentLoadMoreTrigger(
-              identity: loadResult.nextPage!,
-              onVisible: widget.onLoadMore!,
-              child: const ComicCommentFeedbackSurface(
-                kind: ComicCommentFeedbackKind.loading,
-                compact: true,
-              ),
-            );
-          }
-          return ComicCommentFeedbackSurface(
-            key: const Key('comic-comment-failure-state'),
-            kind: ComicCommentFeedbackKind.unavailable,
-            onAction: widget.onRetry,
-            compact: true,
+          return ComicCommentListItem(
+            key: ValueKey(projection.items[index].sourceItem.pid),
+            layoutOwner: _presentation,
+            layoutRevision: _layoutRevision.update(projection),
+            interactionController: widget.interactionController,
+            projection: projection.items[index],
+            sourceTid: widget.sourceTid,
+            imageReferer: widget.imageReferer,
+            renderContext: renderContext,
+            presentation: _presentation[projection.items[index].sourceItem.pid],
           );
-        }
-        return ComicCommentListItem(
-          key: ValueKey(projection.items[index].sourceItem.pid),
-          layoutOwner: _presentation,
-          layoutRevision: _layoutRevision.update(projection),
-          interactionController: widget.interactionController,
-          projection: projection.items[index],
-          sourceTid: widget.sourceTid,
-          imageReferer: widget.imageReferer,
-          renderContext: renderContext,
-          presentation: _presentation[projection.items[index].sourceItem.pid],
-        );
-      },
+        },
+      ),
     );
   }
 

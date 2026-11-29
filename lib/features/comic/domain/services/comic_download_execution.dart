@@ -11,6 +11,11 @@ abstract interface class ComicDownloadProgressObserver {
   });
 }
 
+abstract interface class ComicDownloadNetworkProgressObserver
+    implements ComicDownloadProgressObserver {
+  Future<void> onNetworkImageCompleted();
+}
+
 final class ComicDownloadCancellationToken {
   bool _isCancellationRequested = false;
 

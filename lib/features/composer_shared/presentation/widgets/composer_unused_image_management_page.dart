@@ -10,6 +10,7 @@ import 'package:y300/l10n/app_localizations.dart';
 import 'package:y300/shared/widgets/app_confirm_dialog.dart';
 import 'package:y300/shared/widgets/app_page_app_bar.dart';
 import 'package:y300/shared/widgets/app_status_views.dart';
+import 'package:y300/shared/widgets/eink_scroll_pager.dart';
 import 'package:y300/shared/widgets/forum_media_loading_style.dart';
 import 'package:y300/shared/widgets/image_first_frame_transition.dart';
 import 'package:y300/shared/widgets/transient_feedback.dart';
@@ -99,27 +100,29 @@ class _UnusedImagesCatalog extends ConsumerWidget {
     }
     return AppRefreshIndicator(
       onRefresh: controller.refreshCatalog,
-      child: GridView.builder(
-        key: const Key('unused-images-grid'),
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(12),
-        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-          maxCrossAxisExtent: 300,
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          childAspectRatio: 0.82,
+      child: EInkScrollPager(
+        child: GridView.builder(
+          key: const Key('unused-images-grid'),
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(12),
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 300,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: 0.82,
+          ),
+          itemCount: state.images.length,
+          itemBuilder: (context, index) {
+            final image = state.images[index];
+            return _UnusedImageCard(
+              image: image,
+              thumbnailPath: state.thumbnailPaths[image.aid],
+              didFail: state.failedThumbnailAids.contains(image.aid),
+              isDeleting: state.deletingAids.contains(image.aid),
+              onThumbnailDecodeFailed: controller.reportThumbnailDecodeFailure,
+            );
+          },
         ),
-        itemCount: state.images.length,
-        itemBuilder: (context, index) {
-          final image = state.images[index];
-          return _UnusedImageCard(
-            image: image,
-            thumbnailPath: state.thumbnailPaths[image.aid],
-            didFail: state.failedThumbnailAids.contains(image.aid),
-            isDeleting: state.deletingAids.contains(image.aid),
-            onThumbnailDecodeFailed: controller.reportThumbnailDecodeFailure,
-          );
-        },
       ),
     );
   }

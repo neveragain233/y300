@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/segmented_control.dart' as prism;
 import 'package:y300/shared/widgets/app_grouped_list.dart';
+import 'package:y300/shared/widgets/eink_scroll_pager.dart';
 import 'package:y300/features/content_rendering_shared/application/forum_html_reader_preferences_controller.dart';
 import 'package:y300/features/content_rendering_shared/application/forum_html_typography_preview.dart';
 import 'package:y300/features/content_rendering_shared/domain/models/forum_html_reader_preferences.dart';
@@ -122,98 +123,101 @@ class _ForumHtmlReaderSettingsSheetState
         : preferences.typography;
 
     return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (widget.showConversionControls) ...[
-              _ConversionModeSegmentedControl(
-                mode: preferences.conversionMode,
-                onChanged: ready
-                    ? (mode) => _replacePreview(
-                        () => controller.setConversionMode(mode),
-                      )
-                    : null,
-              ),
-              const SizedBox(height: 20),
-            ],
-            AppGroupedSection(
-              children: [
-                AppGroupedRow(
-                  key: const Key('forum-html-reader-font-family'),
-                  title: l10n.fontSelectorTitle,
-                  subtitle: preferences.fontFamily == FontIdentity.system
-                      ? l10n.fontSelectorSystemDefault
-                      : l10n.fontSelectorCustomFont,
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: ready && !_isChoosingFont
-                      ? () => _chooseFont(preferences, typography)
+      child: EInkScrollPager(
+        edgeTapAllowed: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (widget.showConversionControls) ...[
+                _ConversionModeSegmentedControl(
+                  mode: preferences.conversionMode,
+                  onChanged: ready
+                      ? (mode) => _replacePreview(
+                          () => controller.setConversionMode(mode),
+                        )
                       : null,
                 ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: _TypographySlider(
-                    key: const Key('forum-html-reader-font-scale-slider'),
-                    label: l10n.threadHtmlFontSize,
-                    value: typography.fontScale,
-                    min: 0.7,
-                    max: 2.0,
-                    divisions: 26,
-                    display: '${(typography.fontScale * 100).round()}%',
-                    onChanged: ready ? _changeFont : null,
-                    onChangeEnd: ready ? _endDrag : null,
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: _TypographySlider(
-                    key: const Key('forum-html-reader-line-height-slider'),
-                    label: l10n.threadHtmlLineSpacing,
-                    value: typography.lineHeightScale,
-                    min: 1.0,
-                    max: 2.5,
-                    divisions: 30,
-                    display:
-                        '${typography.lineHeightScale.toStringAsFixed(1)}×',
-                    onChanged: ready ? _changeLineHeight : null,
-                    onChangeEnd: ready ? _endDrag : null,
-                  ),
-                ),
-                if (widget.showAuthorStyleControls) ...[
-                  AppSwitchRow.compact(
-                    switchKey: const Key(
-                      'forum-html-reader-preserve-font-size-switch',
-                    ),
-                    title: l10n.threadHtmlPreserveAuthorFontSize,
-                    value: preferences.preserveAuthorFontSize,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
-                    ),
-                    onChanged: ready
-                        ? (value) => _replacePreview(
-                            () => controller.setPreserveAuthorFontSize(value),
-                          )
+                const SizedBox(height: 20),
+              ],
+              AppGroupedSection(
+                children: [
+                  AppGroupedRow(
+                    key: const Key('forum-html-reader-font-family'),
+                    title: l10n.fontSelectorTitle,
+                    subtitle: preferences.fontFamily == FontIdentity.system
+                        ? l10n.fontSelectorSystemDefault
+                        : l10n.fontSelectorCustomFont,
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: ready && !_isChoosingFont
+                        ? () => _chooseFont(preferences, typography)
                         : null,
                   ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: _TypographySlider(
+                      key: const Key('forum-html-reader-font-scale-slider'),
+                      label: l10n.threadHtmlFontSize,
+                      value: typography.fontScale,
+                      min: 0.7,
+                      max: 2.0,
+                      divisions: 26,
+                      display: '${(typography.fontScale * 100).round()}%',
+                      onChanged: ready ? _changeFont : null,
+                      onChangeEnd: ready ? _endDrag : null,
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: _TypographySlider(
+                      key: const Key('forum-html-reader-line-height-slider'),
+                      label: l10n.threadHtmlLineSpacing,
+                      value: typography.lineHeightScale,
+                      min: 1.0,
+                      max: 2.5,
+                      divisions: 30,
+                      display:
+                          '${typography.lineHeightScale.toStringAsFixed(1)}×',
+                      onChanged: ready ? _changeLineHeight : null,
+                      onChangeEnd: ready ? _endDrag : null,
+                    ),
+                  ),
+                  if (widget.showAuthorStyleControls) ...[
+                    AppSwitchRow.compact(
+                      switchKey: const Key(
+                        'forum-html-reader-preserve-font-size-switch',
+                      ),
+                      title: l10n.threadHtmlPreserveAuthorFontSize,
+                      value: preferences.preserveAuthorFontSize,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                      onChanged: ready
+                          ? (value) => _replacePreview(
+                              () => controller.setPreserveAuthorFontSize(value),
+                            )
+                          : null,
+                    ),
+                  ],
                 ],
-              ],
-            ),
-            if (widget.showResetButton) ...[
-              const SizedBox(height: 8),
-              Center(
-                child: TextButton(
-                  key: const Key('forum-html-reader-reset-button'),
-                  onPressed: ready
-                      ? () => _replacePreview(controller.reset)
-                      : null,
-                  child: Text(l10n.threadHtmlReset),
-                ),
               ),
+              if (widget.showResetButton) ...[
+                const SizedBox(height: 8),
+                Center(
+                  child: TextButton(
+                    key: const Key('forum-html-reader-reset-button'),
+                    onPressed: ready
+                        ? () => _replacePreview(controller.reset)
+                        : null,
+                    child: Text(l10n.threadHtmlReset),
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

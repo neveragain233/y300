@@ -190,6 +190,28 @@ final class LocalComicDownloadQueueRepository
   }
 
   @override
+  Future<void> requeueWithProgress({
+    required int id,
+    required int completedImages,
+    required int? totalImages,
+    required DateTime now,
+  }) async {
+    final db = await _db;
+    await db.update(
+      AppDatabase.comicDownloadQueueTable,
+      <String, Object?>{
+        'status': ComicDownloadQueueStatus.pending.dbValue,
+        'completed_images': completedImages,
+        'total_images': totalImages,
+        'last_error': null,
+        'updated_at': _ms(now),
+      },
+      where: 'id = ? AND status = ?',
+      whereArgs: <Object>[id, ComicDownloadQueueStatus.running.dbValue],
+    );
+  }
+
+  @override
   Future<void> requestCancel({required int id, required DateTime now}) async {
     final db = await _db;
     await db.update(
@@ -217,6 +239,23 @@ final class LocalComicDownloadQueueRepository
       },
       where: 'id = ? AND status = ?',
       whereArgs: <Object>[id, ComicDownloadQueueStatus.failed.dbValue],
+    );
+  }
+
+  @override
+  Future<void> retryAllFailed({required DateTime now}) async {
+    final db = await _db;
+    await db.update(
+      AppDatabase.comicDownloadQueueTable,
+      <String, Object?>{
+        'status': ComicDownloadQueueStatus.pending.dbValue,
+        'completed_images': 0,
+        'total_images': null,
+        'last_error': null,
+        'updated_at': _ms(now),
+      },
+      where: 'status = ?',
+      whereArgs: <Object>[ComicDownloadQueueStatus.failed.dbValue],
     );
   }
 

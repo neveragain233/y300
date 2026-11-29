@@ -3397,5 +3397,64 @@
       }
     }
   },
-  "contentFilterWhitelistedUserBlacklistedError": "該使用者已在網頁黑名單中，請先移出黑名單後再加入白名單"
+  "contentFilterWhitelistedUserBlacklistedError": "該使用者已在網頁黑名單中，請先移出黑名單後再加入白名單",
+  "comicDownloadRateLimited": "觸發原站限流或安全校驗，已自動冷卻等待",
+  "comicDownloadAccessDenied": "原站拒絕存取，佇列已暫停",
+  "comicDownloadNetworkTransient": "網路波動，將自動重試",
+  "comicProgressiveDownloadNextFive": "漸進快取接下來 5 話",
+  "comicProgressiveDownloadUnread": "漸進快取全部未讀",
+  "comicProgressiveDownloadAll": "漸進快取全部章節",
+  "comicProgressiveDownloadEnqueued": "已加入 {count} 話到漸進快取佇列",
+  "@comicProgressiveDownloadEnqueued": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "comicProgressiveDownloadNoneAvailable": "沒有需要快取的章節",
+  "comicProgressiveQueueTitle": "漸進快取控制",
+  "comicProgressivePaceTitle": "快取節奏",
+  "comicProgressivePaceSteady": "穩妥（預設）",
+  "comicProgressivePaceSteadyHint": "單圖間隔 3–5 秒，每 40 張休整約 50 秒",
+  "comicProgressivePaceGentle": "極緩",
+  "comicProgressivePaceGentleHint": "單圖間隔 5–8 秒，每 25 張休整約 90 秒",
+  "comicProgressiveResume": "繼續",
+  "comicProgressivePause": "暫停",
+  "comicProgressiveRetryAllFailed": "重試全部失敗任務（{count}）",
+  "@comicProgressiveRetryAllFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "comicProgressiveStatusIdle": "佇列空閒",
+  "comicProgressiveStatusRunning": "漸進快取中 · 本批 {completed}/{limit} 張",
+  "@comicProgressiveStatusRunning": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "comicProgressiveStatusBatchResting": "本批完成，休整中",
+  "comicProgressiveStatusRateLimitCooling": "觸發原站限流，冷卻中",
+  "comicProgressiveStatusPausedByUser": "已手動暫停",
+  "comicProgressiveStatusPausedByAccessDenied": "原站拒絕存取，已暫停",
+  "comicProgressiveStatusPausedInBackground": "背景暫緩中",
+  "comicProgressiveStatusPausedOffline": "離線模式已暫停",
+  "comicProgressiveResumeAt": "預計 {time} 自動繼續",
+  "@comicProgressiveResumeAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "comicProgressivePausedInBackgroundHint": "回到應用程式前景亮屏後自動繼續（過檢需要前景環境）",
+  "comicProgressivePausedByAccessDeniedHint": "請稍後手動點擊繼續，或檢查登入狀態"
 }

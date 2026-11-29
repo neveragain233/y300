@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:y300/shared/widgets/app_confirm_dialog.dart';
+import 'package:y300/shared/widgets/eink_scroll_pager.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:y300/app/storage/app_data_backup_providers.dart';
@@ -43,130 +44,137 @@ class _ContentFilterPageState extends ConsumerState<ContentFilterPage> {
     return Scaffold(
       key: const Key('content-filter-page'),
       appBar: AppPageAppBar(title: l10n.contentFilterTitle),
-      body: SafeArea(
-        top: false,
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
-            child: ListView(
-              key: const Key('content-filter-menu'),
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-              children: [
-                AppGroupedSection(
-                  children: [
-                    AppGroupedRow(
-                      key: const Key('content-filter-blocked-threads-entry'),
-                      leading: const Icon(Icons.visibility_off_outlined),
-                      title: l10n.contentFilterThreadsSection,
-                      subtitle: blockedThreads.when(
-                        data: (rules) => l10n.contentFilterCount(rules.length),
-                        loading: () => l10n.commonLoading,
-                        error: (_, _) => l10n.contentFilterLoadFailed,
-                      ),
-                      showChevron: true,
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const BlockedThreadsPage(),
+      body: EInkScrollPager(
+        child: SafeArea(
+          top: false,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: ListView(
+                key: const Key('content-filter-menu'),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                children: [
+                  AppGroupedSection(
+                    children: [
+                      AppGroupedRow(
+                        key: const Key('content-filter-blocked-threads-entry'),
+                        leading: const Icon(Icons.visibility_off_outlined),
+                        title: l10n.contentFilterThreadsSection,
+                        subtitle: blockedThreads.when(
+                          data: (rules) =>
+                              l10n.contentFilterCount(rules.length),
+                          loading: () => l10n.commonLoading,
+                          error: (_, _) => l10n.contentFilterLoadFailed,
                         ),
-                      ),
-                    ),
-                    AppGroupedRow(
-                      key: const Key('content-filter-blocked-keywords-entry'),
-                      leading: const Icon(Icons.filter_alt_off_outlined),
-                      title: l10n.contentFilterKeywordsSection,
-                      subtitle: blockedKeywords.when(
-                        data: (rules) =>
-                            l10n.contentFilterKeywordsCount(rules.length),
-                        loading: () => l10n.commonLoading,
-                        error: (_, _) => l10n.contentFilterLoadFailed,
-                      ),
-                      showChevron: true,
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const BlockedKeywordsPage(),
-                        ),
-                      ),
-                    ),
-                    AppGroupedRow(
-                      key: const Key('content-filter-whitelisted-users-entry'),
-                      leading: const Icon(Icons.verified_user_outlined),
-                      title: l10n.contentFilterWhitelistedUsersSection,
-                      subtitle: whitelistedUsers.when(
-                        data: (users) => l10n
-                            .contentFilterWhitelistedUsersCount(users.length),
-                        loading: () => l10n.commonLoading,
-                        error: (_, _) => l10n.contentFilterLoadFailed,
-                      ),
-                      showChevron: true,
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const WhitelistedUsersPage(),
-                        ),
-                      ),
-                    ),
-                    AppGroupedRow(
-                      key: const Key('content-filter-web-blacklist-entry'),
-                      leading: const Icon(Icons.person_off_outlined),
-                      title: l10n.contentFilterWebBlacklistSection,
-                      subtitle: account == null
-                          ? l10n.contentFilterWebBlacklistNotSynced
-                          : l10n.contentFilterWebBlacklistCount(
-                              account.members.length,
-                            ),
-                      showChevron: true,
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => WebBlacklistPage(
-                            managedBlacklistRouteBuilder:
-                                widget.managedBlacklistRouteBuilder,
+                        showChevron: true,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const BlockedThreadsPage(),
                           ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                AppGroupedSection(
-                  title: l10n.contentFilterBackupSectionTitle,
-                  children: [
-                    AppGroupedRow(
-                      key: const Key('content-filter-backup-export-entry'),
-                      leading: const Icon(Icons.upload_file_outlined),
-                      title: l10n.contentFilterBackupExport,
-                      subtitle: l10n.contentFilterBackupExportDetail,
-                      onTap: _backupBusy ? null : () => unawaited(_export()),
-                    ),
-                    AppGroupedRow(
-                      key: const Key('content-filter-backup-import-entry'),
-                      leading: const Icon(Icons.download_outlined),
-                      title: l10n.contentFilterBackupImport,
-                      subtitle: l10n.contentFilterBackupImportDetail,
-                      onTap: _backupBusy ? null : () => unawaited(_import()),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                AppGroupedSection(
-                  children: [
-                    AppGroupedRow(
-                      key: const Key('content-filter-builtin-exemption-entry'),
-                      leading: const Icon(Icons.shield_outlined),
-                      title: l10n.contentFilterBuiltInExemptionTitle,
-                      subtitle: l10n.contentFilterBuiltInExemptionDetail,
-                      trailing: Text(
-                        l10n.contentFilterBuiltInExemptionLocked,
-                        style: Theme.of(context).textTheme.labelMedium
-                            ?.copyWith(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurfaceVariant,
-                            ),
+                      AppGroupedRow(
+                        key: const Key('content-filter-blocked-keywords-entry'),
+                        leading: const Icon(Icons.filter_alt_off_outlined),
+                        title: l10n.contentFilterKeywordsSection,
+                        subtitle: blockedKeywords.when(
+                          data: (rules) =>
+                              l10n.contentFilterKeywordsCount(rules.length),
+                          loading: () => l10n.commonLoading,
+                          error: (_, _) => l10n.contentFilterLoadFailed,
+                        ),
+                        showChevron: true,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const BlockedKeywordsPage(),
+                          ),
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                      AppGroupedRow(
+                        key: const Key(
+                          'content-filter-whitelisted-users-entry',
+                        ),
+                        leading: const Icon(Icons.verified_user_outlined),
+                        title: l10n.contentFilterWhitelistedUsersSection,
+                        subtitle: whitelistedUsers.when(
+                          data: (users) => l10n
+                              .contentFilterWhitelistedUsersCount(users.length),
+                          loading: () => l10n.commonLoading,
+                          error: (_, _) => l10n.contentFilterLoadFailed,
+                        ),
+                        showChevron: true,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const WhitelistedUsersPage(),
+                          ),
+                        ),
+                      ),
+                      AppGroupedRow(
+                        key: const Key('content-filter-web-blacklist-entry'),
+                        leading: const Icon(Icons.person_off_outlined),
+                        title: l10n.contentFilterWebBlacklistSection,
+                        subtitle: account == null
+                            ? l10n.contentFilterWebBlacklistNotSynced
+                            : l10n.contentFilterWebBlacklistCount(
+                                account.members.length,
+                              ),
+                        showChevron: true,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => WebBlacklistPage(
+                              managedBlacklistRouteBuilder:
+                                  widget.managedBlacklistRouteBuilder,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  AppGroupedSection(
+                    title: l10n.contentFilterBackupSectionTitle,
+                    children: [
+                      AppGroupedRow(
+                        key: const Key('content-filter-backup-export-entry'),
+                        leading: const Icon(Icons.upload_file_outlined),
+                        title: l10n.contentFilterBackupExport,
+                        subtitle: l10n.contentFilterBackupExportDetail,
+                        onTap: _backupBusy ? null : () => unawaited(_export()),
+                      ),
+                      AppGroupedRow(
+                        key: const Key('content-filter-backup-import-entry'),
+                        leading: const Icon(Icons.download_outlined),
+                        title: l10n.contentFilterBackupImport,
+                        subtitle: l10n.contentFilterBackupImportDetail,
+                        onTap: _backupBusy ? null : () => unawaited(_import()),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  AppGroupedSection(
+                    children: [
+                      AppGroupedRow(
+                        key: const Key(
+                          'content-filter-builtin-exemption-entry',
+                        ),
+                        leading: const Icon(Icons.shield_outlined),
+                        title: l10n.contentFilterBuiltInExemptionTitle,
+                        subtitle: l10n.contentFilterBuiltInExemptionDetail,
+                        trailing: Text(
+                          l10n.contentFilterBuiltInExemptionLocked,
+                          style: Theme.of(context).textTheme.labelMedium
+                              ?.copyWith(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),

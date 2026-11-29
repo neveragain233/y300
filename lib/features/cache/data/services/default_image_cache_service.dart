@@ -373,11 +373,12 @@ class DefaultImageCacheService
       );
     } catch (error) {
       _syncFailureScope();
+      final failure = _extractResourceFailure(error);
       if (failureEpoch == _failureEpoch &&
           stage == ImageCacheDiagnosticStage.download &&
-          error is ForumResourceFileServiceException &&
-          error.failure.kind == ForumResourceFailureKind.notFound &&
-          error.failure.statusCode == 404) {
+          failure != null &&
+          failure.kind == ForumResourceFailureKind.notFound &&
+          failure.statusCode == 404) {
         _failureBackoff.remember(identity);
       }
       _reportFailure(
@@ -386,8 +387,54 @@ class DefaultImageCacheService
         error: error,
         elapsed: stopwatch.elapsed,
       );
-      return CachedImageResult.failed;
+      return CachedImageResult(
+        success: false,
+        failureKind: _classifyFailureKind(failure),
+        statusCode: failure?.statusCode,
+      );
     }
+  }
+
+  ForumResourceFailure? _extractResourceFailure(Object error) {
+    if (error is ForumResourceFileServiceException) {
+      return error.failure;
+    }
+    if (error is ForumResourceStreamException) {
+      return error.failure;
+    }
+    return null;
+  }
+
+  ImageCacheFailureKind _classifyFailureKind(ForumResourceFailure? failure) {
+    if (failure == null) {
+      return ImageCacheFailureKind.unknown;
+    }
+    if (failure.code == 'security_access_denied') {
+      return ImageCacheFailureKind.accessDenied;
+    }
+    if (failure.kind == ForumResourceFailureKind.securityChallenge) {
+      return ImageCacheFailureKind.securityChallenge;
+    }
+    if (failure.statusCode == 429 || failure.statusCode == 503) {
+      return ImageCacheFailureKind.rateLimited;
+    }
+    return switch (failure.kind) {
+      ForumResourceFailureKind.timeout => ImageCacheFailureKind.timeout,
+      ForumResourceFailureKind.network => ImageCacheFailureKind.network,
+      ForumResourceFailureKind.notFound => ImageCacheFailureKind.notFound,
+      ForumResourceFailureKind.unauthorized =>
+        ImageCacheFailureKind.unauthorized,
+      ForumResourceFailureKind.invalidContent =>
+        ImageCacheFailureKind.invalidContent,
+      ForumResourceFailureKind.cancelled => ImageCacheFailureKind.cancelled,
+      ForumResourceFailureKind.server => ImageCacheFailureKind.server,
+      ForumResourceFailureKind.securityChallenge =>
+        ImageCacheFailureKind.securityChallenge,
+      ForumResourceFailureKind.invalidReference ||
+      ForumResourceFailureKind.redirectRejected ||
+      ForumResourceFailureKind.unsupported ||
+      ForumResourceFailureKind.unknown => ImageCacheFailureKind.unknown,
+    };
   }
 
   CachedImageResult _withHandoff(

@@ -34,7 +34,7 @@ class EInkScrollBehavior extends MaterialScrollBehavior {
 class EInkScrollPager extends ConsumerStatefulWidget {
   const EInkScrollPager({
     super.key,
-    required this.controller,
+    this.controller,
     required this.child,
     this.cornerButtons = true,
     this.cornerPadding = const EdgeInsets.only(right: 12, bottom: 16),
@@ -42,10 +42,12 @@ class EInkScrollPager extends ConsumerStatefulWidget {
     this.edgeTopInset = 0,
     this.edgeBottomInset = 0,
     this.syncHardwarePageKeys = false,
+    this.boundaryDelegate,
+    this.stepResolver,
     this.enabled,
   });
 
-  final ScrollController controller;
+  final ScrollController? controller;
   final Widget child;
 
   /// 是否叠加右下角上下翻页角标。
@@ -64,6 +66,12 @@ class EInkScrollPager extends ConsumerStatefulWidget {
   /// 是否在激活时把阅读器硬件键开关同步给 [EInkPagingRouter]（如看帖页）。
   final bool syncHardwarePageKeys;
 
+  /// 可选分页边界委托（用于页底翻下一页 / 末端回首楼 / 页顶翻上一页）。
+  final EInkScrollPageBoundaryDelegate? boundaryDelegate;
+
+  /// 可选整屏步长规划器（用于帖子楼层/长图对齐）。
+  final EInkScrollStepResolver? stepResolver;
+
   /// 显式覆盖模式判断；为 null 时读 [EInkModeScope]。
   final bool? enabled;
 
@@ -77,10 +85,14 @@ class _EInkScrollPagerState extends ConsumerState<EInkScrollPager> {
 
   EInkPagingRouter? _router;
   EInkScrollPageHandler? _handler;
+  ScrollController? _ownedController;
   ProviderSubscription<AsyncValue<bool>>? _hardwarePageKeysSetting;
   bool _active = false;
   bool _visible = false;
   bool _boundsRefreshScheduled = false;
+
+  ScrollController get _effectiveController =>
+      widget.controller ?? (_ownedController ??= ScrollController());
 
   bool get _enabled => widget.enabled ?? EInkModeScope.of(context);
 
@@ -94,10 +106,17 @@ class _EInkScrollPagerState extends ConsumerState<EInkScrollPager> {
   void didUpdateWidget(covariant EInkScrollPager oldWidget) {
     super.didUpdateWidget(oldWidget);
     final handler = _handler;
-    if (handler != null &&
-        !identical(oldWidget.controller, widget.controller)) {
-      handler.controller = widget.controller;
-      _scheduleBoundsRefresh();
+    if (handler != null) {
+      if (!identical(oldWidget.controller, widget.controller)) {
+        handler.controller = _effectiveController;
+        _scheduleBoundsRefresh();
+      }
+      if (!identical(oldWidget.boundaryDelegate, widget.boundaryDelegate)) {
+        handler.boundaryDelegate = widget.boundaryDelegate;
+      }
+      if (!identical(oldWidget.stepResolver, widget.stepResolver)) {
+        handler.stepResolver = widget.stepResolver;
+      }
     }
     if (_active &&
         oldWidget.syncHardwarePageKeys != widget.syncHardwarePageKeys) {
@@ -128,7 +147,11 @@ class _EInkScrollPagerState extends ConsumerState<EInkScrollPager> {
 
   void _activate() {
     final router = ref.read(eInkPagingRouterProvider);
-    final handler = router.createScrollHandler(widget.controller);
+    final handler = router.createScrollHandler(
+      _effectiveController,
+      boundaryDelegate: widget.boundaryDelegate,
+      stepResolver: widget.stepResolver,
+    );
     _router = router;
     _handler = handler;
     _active = true;
@@ -200,6 +223,8 @@ class _EInkScrollPagerState extends ConsumerState<EInkScrollPager> {
     _router = null;
     _handler?.dispose();
     _handler = null;
+    _ownedController?.dispose();
+    _ownedController = null;
     super.dispose();
   }
 
@@ -221,7 +246,12 @@ class _EInkScrollPagerState extends ConsumerState<EInkScrollPager> {
         if (metrics.depth == 0) handler.refreshBounds();
         return false;
       },
-      child: widget.child,
+      child: widget.controller == null
+          ? PrimaryScrollController(
+              controller: _effectiveController,
+              child: widget.child,
+            )
+          : widget.child,
     );
     if (verticalSwipeEnabled) {
       scrollChild = RawGestureDetector(
@@ -232,12 +262,12 @@ class _EInkScrollPagerState extends ConsumerState<EInkScrollPager> {
                 _EInkDiscreteVerticalSwipeRecognizer
               >(
                 () => _EInkDiscreteVerticalSwipeRecognizer(
-                  canPageUp: () => handler.canPageUp,
+                  canPageUp: () => handler.canScrollUp,
                   onVerticalSwipe: (direction) =>
                       direction > 0 ? handler.pageDown() : handler.pageUp(),
                 ),
                 (instance) {
-                  instance.canPageUp = () => handler.canPageUp;
+                  instance.canPageUp = () => handler.canScrollUp;
                   instance.onVerticalSwipe = (direction) =>
                       direction > 0 ? handler.pageDown() : handler.pageUp();
                 },

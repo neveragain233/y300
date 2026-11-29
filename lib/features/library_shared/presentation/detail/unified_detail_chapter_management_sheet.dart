@@ -13,6 +13,7 @@ import 'package:y300/features/recent_search/domain/models/recent_search_scope.da
 import 'package:y300/features/recent_search/presentation/recent_search_view.dart';
 import 'package:y300/l10n/app_localizations.dart';
 import 'package:y300/shared/widgets/app_confirm_dialog.dart';
+import 'package:y300/shared/widgets/eink_scroll_pager.dart';
 import 'package:y300/shared/widgets/app_status_views.dart';
 import 'package:y300/shared/widgets/app_text_input.dart';
 import 'package:y300/shared/widgets/transient_feedback.dart';
@@ -301,12 +302,17 @@ class _UnifiedDetailChapterManagementSheetState
         ),
       );
     }
-    return ListView.separated(
+    return EInkScrollPager(
       controller: scrollController,
-      padding: EdgeInsets.zero,
-      itemCount: chapters.length,
-      separatorBuilder: (_, _) => const Divider(height: 1),
-      itemBuilder: (context, index) => _buildChapterRow(theme, chapters[index]),
+      edgeTapAllowed: false,
+      child: ListView.separated(
+        controller: scrollController,
+        padding: EdgeInsets.zero,
+        itemCount: chapters.length,
+        separatorBuilder: (_, _) => const Divider(height: 1),
+        itemBuilder: (context, index) =>
+            _buildChapterRow(theme, chapters[index]),
+      ),
     );
   }
 
