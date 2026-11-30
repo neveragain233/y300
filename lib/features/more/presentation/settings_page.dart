@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:y300/shared/widgets/app_confirm_dialog.dart';
 import 'package:y300/features/messages/application/message_channel_access_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:prism_ui/press_region.dart' as prism_press;
 import 'package:y300/core/links/external_link_opener.dart';
 import 'package:y300/core/network/forum_availability.dart';
 import 'package:y300/features/reader_shared/application/active_reader_session.dart';
@@ -30,6 +30,9 @@ import 'package:y300/features/thread/presentation/thread_controls_settings_page.
 import 'package:y300/l10n/app_localizations.dart';
 import 'package:y300/shared/widgets/app_grouped_list.dart';
 import 'package:y300/shared/widgets/app_page_app_bar.dart';
+import 'package:y300/shared/widgets/app_popup_menu.dart';
+import 'package:y300/shared/widgets/app_prism_theme.dart';
+import 'package:y300/shared/widgets/app_select_menu.dart';
 import 'package:y300/shared/widgets/app_switch_row.dart';
 import 'package:y300/shared/widgets/eink_scroll_pager.dart';
 import 'package:y300/shared/widgets/transient_feedback.dart';
@@ -235,60 +238,51 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                         title: l10n.settingsSectionGeneral,
                         margin: EdgeInsets.zero,
                         children: [
-                          AppGroupedRow(
-                            key: const Key('settings-language-entry'),
+                          _SettingsSelectRow<AppLanguage>(
+                            rowKey: const Key('settings-language-entry'),
                             leading: const Icon(Icons.translate_outlined),
                             title: l10n.appLanguageSectionTitle,
                             subtitle: _languageLabel(
                               l10n,
                               appearance.languagePreference,
                             ),
-                            onTap: () => _pickLanguage(context, l10n),
+                            value: appearance.languagePreference,
+                            options: [
+                              for (final language in AppLanguage.values)
+                                AppSelectOption<AppLanguage>(
+                                  value: language,
+                                  label: _languageLabel(l10n, language),
+                                ),
+                            ],
+                            onSelected: (next) => unawaited(
+                              _saveLanguage(
+                                next,
+                                appearance.languagePreference,
+                              ),
+                            ),
                           ),
-                          AppGroupedRow(
+                          _SettingsSelectRow<bool>(
+                            rowKey: const Key('settings-external-browser'),
                             leading: const Icon(Icons.open_in_browser),
-                            key: const Key('settings-external-browser'),
                             title: l10n.externalBrowserPreference,
                             subtitle: externalBrowser == true
                                 ? l10n.externalBrowserStandalone
                                 : l10n.externalBrowserInApp,
+                            value: externalBrowser,
                             enabled: externalBrowser != null,
-                            onTap: externalBrowser == null
-                                ? null
-                                : () async {
-                                    final next = await showAppFormDialog<bool>(
-                                      context: context,
-                                      title: l10n.externalBrowserPreference,
-                                      actions: [
-                                        for (final value in [false, true])
-                                          AppDialogAction(
-                                            label: value
-                                                ? l10n.externalBrowserStandalone
-                                                : l10n.externalBrowserInApp,
-                                            onPressed: () => Navigator.of(
-                                              context,
-                                              rootNavigator: true,
-                                            ).pop(value),
-                                          ),
-                                      ],
-                                    );
-                                    if (next == null || !mounted) return;
-                                    try {
-                                      await ref
-                                          .read(
-                                            externalBrowserPreferenceProvider
-                                                .notifier,
-                                          )
-                                          .set(next);
-                                    } catch (_) {
-                                      if (context.mounted) {
-                                        showTransientSnackBar(
-                                          context,
-                                          l10n.threadControlsSaveFailed,
-                                        );
-                                      }
-                                    }
-                                  },
+                            options: [
+                              AppSelectOption<bool>(
+                                value: false,
+                                label: l10n.externalBrowserInApp,
+                              ),
+                              AppSelectOption<bool>(
+                                value: true,
+                                label: l10n.externalBrowserStandalone,
+                              ),
+                            ],
+                            onSelected: (next) => unawaited(
+                              _saveExternalBrowser(next, externalBrowser),
+                            ),
                           ),
                           AppSwitchRow(
                             key: const Key('settings-message-channel-disabled'),
@@ -430,42 +424,28 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     }
   }
 
-  String _languageLabel(AppLocalizations l10n, AppLanguage language) {
-    return switch (language) {
-      AppLanguage.system => l10n.appLanguageSystem,
-      AppLanguage.simplifiedChinese => l10n.appLanguageSimplifiedChinese,
-      AppLanguage.traditionalChinese => l10n.appLanguageTraditionalChinese,
-    };
-  }
-
-  Future<void> _pickLanguage(
-    BuildContext context,
-    AppLocalizations l10n,
-  ) async {
-    final next = await showAppFormDialog<AppLanguage>(
-      context: context,
-      title: l10n.appLanguageSectionTitle,
-      actions: [
-        for (final language in const [
-          AppLanguage.simplifiedChinese,
-          AppLanguage.system,
-          AppLanguage.traditionalChinese,
-        ])
-          AppDialogAction(
-            label: _languageLabel(l10n, language),
-            onPressed: () =>
-                Navigator.of(context, rootNavigator: true).pop(language),
-          ),
-      ],
-    );
-    if (next == null || !mounted) return;
+  Future<void> _saveLanguage(AppLanguage next, AppLanguage current) async {
+    if (next == current) return;
     try {
       await ref
           .read(appAppearanceControllerProvider.notifier)
           .setLanguagePreference(next);
     } catch (error) {
-      if (context.mounted) {
+      if (mounted) {
+        final l10n = AppLocalizations.of(context);
         showTransientSnackBar(context, l10n.appLanguageSaveFailed('$error'));
+      }
+    }
+  }
+
+  Future<void> _saveExternalBrowser(bool next, bool? current) async {
+    if (next == current) return;
+    try {
+      await ref.read(externalBrowserPreferenceProvider.notifier).set(next);
+    } catch (_) {
+      if (mounted) {
+        final l10n = AppLocalizations.of(context);
+        showTransientSnackBar(context, l10n.threadControlsSaveFailed);
       }
     }
   }
@@ -518,5 +498,88 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         ),
       );
     };
+  }
+}
+
+String _languageLabel(AppLocalizations l10n, AppLanguage language) {
+  return switch (language) {
+    AppLanguage.system => l10n.appLanguageSystem,
+    AppLanguage.simplifiedChinese => l10n.appLanguageSimplifiedChinese,
+    AppLanguage.traditionalChinese => l10n.appLanguageTraditionalChinese,
+  };
+}
+
+class _SettingsSelectRow<T> extends StatefulWidget {
+  const _SettingsSelectRow({
+    this.rowKey,
+    required this.leading,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.options,
+    required this.onSelected,
+    this.enabled = true,
+  });
+
+  final Key? rowKey;
+  final Widget leading;
+  final String title;
+  final String subtitle;
+  final T? value;
+  final List<AppSelectOption<T>> options;
+  final ValueChanged<T> onSelected;
+  final bool enabled;
+
+  @override
+  State<_SettingsSelectRow<T>> createState() => _SettingsSelectRowState<T>();
+}
+
+class _SettingsSelectRowState<T> extends State<_SettingsSelectRow<T>> {
+  VoidCallback? _openMenu;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final iconColor = widget.enabled
+        ? scheme.onSurfaceVariant
+        : scheme.onSurface.withValues(alpha: 0.38);
+    return AppGroupedRow(
+      key: widget.rowKey,
+      leading: widget.leading,
+      title: widget.title,
+      subtitle: widget.subtitle,
+      enabled: widget.enabled,
+      onTap: widget.enabled ? () => _openMenu?.call() : null,
+      trailing: AppPopupMenuButton<T>(
+        enabled: widget.enabled,
+        onSelected: widget.onSelected,
+        itemBuilder: (context) => [
+          for (final option in widget.options)
+            AppPopupMenuItem<T>(
+              key: AppSelectMenu.itemKeyOf(option.value),
+              value: option.value,
+              label: option.label,
+              checked: widget.value != null && option.value == widget.value,
+              enabled: option.enabled,
+            ),
+        ],
+        targetBuilder: (context, open) {
+          _openMenu = open;
+          return AppPrismTheme(
+            child: prism_press.PressRegion(
+              onTap: widget.enabled ? open : null,
+              overlay: prism_press.PressRegion.pressOverlay,
+              shape: const CircleBorder(),
+              canRequestFocus: false,
+              excludeFromSemantics: true,
+              child: SizedBox.square(
+                dimension: 36,
+                child: Icon(Icons.arrow_drop_down, size: 20, color: iconColor),
+              ),
+            ),
+          );
+        },
+      ),
+    );
   }
 }

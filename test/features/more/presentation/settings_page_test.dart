@@ -1,5 +1,4 @@
 import 'package:y300/features/messages/application/message_channel_access_controller.dart';
-import 'package:y300/shared/widgets/app_confirm_dialog.dart';
 import 'package:y300/core/network/forum_availability.dart';
 import 'package:y300/core/preferences/preference_keys.dart';
 import 'package:flutter/material.dart';
@@ -22,6 +21,7 @@ import 'package:y300/features/thread/presentation/thread_controls_preferences_co
 import 'package:y300/features/thread/presentation/thread_controls_settings_page.dart';
 import 'package:y300/l10n/app_localizations.dart';
 import 'package:y300/shared/widgets/app_grouped_list.dart';
+import 'package:y300/shared/widgets/app_select_menu.dart';
 import 'package:y300/shared/widgets/app_switch_row.dart';
 
 import '../../../test_support/localized_test_app.dart';
@@ -203,15 +203,30 @@ void main() {
       final browser = row('settings-external-browser');
       await _scrollTo(tester, browser);
       await tester.tap(browser);
-      await tester.pump(const Duration(milliseconds: 250));
-      await tester.tap(
-        find.descendant(
-          of: find.byType(AppFormDialog),
-          matching: find.text(l10n.externalBrowserStandalone),
-        ),
+      await tester.pumpAndSettle();
+
+      menuItemSemantics(Object value) => tester.getSemantics(
+        find
+            .descendant(
+              of: find.byKey(AppSelectMenu.itemKeyOf(value)),
+              matching: find.byType(Semantics),
+            )
+            .first,
       );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 250));
+
+      expect(
+        menuItemSemantics(false),
+        isSemantics(hasCheckedState: true, isChecked: true),
+      );
+      expect(
+        menuItemSemantics(true),
+        isSemantics(hasCheckedState: true, isChecked: false),
+      );
+
+      await tester.tap(find.byKey(AppSelectMenu.itemKeyOf(true)));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(AppSelectMenu.itemKeyOf(true)), findsNothing);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool(PreferenceKeys.restoreReader.name), isTrue);
       expect(prefs.getBool(PreferenceKeys.externalBrowser.name), isTrue);
@@ -219,6 +234,19 @@ void main() {
         tester.widget<AppGroupedRow>(browser).subtitle,
         l10n.externalBrowserStandalone,
       );
+
+      await tester.tap(browser);
+      await tester.pumpAndSettle();
+      expect(
+        menuItemSemantics(true),
+        isSemantics(hasCheckedState: true, isChecked: true),
+      );
+      expect(
+        menuItemSemantics(false),
+        isSemantics(hasCheckedState: true, isChecked: false),
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
     },
   );
 
@@ -237,19 +265,72 @@ void main() {
 
     await tester.tap(languageRow);
     await tester.pumpAndSettle();
+
+    menuItemSemantics(AppLanguage value) => tester.getSemantics(
+      find
+          .descendant(
+            of: find.byKey(AppSelectMenu.itemKeyOf(value)),
+            matching: find.byType(Semantics),
+          )
+          .first,
+    );
+
+    expect(
+      find.byKey(AppSelectMenu.itemKeyOf(AppLanguage.system)),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(AppSelectMenu.itemKeyOf(AppLanguage.simplifiedChinese)),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(AppSelectMenu.itemKeyOf(AppLanguage.traditionalChinese)),
+      findsOneWidget,
+    );
+    expect(
+      menuItemSemantics(AppLanguage.system),
+      isSemantics(hasCheckedState: true, isChecked: true),
+    );
+    expect(
+      menuItemSemantics(AppLanguage.simplifiedChinese),
+      isSemantics(hasCheckedState: true, isChecked: false),
+    );
+    expect(
+      menuItemSemantics(AppLanguage.traditionalChinese),
+      isSemantics(hasCheckedState: true, isChecked: false),
+    );
+
     await tester.tap(
-      find.descendant(
-        of: find.byType(AppFormDialog),
-        matching: find.text(l10n.appLanguageTraditionalChinese),
-      ),
+      find.byKey(AppSelectMenu.itemKeyOf(AppLanguage.traditionalChinese)),
     );
     await tester.pumpAndSettle();
 
+    expect(
+      find.byKey(AppSelectMenu.itemKeyOf(AppLanguage.traditionalChinese)),
+      findsNothing,
+    );
     final container = ProviderScope.containerOf(tester.element(page));
     expect(
       container.read(appAppearanceControllerProvider).value?.languagePreference,
       AppLanguage.traditionalChinese,
     );
+    expect(
+      tester.widget<AppGroupedRow>(languageRow).subtitle,
+      l10n.appLanguageTraditionalChinese,
+    );
+
+    await tester.tap(languageRow);
+    await tester.pumpAndSettle();
+    expect(
+      menuItemSemantics(AppLanguage.traditionalChinese),
+      isSemantics(hasCheckedState: true, isChecked: true),
+    );
+    expect(
+      menuItemSemantics(AppLanguage.system),
+      isSemantics(hasCheckedState: true, isChecked: false),
+    );
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
   });
 
   testWidgets('debug group disappears when debug tools provide no rows', (
