@@ -365,8 +365,8 @@ void _readerChromePaletteCases() {
       final bottomPanel = tester.widget<Material>(
         find.byKey(const Key('shared-reader-bottom-overlay-panel')),
       );
-      expect(topBar.color?.toARGB32(), 0xFF292929);
-      expect(bottomPanel.color?.toARGB32(), 0xFF292929);
+      expect(topBar.color?.toARGB32(), 0xFF1B1B1B);
+      expect(bottomPanel.color?.toARGB32(), 0xFF1B1B1B);
     },
   );
 }

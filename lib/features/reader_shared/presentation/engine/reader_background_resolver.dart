@@ -12,7 +12,7 @@ ReaderBackgroundPreference effectiveReaderBackgroundPreference(
 /// 解析阅读画布的有效背景。
 ///
 /// 横向单页允许能力显式固定画布颜色；未固定时在纵向滚动与横向翻页模式下均使用
-/// 用户保存的背景偏好（墨水屏模式下将灰底解析为 #333333 中性深灰夜览）。
+/// 用户保存的背景偏好（墨水屏模式下将灰底解析为 #222222 中性深灰夜览）。
 Color resolveReaderBackground({
   required Color themeSurface,
   required ReaderBackgroundPreference background,
@@ -29,7 +29,7 @@ Color resolveReaderBackground({
     ReaderBackgroundPreference.black => Colors.black,
     ReaderBackgroundPreference.white => Colors.white,
     ReaderBackgroundPreference.gray =>
-      eInkMode ? const Color(0xFF333333) : const Color(0xFF202124),
+      eInkMode ? const Color(0xFF222222) : const Color(0xFF202124),
   };
   if (readerMode == ReaderModePreference.vertical) {
     return preferred;

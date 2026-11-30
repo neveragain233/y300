@@ -121,11 +121,11 @@ void main() {
   });
 
   testWidgets(
-    'e-ink gray night-view background preserves #333333 surface and divider',
+    'e-ink gray night-view background preserves #222222 surface and divider',
     (tester) async {
       await _pumpBar(
         tester,
-        background: const Color(0xFF333333),
+        background: const Color(0xFF222222),
         status: const ReaderReadingStatus(
           leading: '第 3 / 12 章',
           title: '第三章',
@@ -136,7 +136,7 @@ void main() {
 
       final surface = tester.widget<Container>(find.byKey(_surfaceKey));
       final decoration = surface.decoration! as BoxDecoration;
-      expect(decoration.color, const Color(0xFF333333));
+      expect(decoration.color, const Color(0xFF222222));
       final border = decoration.border! as Border;
       expect(border.top.color, const Color(0xFF6E6E6E));
       expect(

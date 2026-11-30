@@ -128,13 +128,13 @@ class NovelReaderThemeResolver {
       case NovelReaderThemePreset.charcoal:
         return const NovelReaderPalette(
           brightness: Brightness.dark,
-          background: Color(0xFF333333),
+          background: Color(0xFF222222),
           foreground: Color(0xFFDCDCDC),
           muted: Color(0xFFB4B4B4),
           accent: Color(0xFFDCDCDC),
-          surface: Color(0xFF2A2A2A),
+          surface: Color(0xFF1B1B1B),
           link: Color(0xFFDCDCDC),
-          quoteBackground: Color(0xFF262626),
+          quoteBackground: Color(0xFF1A1A1A),
           controlForeground: Color(0xFFE0E0E0),
           controlMuted: Color(0xFFB4B4B4),
           backgroundTexture: NovelReaderBackgroundTexture.solid,

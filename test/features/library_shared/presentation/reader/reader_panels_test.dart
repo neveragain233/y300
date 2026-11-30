@@ -462,19 +462,19 @@ void main() {
     expect(chrome.transitionCardBackground.a, 1.0);
 
     final nightView = ReaderPanelPalette.fromCanvas(
-      canvasBackground: const Color(0xFF333333),
+      canvasBackground: const Color(0xFF222222),
       baseTheme: eInkLight,
     );
-    expect(nightView.panelSurface.toARGB32(), 0xFF292929);
-    expect(nightView.cardSurface.toARGB32(), 0xFF333333);
-    expect(nightView.controlSurface.toARGB32(), 0xFF424242);
+    expect(nightView.panelSurface.toARGB32(), 0xFF1B1B1B);
+    expect(nightView.cardSurface.toARGB32(), 0xFF222222);
+    expect(nightView.controlSurface.toARGB32(), 0xFF333333);
 
     final derivedNightTheme = nightView.applyToTheme(eInkLight);
     final nightChrome = const ReaderChromePaletteResolver().resolve(
       derivedNightTheme,
     );
-    expect(nightChrome.chromeBackground.toARGB32(), 0xFF292929);
+    expect(nightChrome.chromeBackground.toARGB32(), 0xFF1B1B1B);
     expect(nightChrome.chromeForeground, const Color(0xFFE0E0E0));
-    expect(nightChrome.progressTrackBackground.toARGB32(), 0xFF424242);
+    expect(nightChrome.progressTrackBackground.toARGB32(), 0xFF333333);
   });
 }
