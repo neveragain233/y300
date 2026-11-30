@@ -95,7 +95,7 @@ class _NovelReaderDisplaySettingsSheetState
         '${_draft.fontSize.toStringAsFixed(1)}${l10n.readerUnitPoint} · '
         '${_draft.lineHeight.toStringAsFixed(2)}${l10n.readerUnitMultiple} · '
         '${_paragraphIndentLabel(l10n, _draft.paragraphIndent)} · '
-        '${_themeLabel(l10n, effectivePreset)}';
+        '${_themeLabel(l10n, effectivePreset, eInk: eInk)}';
 
     return ConstrainedBox(
       constraints: BoxConstraints(
@@ -210,7 +210,7 @@ class _NovelReaderDisplaySettingsSheetState
             for (final preset in presets)
               _ThemeChip(
                 key: Key('novel-theme-${_themeKey(preset)}'),
-                label: _themeLabel(l10n, preset),
+                label: _themeLabel(l10n, preset, eInk: eInk),
                 selected: effectivePreset == preset,
                 onSelected: () =>
                     _applyPreferences(_draft.copyWith(themePreset: preset)),
@@ -419,7 +419,11 @@ class _NovelReaderDisplaySettingsSheetState
     }
   }
 
-  String _themeLabel(AppLocalizations l10n, NovelReaderThemePreset preset) {
+  String _themeLabel(
+    AppLocalizations l10n,
+    NovelReaderThemePreset preset, {
+    bool eInk = false,
+  }) {
     switch (preset) {
       case NovelReaderThemePreset.followApp:
         return l10n.novelThemeFollowApp;
@@ -438,7 +442,7 @@ class _NovelReaderDisplaySettingsSheetState
       case NovelReaderThemePreset.dark:
         return l10n.novelThemeDark;
       case NovelReaderThemePreset.charcoal:
-        return l10n.novelThemeCharcoal;
+        return eInk ? l10n.novelThemeNightView : l10n.novelThemeCharcoal;
       case NovelReaderThemePreset.ink:
         return l10n.novelThemeInk;
     }

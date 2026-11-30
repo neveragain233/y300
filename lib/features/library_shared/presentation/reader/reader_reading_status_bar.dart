@@ -186,17 +186,17 @@ class ReaderReadingStatusBar extends StatelessWidget {
   Widget _buildEInk(BuildContext context) {
     final isDark =
         ThemeData.estimateBrightnessForColor(background) == Brightness.dark;
-    // The e-ink palette ignores the theme palette on purpose: it is a fixed
-    // black/white contract tuned for panel contrast.
-    final resolvedBackground = isDark
-        ? const Color(0xFF141414)
-        : const Color(0xFFFFFFFF);
-    final resolvedForeground = isDark
-        ? const Color(0xFFE0E0E0)
-        : const Color(0xFF444444);
-    final dividerColor = isDark
-        ? const Color(0xFF333333)
-        : const Color(0xFFCCCCCC);
+    final isPureBlack = isDark && background.computeLuminance() <= 0.01;
+    // 纯黑与浅色保持既有高对比契约，深灰夜览画布直接沿用画布底与柔化分割线。
+    final resolvedBackground = !isDark
+        ? const Color(0xFFFFFFFF)
+        : (isPureBlack ? const Color(0xFF141414) : background);
+    final resolvedForeground = !isDark
+        ? const Color(0xFF444444)
+        : (isPureBlack ? const Color(0xFFE0E0E0) : const Color(0xFFDCDCDC));
+    final dividerColor = !isDark
+        ? const Color(0xFFCCCCCC)
+        : (isPureBlack ? const Color(0xFF333333) : const Color(0xFF6E6E6E));
     final textStyle = TextStyle(
       fontSize: ReaderReadingStatusBarLayout.eInkFontSize,
       height: ReaderReadingStatusBarLayout.eInkLineHeight,

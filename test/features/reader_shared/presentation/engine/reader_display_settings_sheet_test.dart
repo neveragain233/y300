@@ -218,7 +218,7 @@ void main() {
     },
   );
 
-  testWidgets('eInkMode hides gray option and handles persisted gray safely', (
+  testWidgets('eInkMode shows night-view option for gray preference', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -252,6 +252,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('主题'), findsWidgets);
     expect(find.text('白'), findsOneWidget);
+    expect(find.text('夜览'), findsOneWidget);
     expect(find.text('黑'), findsOneWidget);
     expect(find.text('灰'), findsNothing);
   });

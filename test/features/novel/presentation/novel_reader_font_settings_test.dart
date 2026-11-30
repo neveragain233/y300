@@ -289,7 +289,15 @@ void main() {
 
     expect(find.byKey(const Key('novel-theme-follow-app')), findsOneWidget);
     expect(find.byKey(const Key('novel-theme-light')), findsOneWidget);
+    expect(find.byKey(const Key('novel-theme-charcoal')), findsOneWidget);
     expect(find.byKey(const Key('novel-theme-ink')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('novel-theme-charcoal')),
+        matching: find.text('夜览'),
+      ),
+      findsOneWidget,
+    );
     expect(find.byKey(const Key('novel-theme-sepia')), findsNothing);
     expect(find.byKey(const Key('novel-theme-cream')), findsNothing);
     expect(find.byKey(const Key('novel-theme-dark')), findsNothing);

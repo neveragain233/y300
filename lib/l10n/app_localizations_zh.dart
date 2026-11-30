@@ -2165,6 +2165,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerBackgroundGray => '灰';
 
   @override
+  String get readerBackgroundNightView => '夜览';
+
+  @override
   String get readerPageSpacing => '页间距';
 
   @override
@@ -2710,6 +2713,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get novelThemeCharcoal => '深灰';
+
+  @override
+  String get novelThemeNightView => '夜览';
 
   @override
   String get novelThemeInk => '黑色';
@@ -9518,6 +9524,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get readerBackgroundGray => '灰';
 
   @override
+  String get readerBackgroundNightView => '夜覽';
+
+  @override
   String get readerPageSpacing => '頁間距';
 
   @override
@@ -10063,6 +10072,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get novelThemeCharcoal => '深灰';
+
+  @override
+  String get novelThemeNightView => '夜覽';
 
   @override
   String get novelThemeInk => '黑色';

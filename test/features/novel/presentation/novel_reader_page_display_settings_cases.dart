@@ -1113,4 +1113,38 @@ void _displaySettingsCases() {
 
     expect(find.textContaining('${savedIndex! + 1} /'), findsOneWidget);
   });
+
+  testWidgets(
+    'NovelReaderPage overlays turn gray under eInk night-view with light app shell',
+    (tester) async {
+      final repository = _FakeNovelRepository(
+        preferences: NovelReaderPreferences.defaults().copyWith(
+          themePreset: NovelReaderThemePreset.charcoal,
+        ),
+      );
+      final eInkLight = AppTheme.build(
+        family: AppThemeFamily.warmPaper,
+        brightness: Brightness.light,
+        eInkMode: true,
+      );
+      await tester.pumpWidget(
+        EInkModeScope(
+          enabled: true,
+          child: _buildReaderApp(repository: repository, theme: eInkLight),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await _showReaderMenu(tester);
+
+      final topBar = tester.widget<Material>(
+        find.byKey(const Key('shared-reader-top-overlay-bar')),
+      );
+      final bottomPanel = tester.widget<Material>(
+        find.byKey(const Key('shared-reader-bottom-overlay-panel')),
+      );
+      expect(topBar.color?.toARGB32(), 0xFF292929);
+      expect(bottomPanel.color?.toARGB32(), 0xFF292929);
+    },
+  );
 }

@@ -1,21 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:y300/features/reader_shared/domain/reader_preferences/reader_preferences.dart';
 
-/// 墨水屏模式下忽略深灰背景偏好，显示上统一回退至跟随主题（不改写原持久化值）。
+/// 解析有效阅读背景偏好；墨水屏下保留灰底以支持夜览中性深灰配色。
 ReaderBackgroundPreference effectiveReaderBackgroundPreference(
   ReaderBackgroundPreference background, {
   required bool eInkMode,
 }) {
-  if (eInkMode && background == ReaderBackgroundPreference.gray) {
-    return ReaderBackgroundPreference.followTheme;
-  }
   return background;
 }
 
 /// 解析阅读画布的有效背景。
 ///
 /// 横向单页允许能力显式固定画布颜色；未固定时在纵向滚动与横向翻页模式下均使用
-/// 用户保存的背景偏好（墨水屏模式下会跳过灰底并回退到跟随主题）。
+/// 用户保存的背景偏好（墨水屏模式下将灰底解析为 #333333 中性深灰夜览）。
 Color resolveReaderBackground({
   required Color themeSurface,
   required ReaderBackgroundPreference background,
@@ -31,7 +28,8 @@ Color resolveReaderBackground({
     ReaderBackgroundPreference.followTheme => themeSurface,
     ReaderBackgroundPreference.black => Colors.black,
     ReaderBackgroundPreference.white => Colors.white,
-    ReaderBackgroundPreference.gray => const Color(0xFF202124),
+    ReaderBackgroundPreference.gray =>
+      eInkMode ? const Color(0xFF333333) : const Color(0xFF202124),
   };
   if (readerMode == ReaderModePreference.vertical) {
     return preferred;

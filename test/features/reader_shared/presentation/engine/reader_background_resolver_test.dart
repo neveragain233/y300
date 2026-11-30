@@ -73,7 +73,7 @@ void main() {
   });
 
   test(
-    'eInkMode maps gray preference back to themeSurface without mutating',
+    'eInkMode maps gray preference to neutral #333333 night-view surface',
     () {
       for (final mode in ReaderModePreference.values) {
         expect(
@@ -83,7 +83,7 @@ void main() {
             readerMode: mode,
             eInkMode: true,
           ),
-          themeSurface,
+          const Color(0xFF333333),
         );
         expect(
           resolveReaderBackground(

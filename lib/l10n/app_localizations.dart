@@ -3575,6 +3575,12 @@ abstract class AppLocalizations {
   /// **'灰'**
   String get readerBackgroundGray;
 
+  /// No description provided for @readerBackgroundNightView.
+  ///
+  /// In zh, this message translates to:
+  /// **'夜览'**
+  String get readerBackgroundNightView;
+
   /// No description provided for @readerPageSpacing.
   ///
   /// In zh, this message translates to:
@@ -4508,6 +4514,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'深灰'**
   String get novelThemeCharcoal;
+
+  /// No description provided for @novelThemeNightView.
+  ///
+  /// In zh, this message translates to:
+  /// **'夜览'**
+  String get novelThemeNightView;
 
   /// No description provided for @novelThemeInk.
   ///

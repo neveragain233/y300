@@ -49,6 +49,7 @@ class NovelReaderThemeResolver {
       <NovelReaderThemePreset>[
         NovelReaderThemePreset.followApp,
         NovelReaderThemePreset.light,
+        NovelReaderThemePreset.charcoal,
         NovelReaderThemePreset.ink,
       ];
 
@@ -62,6 +63,7 @@ class NovelReaderThemeResolver {
     return switch (preset) {
       NovelReaderThemePreset.followApp => NovelReaderThemePreset.followApp,
       NovelReaderThemePreset.light => NovelReaderThemePreset.light,
+      NovelReaderThemePreset.charcoal => NovelReaderThemePreset.charcoal,
       NovelReaderThemePreset.ink ||
       NovelReaderThemePreset.dark => NovelReaderThemePreset.ink,
       _ => NovelReaderThemePreset.followApp,
@@ -121,6 +123,20 @@ class NovelReaderThemeResolver {
           quoteBackground: Color(0xFFF0F0F0),
           controlForeground: Color(0xFF000000),
           controlMuted: Color(0xFF555555),
+          backgroundTexture: NovelReaderBackgroundTexture.solid,
+        );
+      case NovelReaderThemePreset.charcoal:
+        return const NovelReaderPalette(
+          brightness: Brightness.dark,
+          background: Color(0xFF333333),
+          foreground: Color(0xFFDCDCDC),
+          muted: Color(0xFFB4B4B4),
+          accent: Color(0xFFDCDCDC),
+          surface: Color(0xFF2A2A2A),
+          link: Color(0xFFDCDCDC),
+          quoteBackground: Color(0xFF262626),
+          controlForeground: Color(0xFFE0E0E0),
+          controlMuted: Color(0xFFB4B4B4),
           backgroundTexture: NovelReaderBackgroundTexture.solid,
         );
       case NovelReaderThemePreset.ink:

@@ -293,4 +293,80 @@ void _readerChromePaletteCases() {
       expect(bottomPanel.color, palette.chromeBackground);
     },
   );
+
+  testWidgets(
+    'ComicReaderPage overlays turn gray under eInk night-view with light app shell',
+    (tester) async {
+      await prepareLargeViewport(tester);
+      final eInkLight = AppTheme.build(
+        family: AppThemeFamily.warmPaper,
+        brightness: Brightness.light,
+        eInkMode: true,
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ..._interactionOverrides(),
+            comicRepositoryProvider.overrideWithValue(_ReaderFakeRepository()),
+            comicReadingStateWriterProvider.overrideWithValue(
+              _NoopReadingStateWriter(),
+            ),
+            comicReaderServiceProvider.overrideWith(
+              (ref) async => _ReaderFakeService(),
+            ),
+            comicDownloadServiceProvider.overrideWithValue(
+              _NoopComicDownloadService(),
+            ),
+            imageCacheServiceProvider.overrideWithValue(
+              _FakeImageCacheService(),
+            ),
+          ],
+          child: EInkModeScope(
+            enabled: true,
+            child: LocalizedTestApp(
+              theme: eInkLight,
+              home: const ComicReaderPage(
+                comicId: 'yamibo:100',
+                episodeId: 'yamibo:100:101',
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+      await openReaderMenu(tester);
+      await tester.tap(
+        find.byKey(const Key('shared-reader-bottom-action-display')),
+      );
+      await pumpReaderUiTransition(tester);
+
+      final comicL10n = AppLocalizations.of(
+        tester.element(find.byType(ComicReaderPage)),
+      );
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const Key('reader-display-panel-tabs')),
+          matching: find.text(comicL10n.novelTheme),
+        ),
+      );
+      await pumpReaderUiTransition(tester);
+      await tester.tap(find.text(comicL10n.readerBackgroundNightView));
+      await pumpReaderUiTransition(tester);
+
+      // 关闭显示设置并重新打开菜单，验证顶底栏已随画布切灰。
+      await tester.tapAt(const Offset(24, 24));
+      await pumpReaderUiTransition(tester);
+      await openReaderMenu(tester);
+
+      final topBar = tester.widget<Material>(
+        find.byKey(const Key('shared-reader-top-overlay-bar')),
+      );
+      final bottomPanel = tester.widget<Material>(
+        find.byKey(const Key('shared-reader-bottom-overlay-panel')),
+      );
+      expect(topBar.color?.toARGB32(), 0xFF292929);
+      expect(bottomPanel.color?.toARGB32(), 0xFF292929);
+    },
+  );
 }

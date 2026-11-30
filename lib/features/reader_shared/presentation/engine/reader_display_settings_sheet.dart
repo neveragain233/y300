@@ -273,7 +273,7 @@ class _ReaderDisplaySettingsContentState
     final summary =
         '${ReaderTextResolver.pageFit(l10n, _current.pageFit)} · '
         '${_current.pageSpacing.round()}${l10n.readerUnitPixel} · '
-        '${ReaderTextResolver.background(l10n, effectiveBackground)} · '
+        '${ReaderTextResolver.background(l10n, effectiveBackground, eInkMode: eInk)} · '
         '${ReaderTextResolver.mode(l10n, _current.readerMode)}';
 
     return ReaderDisplayPanel(
@@ -321,10 +321,11 @@ class _ReaderDisplaySettingsContentState
                     ? const <ReaderBackgroundPreference>[
                         ReaderBackgroundPreference.followTheme,
                         ReaderBackgroundPreference.white,
+                        ReaderBackgroundPreference.gray,
                         ReaderBackgroundPreference.black,
                       ]
                     : ReaderBackgroundPreference.values)
-              (bg, ReaderTextResolver.background(l10n, bg)),
+              (bg, ReaderTextResolver.background(l10n, bg, eInkMode: eInk)),
           ],
           onChanged: (value) {
             setState(() => _current = _current.copyWith(background: value));

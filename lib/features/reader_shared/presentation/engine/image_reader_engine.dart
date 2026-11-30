@@ -504,132 +504,150 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
       pagedVisible: _pagedPosition.isTail,
     );
 
-    // Chrome and viewport must retire together: a chapter can change while a
-    // modal is dismissing and the old tail's semantics are still offstage.
-    final chromePalette = const ReaderChromePaletteResolver().resolve(
-      Theme.of(context),
+    final effectiveBackground = effectiveReaderBackgroundPreference(
+      preferences.background,
+      eInkMode: EInkModeScope.of(context),
     );
-    // 工具栏展开时系统栏图标跟随顶/底栏的 chrome 色，沉浸阅读时跟随有效画布背景。
-    final overlaySurface = _overlayController.isMenuVisible
-        ? chromePalette.chromeBackground
-        : background;
+    final hasPagedCanvasOverride =
+        mode == ContinuousImageReaderMode.horizontal &&
+        _capability.pagedCanvasColor != null;
+    final readerChromePalette =
+        effectiveBackground != ReaderBackgroundPreference.followTheme ||
+            hasPagedCanvasOverride
+        ? ReaderPanelPalette.fromCanvas(
+            canvasBackground: background,
+            baseTheme: Theme.of(context),
+          )
+        : null;
     final tailActive = mode == ContinuousImageReaderMode.vertical
         ? _tailActionController.visible
         : !_pagedPosition.isImage;
     final dockSide = _capability.floatingDockSide;
-    final bottomDockClearance = preferences.showPageIndicator
-        ? ReaderReadingStatusBarLayout.dockClearanceForVariant(
-            context,
-            EInkModeScope.of(context)
-                ? ReaderReadingStatusBarVariant.eInk
-                : ReaderReadingStatusBarVariant.standard,
-          )
-        : 0.0;
     return ReaderImmersiveScope(
       enabled: fullscreenEnabled,
       holdWhenRouteCovered: _displaySettingsOpen,
-      child: AnnotatedRegion<SystemUiOverlayStyle>(
-        // 工具栏展开时顶/底栏的 chrome 色才是系统栏背后的实际颜色。
-        value: AppSystemUi.onSurfaces(
-          top: overlaySurface,
-          bottom: overlaySurface,
-        ),
-        child: Scaffold(
-          key: ValueKey<int>(_readerSessionGeneration),
-          backgroundColor: background,
-          floatingActionButtonLocation: dockSide == null
-              ? null
-              : ReaderCornerDockLocation(dockSide),
-          floatingActionButton: dockSide == null
-              ? null
-              : AnimatedBuilder(
-                  animation: Listenable.merge([
-                    _overlayController,
-                    _verticalNearChapterEnd,
-                  ]),
-                  builder: (context, _) {
-                    final atEnd = mode == ContinuousImageReaderMode.vertical
-                        ? _verticalNearChapterEnd.value
-                        : _pagedPosition.isImage &&
-                              _lastKnownIndex == total - 1 &&
-                              !(_positionState?.needsInitialRestore ?? true);
-                    return _capability.buildFloatingDock(
-                          context,
-                          ReaderFloatingDockContext(
-                            engine: engineContext,
-                            atChapterEnd: atEnd,
-                            isMenuVisible: _overlayController.isMenuVisible,
-                            bottomClearance: bottomDockClearance,
-                            backgroundColor: background,
-                            cancelPendingTap:
-                                _gestureCoordinator.cancelPendingTap,
+      child: ReaderChromeThemeScope(
+        palette: readerChromePalette,
+        builder: (readerContext) {
+          final chromePalette = const ReaderChromePaletteResolver().resolve(
+            Theme.of(readerContext),
+          );
+          // 工具栏展开时系统栏图标跟随顶/底栏的 chrome 色，沉浸阅读时跟随有效画布背景。
+          final overlaySurface = _overlayController.isMenuVisible
+              ? chromePalette.chromeBackground
+              : background;
+          final bottomDockClearance = preferences.showPageIndicator
+              ? ReaderReadingStatusBarLayout.dockClearanceForVariant(
+                  readerContext,
+                  EInkModeScope.of(readerContext)
+                      ? ReaderReadingStatusBarVariant.eInk
+                      : ReaderReadingStatusBarVariant.standard,
+                )
+              : 0.0;
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            // 工具栏展开时顶/底栏的 chrome 色才是系统栏背后的实际颜色。
+            value: AppSystemUi.onSurfaces(
+              top: overlaySurface,
+              bottom: overlaySurface,
+            ),
+            child: Scaffold(
+              key: ValueKey<int>(_readerSessionGeneration),
+              backgroundColor: background,
+              floatingActionButtonLocation: dockSide == null
+                  ? null
+                  : ReaderCornerDockLocation(dockSide),
+              floatingActionButton: dockSide == null
+                  ? null
+                  : AnimatedBuilder(
+                      animation: Listenable.merge([
+                        _overlayController,
+                        _verticalNearChapterEnd,
+                      ]),
+                      builder: (context, _) {
+                        final atEnd = mode == ContinuousImageReaderMode.vertical
+                            ? _verticalNearChapterEnd.value
+                            : _pagedPosition.isImage &&
+                                  _lastKnownIndex == total - 1 &&
+                                  !(_positionState?.needsInitialRestore ??
+                                      true);
+                        return _capability.buildFloatingDock(
+                              context,
+                              ReaderFloatingDockContext(
+                                engine: engineContext,
+                                atChapterEnd: atEnd,
+                                isMenuVisible: _overlayController.isMenuVisible,
+                                bottomClearance: bottomDockClearance,
+                                backgroundColor: background,
+                                cancelPendingTap:
+                                    _gestureCoordinator.cancelPendingTap,
+                              ),
+                            ) ??
+                            const SizedBox.shrink();
+                      },
+                    ),
+              body: Stack(
+                children: [
+                  ReaderOverlayScaffold(
+                    controller: _overlayController,
+                    gestureCoordinator: _gestureCoordinator,
+                    tapZonesEnabled: !tailActive,
+                    topBar: _buildTopBar(engineContext),
+                    bottomBar: _buildBottomBar(
+                      engineContext,
+                      preferences,
+                      chapterNav,
+                    ),
+                    persistentFooter: _buildPersistentFooter(
+                      engineContext,
+                      preferences,
+                      background,
+                    ),
+                    onLeftTap: mode == ContinuousImageReaderMode.vertical
+                        ? null
+                        : () => _turnPageByTap(
+                            mode: preferences.readerMode,
+                            total: total,
+                            isLeftTap: true,
                           ),
-                        ) ??
-                        const SizedBox.shrink();
-                  },
-                ),
-          body: Stack(
-            children: [
-              ReaderOverlayScaffold(
-                controller: _overlayController,
-                gestureCoordinator: _gestureCoordinator,
-                tapZonesEnabled: !tailActive,
-                topBar: _buildTopBar(engineContext),
-                bottomBar: _buildBottomBar(
-                  engineContext,
-                  preferences,
-                  chapterNav,
-                ),
-                persistentFooter: _buildPersistentFooter(
-                  engineContext,
-                  preferences,
-                  background,
-                ),
-                onLeftTap: mode == ContinuousImageReaderMode.vertical
-                    ? null
-                    : () => _turnPageByTap(
-                        mode: preferences.readerMode,
-                        total: total,
-                        isLeftTap: true,
-                      ),
-                onRightTap: mode == ContinuousImageReaderMode.vertical
-                    ? null
-                    : () => _turnPageByTap(
-                        mode: preferences.readerMode,
-                        total: total,
-                        isLeftTap: false,
-                      ),
-                bottomSafeFraction: mode == ContinuousImageReaderMode.vertical
-                    ? 0.2
-                    : 0,
-                tapZonesBlockedListenable: _zoomGate,
-                child: _buildContentLayer(
-                  context: context,
-                  content: content,
-                  mode: mode,
-                  preferences: preferences,
-                  engineContext: engineContext,
-                  background: background,
-                  hasPreviousChapter: chapterNav?.hasPrevious ?? false,
-                  hasNextChapter: chapterNav?.hasNext ?? false,
-                ),
-              ),
-              if (actionSurface != null)
-                _wrapTailWithReaderTheme(
-                  context,
-                  background: background,
-                  preferences: preferences,
-                  mode: mode,
-                  builder: (themedContext) => ReaderTailActionOverlay(
-                    key: ValueKey(_tailActionController.identity),
-                    controller: _tailActionController,
-                    surface: actionSurface,
-                    menuVisible: _overlayController.isMenuVisible,
+                    onRightTap: mode == ContinuousImageReaderMode.vertical
+                        ? null
+                        : () => _turnPageByTap(
+                            mode: preferences.readerMode,
+                            total: total,
+                            isLeftTap: false,
+                          ),
+                    bottomSafeFraction:
+                        mode == ContinuousImageReaderMode.vertical ? 0.2 : 0,
+                    tapZonesBlockedListenable: _zoomGate,
+                    child: _buildContentLayer(
+                      context: readerContext,
+                      content: content,
+                      mode: mode,
+                      preferences: preferences,
+                      engineContext: engineContext,
+                      background: background,
+                      hasPreviousChapter: chapterNav?.hasPrevious ?? false,
+                      hasNextChapter: chapterNav?.hasNext ?? false,
+                    ),
                   ),
-                ),
-            ],
-          ),
-        ),
+                  if (actionSurface != null)
+                    _wrapTailWithReaderTheme(
+                      readerContext,
+                      background: background,
+                      preferences: preferences,
+                      mode: mode,
+                      builder: (themedContext) => ReaderTailActionOverlay(
+                        key: ValueKey(_tailActionController.identity),
+                        controller: _tailActionController,
+                        surface: actionSurface,
+                        menuVisible: _overlayController.isMenuVisible,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }

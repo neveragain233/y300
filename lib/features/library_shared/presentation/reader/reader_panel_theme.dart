@@ -48,14 +48,22 @@ final class ReaderPanelPalette {
     final brightness = ThemeData.estimateBrightnessForColor(canvasBackground);
     final isDark = brightness == Brightness.dark;
     final eInkFlat = baseTheme.colorScheme.shadow == Colors.transparent;
+    final isPureBlackCanvas =
+        isDark && canvasBackground.computeLuminance() <= 0.01;
     final Color panelSurface;
     final Color cardSurface;
     final Color controlSurface;
     if (eInkFlat) {
       if (isDark) {
-        panelSurface = const Color(0xFF141414);
-        cardSurface = const Color(0xFF1E1E1E);
-        controlSurface = const Color(0xFF282828);
+        if (isPureBlackCanvas) {
+          panelSurface = const Color(0xFF141414);
+          cardSurface = const Color(0xFF1E1E1E);
+          controlSurface = const Color(0xFF282828);
+        } else {
+          panelSurface = Color.lerp(canvasBackground, Colors.black, 0.20)!;
+          cardSurface = canvasBackground;
+          controlSurface = Color.lerp(canvasBackground, Colors.white, 0.075)!;
+        }
       } else {
         panelSurface = const Color(0xFFF5F5F5);
         cardSurface = const Color(0xFFFFFFFF);
@@ -87,12 +95,18 @@ final class ReaderPanelPalette {
     final resolvedForeground =
         foreground ??
         (eInkFlat
-            ? (isDark ? Colors.white : Colors.black)
+            ? (isDark
+                  ? (isPureBlackCanvas ? Colors.white : const Color(0xFFE0E0E0))
+                  : Colors.black)
             : (isDark ? const Color(0xFFF2F2F5) : const Color(0xFF1F1F1F)));
     final resolvedMuted =
         mutedForeground ??
         (eInkFlat
-            ? (isDark ? const Color(0xFFD0D0D0) : const Color(0xFF2E2E2E))
+            ? (isDark
+                  ? (isPureBlackCanvas
+                        ? const Color(0xFFD0D0D0)
+                        : const Color(0xFFB4B4B4))
+                  : const Color(0xFF2E2E2E))
             : (isDark ? const Color(0xFFA8A8B2) : const Color(0xFF575757)));
     final resolvedAccent = eInkFlat
         ? resolvedForeground
@@ -101,7 +115,9 @@ final class ReaderPanelPalette {
             brightness: brightness,
           );
     final resolvedOnAccent = eInkFlat
-        ? (isDark ? Colors.black : Colors.white)
+        ? (isDark
+              ? (isPureBlackCanvas ? Colors.black : const Color(0xFF1F1F1F))
+              : Colors.white)
         : (ThemeData.estimateBrightnessForColor(resolvedAccent) ==
                   Brightness.dark
               ? Colors.white
@@ -119,10 +135,16 @@ final class ReaderPanelPalette {
       accent: resolvedAccent,
       onAccent: resolvedOnAccent,
       border: eInkFlat
-          ? AppTheme.eInkBorderColor(brightness)
+          ? (isDark && !isPureBlackCanvas
+                ? const Color(0xFFA8A8A8)
+                : AppTheme.eInkBorderColor(brightness))
           : edgeBase.withValues(alpha: 0.14),
       divider: eInkFlat
-          ? (isDark ? const Color(0xFF6A6A6A) : const Color(0xFF9A9A9A))
+          ? (isDark
+                ? (isPureBlackCanvas
+                      ? const Color(0xFF6A6A6A)
+                      : const Color(0xFF707070))
+                : const Color(0xFF9A9A9A))
           : edgeBase.withValues(alpha: 0.12),
     );
   }
@@ -394,7 +416,22 @@ final class ReaderPanelPalette {
       eInkFlat: eInkFlat,
     );
     if (baseExt != null) {
-      return baseExt.copyWith(usesDynamicColor: false, nativeContent: native);
+      return baseExt.copyWith(
+        usesDynamicColor: false,
+        shelfCategoryBarBackground: card,
+        shelfCategorySelectedBackground: accent,
+        shelfCategorySelectedForeground: onAccent,
+        shelfCategoryDivider: divider,
+        readerChromeBackground: panelSurface,
+        readerChromeForeground: foreground,
+        readerProgressTrackBackground: controlSurface,
+        readerOverlayScrim: eInkFlat
+            ? panelSurface
+            : Colors.black.withValues(alpha: isDark ? 0.44 : 0.18),
+        contentHighlightBackground: accent.withValues(alpha: 0.24),
+        coverPlaceholderBackground: controlSurface,
+        nativeContent: native,
+      );
     }
     return Y300ThemeExtension(
       usesDynamicColor: false,
@@ -533,6 +570,31 @@ class ReaderPanelTheme extends StatelessWidget {
         data: derivedTheme,
         child: AppPrismTheme(child: child),
       ),
+    );
+  }
+}
+
+/// 当阅读器使用独立配色时，为整套阅读器界面注入局部 [ReaderPanelTheme]；
+/// 跟随应用主题时直接透传外层上下文。
+class ReaderChromeThemeScope extends StatelessWidget {
+  const ReaderChromeThemeScope({
+    super.key,
+    required this.palette,
+    required this.builder,
+  });
+
+  final ReaderPanelPalette? palette;
+  final WidgetBuilder builder;
+
+  @override
+  Widget build(BuildContext context) {
+    final activePalette = palette;
+    if (activePalette == null) {
+      return builder(context);
+    }
+    return ReaderPanelTheme(
+      palette: activePalette,
+      child: Builder(builder: builder),
     );
   }
 }

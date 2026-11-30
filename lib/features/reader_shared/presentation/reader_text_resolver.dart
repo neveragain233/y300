@@ -30,13 +30,15 @@ abstract final class ReaderTextResolver {
 
   static String background(
     AppLocalizations l10n,
-    ReaderBackgroundPreference value,
-  ) {
+    ReaderBackgroundPreference value, {
+    bool eInkMode = false,
+  }) {
     return switch (value) {
       ReaderBackgroundPreference.followTheme => l10n.readerBackgroundTheme,
       ReaderBackgroundPreference.black => l10n.readerBackgroundBlack,
       ReaderBackgroundPreference.white => l10n.readerBackgroundWhite,
-      ReaderBackgroundPreference.gray => l10n.readerBackgroundGray,
+      ReaderBackgroundPreference.gray =>
+        eInkMode ? l10n.readerBackgroundNightView : l10n.readerBackgroundGray,
     };
   }
 

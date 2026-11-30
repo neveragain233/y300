@@ -446,6 +446,17 @@ class _NovelReaderPageState extends ConsumerState<_NovelReaderContent>
     final fullscreenEnabled =
         ref.watch(readerFullscreenEnabledProvider).value ?? true;
 
+    final loadedViewState = state.asData?.value;
+    final readerChromePalette =
+        loadedViewState != null &&
+            NovelReaderThemeResolver.effectivePreset(
+                  loadedViewState.preferences.themePreset,
+                  eInkMode: _eInkModeEnabled,
+                ) !=
+                NovelReaderThemePreset.followApp
+        ? _panelPaletteFor(loadedViewState)
+        : null;
+
     return ReaderImmersiveScope(
       enabled: fullscreenEnabled,
       holdWhenRouteCovered: _displaySettingsOpen,
@@ -457,236 +468,242 @@ class _NovelReaderPageState extends ConsumerState<_NovelReaderContent>
           }
           unawaited(_flushProgressAndPop());
         },
-        child: Scaffold(
-          floatingActionButton: state.asData?.value == null
-              ? null
-              : _buildChapterInteractionsDock(state.asData!.value),
-          floatingActionButtonLocation: ReaderCornerDockLocation(
-            ref
-                    .watch(novelChapterInteractionsDockControllerProvider)
-                    .value
-                    ?.side ??
-                ReaderCornerDockSide.right,
-          ),
-          floatingActionButtonAnimator:
-              FloatingActionButtonAnimator.noAnimation,
-          body: state.when(
-            skipLoadingOnRefresh: false,
-            skipLoadingOnReload: false,
-            loading: () {
-              _verticalSession.retire();
-              _readyReaderSurfaceIdentity = null;
-              final backgroundColor = Theme.of(context).colorScheme.surface;
-              return NovelReaderDelayedLoadingBoundary(
-                identity: 'initial-reader-load',
-                isLoading: true,
-                backgroundColor: backgroundColor,
-                child: ColoredBox(color: backgroundColor),
-              );
-            },
-            error: (error, _) {
-              _verticalSession.retire();
-              return NovelReaderErrorView(
-                error: error,
-                onRetry: () =>
-                    ref.invalidate(novelReaderControllerProvider(_args)),
-                onUpdateWork: () => _updateWorkFromErrorView(),
-                onOpenThread: () => _openFallbackSourceThread(),
-              );
-            },
-            data: (viewState) {
-              _scheduleFontReferenceRepair(viewState, controller);
-              final readerSurfaceIdentity = _readerSurfaceIdentity(viewState);
-              if (viewState.preferences.flowMode ==
-                      NovelReaderFlowMode.vertical ||
-                  _conversionPosition?.chapter.episodeId !=
-                      viewState.currentEpisode.episodeId ||
-                  _conversionPosition?.rawHtml !=
-                      viewState.currentContent.rawHtml) {
-                _conversionPosition = null;
-              }
-              if (_postRouteOwner != readerSurfaceIdentity) {
-                _postRouteOwner = readerSurfaceIdentity;
-                _postRouteSession.invalidate();
-                _chapterInteractionsPendingOwner = null;
-                _chapterInteractionsPendingTarget = null;
-              } else if (_chapterInteractionsPendingOwner ==
-                      readerSurfaceIdentity &&
-                  _chapterInteractionsPendingTarget !=
-                      _chapterInteractionsTarget(viewState)) {
-                _postRouteSession.invalidate();
-                _chapterInteractionsPendingOwner = null;
-                _chapterInteractionsPendingTarget = null;
-              }
-              final paginationGeometryOwner = readerSurfaceIdentity;
-              if (_progressControlOwner != paginationGeometryOwner) {
-                _readerGestureCoordinator.cancelPendingTap();
-                _progressControlOwner = paginationGeometryOwner;
-                _pagedPosition = null;
-                _bodyGeometry = null;
-                _bodyGeometryOwner = null;
-                _imagesReady = true;
-                _readingScrolling = false;
-                _userScrollActive = false;
-                _pendingPageSeekRequest = null;
-                _progressSliderPreview = null;
-                _isProgressSeekInFlight = false;
-                _clearVerticalPageMetrics();
-                // The owner flips exactly when a switched-to chapter arrives, so
-                // an entry request for *this* episode is the one that just landed
-                // and must survive. Anything else means the reader went somewhere
-                // that request no longer describes (catalog jump, mode switch).
-                if (_pendingChapterEntryRequest?.episodeId !=
-                    viewState.currentEpisode.episodeId) {
-                  _pendingChapterEntryRequest = null;
-                }
-              }
-              if (_verticalSession.session?.surfaceIdentity !=
-                  readerSurfaceIdentity) {
-                _scrollController.cancelRestore();
-                _verticalSeekRequest = null;
-                _isProgrammaticScrollChange = false;
-                _verticalTapTurn.retire();
-                final session = _verticalSession.bind(
-                  surfaceIdentity: readerSurfaceIdentity,
-                  episodeId: viewState.currentEpisode.episodeId,
-                  isTransitioning: viewState.transition != null,
+        child: ReaderChromeThemeScope(
+          palette: readerChromePalette,
+          builder: (readerContext) => Scaffold(
+            floatingActionButton: loadedViewState == null
+                ? null
+                : _buildChapterInteractionsDock(readerContext, loadedViewState),
+            floatingActionButtonLocation: ReaderCornerDockLocation(
+              ref
+                      .watch(novelChapterInteractionsDockControllerProvider)
+                      .value
+                      ?.side ??
+                  ReaderCornerDockSide.right,
+            ),
+            floatingActionButtonAnimator:
+                FloatingActionButtonAnimator.noAnimation,
+            body: state.when(
+              skipLoadingOnRefresh: false,
+              skipLoadingOnReload: false,
+              loading: () {
+                _verticalSession.retire();
+                _readyReaderSurfaceIdentity = null;
+                final backgroundColor = Theme.of(context).colorScheme.surface;
+                return NovelReaderDelayedLoadingBoundary(
+                  identity: 'initial-reader-load',
+                  isLoading: true,
+                  backgroundColor: backgroundColor,
+                  child: ColoredBox(color: backgroundColor),
                 );
+              },
+              error: (error, _) {
+                _verticalSession.retire();
+                return NovelReaderErrorView(
+                  error: error,
+                  onRetry: () =>
+                      ref.invalidate(novelReaderControllerProvider(_args)),
+                  onUpdateWork: () => _updateWorkFromErrorView(),
+                  onOpenThread: () => _openFallbackSourceThread(),
+                );
+              },
+              data: (viewState) {
+                _scheduleFontReferenceRepair(viewState, controller);
+                final readerSurfaceIdentity = _readerSurfaceIdentity(viewState);
                 if (viewState.preferences.flowMode ==
-                        NovelReaderFlowMode.vertical &&
-                    _verticalSession.contentReady) {
-                  _scheduleVerticalRestoreAttempt(
-                    session: session,
-                    trigger: 'content_resume',
-                  );
-                } else if (_verticalSession.terminalReady) {
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (_isCurrentVerticalSession(session)) {
-                      _markReaderSurfaceReady(session.surfaceIdentity);
-                    }
-                  });
+                        NovelReaderFlowMode.vertical ||
+                    _conversionPosition?.chapter.episodeId !=
+                        viewState.currentEpisode.episodeId ||
+                    _conversionPosition?.rawHtml !=
+                        viewState.currentContent.rawHtml) {
+                  _conversionPosition = null;
                 }
-                _progressDiagnostics.log(
-                  'surface_owner',
-                  fields: <String, Object?>{
-                    'novelId': widget.novelId,
-                    'owner': session.owner,
-                    'openPolicy': widget.openPolicy.name,
-                    'snapshotOffset': viewState.progressSnapshot.scrollOffset
-                        .toStringAsFixed(2),
-                    'snapshotPercent': viewState
-                        .progressSnapshot
-                        .progressPercent
-                        .toStringAsFixed(4),
-                    'snapshotFlowMode':
-                        viewState.progressSnapshot.flowMode.name,
-                  },
-                );
-              }
-              final theme = Theme.of(context);
-              final palette = _themeResolver.resolve(
-                preferences: viewState.preferences,
-                theme: theme,
-                eInkMode: _eInkModeEnabled,
-              );
-              final typography = _typographyResolver.resolve(
-                preferences: viewState.preferences,
-                resolvedFont: viewState.bodyFont,
-                theme: theme,
-                palette: palette,
-              );
-              final readerIsLoading =
-                  viewState.transition != null ||
-                  _readyReaderSurfaceIdentity != readerSurfaceIdentity;
-              final mediaQuery = MediaQuery.of(context);
-              final contentTopInset = viewState.preferences.safeAreaEnabled
-                  ? mediaQuery.viewPadding.top
-                  : (fullscreenEnabled ? 0.0 : mediaQuery.padding.top);
-              final contentBottomInset =
-                  ReaderReadingStatusBarLayout.heightForVariant(
-                    context,
-                    _readingStatusBarVariant,
+                if (_postRouteOwner != readerSurfaceIdentity) {
+                  _postRouteOwner = readerSurfaceIdentity;
+                  _postRouteSession.invalidate();
+                  _chapterInteractionsPendingOwner = null;
+                  _chapterInteractionsPendingTarget = null;
+                } else if (_chapterInteractionsPendingOwner ==
+                        readerSurfaceIdentity &&
+                    _chapterInteractionsPendingTarget !=
+                        _chapterInteractionsTarget(viewState)) {
+                  _postRouteSession.invalidate();
+                  _chapterInteractionsPendingOwner = null;
+                  _chapterInteractionsPendingTarget = null;
+                }
+                final paginationGeometryOwner = readerSurfaceIdentity;
+                if (_progressControlOwner != paginationGeometryOwner) {
+                  _readerGestureCoordinator.cancelPendingTap();
+                  _progressControlOwner = paginationGeometryOwner;
+                  _pagedPosition = null;
+                  _bodyGeometry = null;
+                  _bodyGeometryOwner = null;
+                  _imagesReady = true;
+                  _readingScrolling = false;
+                  _userScrollActive = false;
+                  _pendingPageSeekRequest = null;
+                  _progressSliderPreview = null;
+                  _isProgressSeekInFlight = false;
+                  _clearVerticalPageMetrics();
+                  // The owner flips exactly when a switched-to chapter arrives, so
+                  // an entry request for *this* episode is the one that just landed
+                  // and must survive. Anything else means the reader went somewhere
+                  // that request no longer describes (catalog jump, mode switch).
+                  if (_pendingChapterEntryRequest?.episodeId !=
+                      viewState.currentEpisode.episodeId) {
+                    _pendingChapterEntryRequest = null;
+                  }
+                }
+                if (_verticalSession.session?.surfaceIdentity !=
+                    readerSurfaceIdentity) {
+                  _scrollController.cancelRestore();
+                  _verticalSeekRequest = null;
+                  _isProgrammaticScrollChange = false;
+                  _verticalTapTurn.retire();
+                  final session = _verticalSession.bind(
+                    surfaceIdentity: readerSurfaceIdentity,
+                    episodeId: viewState.currentEpisode.episodeId,
+                    isTransitioning: viewState.transition != null,
                   );
-              return AnnotatedRegion<SystemUiOverlayStyle>(
-                value: _readerSystemUiOverlayStyle(palette),
-                child: NovelReaderBackground(
+                  if (viewState.preferences.flowMode ==
+                          NovelReaderFlowMode.vertical &&
+                      _verticalSession.contentReady) {
+                    _scheduleVerticalRestoreAttempt(
+                      session: session,
+                      trigger: 'content_resume',
+                    );
+                  } else if (_verticalSession.terminalReady) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (_isCurrentVerticalSession(session)) {
+                        _markReaderSurfaceReady(session.surfaceIdentity);
+                      }
+                    });
+                  }
+                  _progressDiagnostics.log(
+                    'surface_owner',
+                    fields: <String, Object?>{
+                      'novelId': widget.novelId,
+                      'owner': session.owner,
+                      'openPolicy': widget.openPolicy.name,
+                      'snapshotOffset': viewState.progressSnapshot.scrollOffset
+                          .toStringAsFixed(2),
+                      'snapshotPercent': viewState
+                          .progressSnapshot
+                          .progressPercent
+                          .toStringAsFixed(4),
+                      'snapshotFlowMode':
+                          viewState.progressSnapshot.flowMode.name,
+                    },
+                  );
+                }
+                final theme = Theme.of(context);
+                final palette = _themeResolver.resolve(
+                  preferences: viewState.preferences,
+                  theme: theme,
+                  eInkMode: _eInkModeEnabled,
+                );
+                final typography = _typographyResolver.resolve(
+                  preferences: viewState.preferences,
+                  resolvedFont: viewState.bodyFont,
+                  theme: theme,
                   palette: palette,
-                  child: Builder(
-                    builder: (context) {
-                      final isVertical =
-                          viewState.preferences.flowMode ==
-                          NovelReaderFlowMode.vertical;
-                      // Text-only vertical mode has no double-tap zoom surface;
-                      // keeping the window would collapse rapid taps into one.
-                      _readerGestureCoordinator.doubleTapEnabled = !isVertical;
-                      final reader = ReaderOverlayScaffold(
-                        controller: _overlayController,
-                        gestureCoordinator: _readerGestureCoordinator,
-                        topBar: _buildTopBarConfig(viewState),
-                        bottomBar: _buildBottomBarConfig(viewState, controller),
-                        persistentFooter: _buildPersistentFooter(
-                          viewState,
-                          palette,
-                        ),
-                        bottomSafeFraction: 0,
-                        onLeftTap: isVertical
-                            ? () => _turnVerticalByTap(backward: true)
-                            : () => _turnPagedByPhysicalTap(
-                                surfaceIdentity: readerSurfaceIdentity,
-                                isLeftTap: true,
-                              ),
-                        onRightTap: isVertical
-                            ? () => _turnVerticalByTap(backward: false)
-                            : () => _turnPagedByPhysicalTap(
-                                surfaceIdentity: readerSurfaceIdentity,
-                                isLeftTap: false,
-                              ),
-                        child: _buildReaderList(
-                          viewState,
-                          typography,
-                          const NovelForumHtmlRenderThemeFactory().fromPalette(
+                );
+                final readerIsLoading =
+                    viewState.transition != null ||
+                    _readyReaderSurfaceIdentity != readerSurfaceIdentity;
+                final mediaQuery = MediaQuery.of(context);
+                final contentTopInset = viewState.preferences.safeAreaEnabled
+                    ? mediaQuery.viewPadding.top
+                    : (fullscreenEnabled ? 0.0 : mediaQuery.padding.top);
+                final contentBottomInset =
+                    ReaderReadingStatusBarLayout.heightForVariant(
+                      context,
+                      _readingStatusBarVariant,
+                    );
+                return AnnotatedRegion<SystemUiOverlayStyle>(
+                  value: _readerSystemUiOverlayStyle(palette),
+                  child: NovelReaderBackground(
+                    palette: palette,
+                    child: Builder(
+                      builder: (context) {
+                        final isVertical =
+                            viewState.preferences.flowMode ==
+                            NovelReaderFlowMode.vertical;
+                        // Text-only vertical mode has no double-tap zoom surface;
+                        // keeping the window would collapse rapid taps into one.
+                        _readerGestureCoordinator.doubleTapEnabled =
+                            !isVertical;
+                        final reader = ReaderOverlayScaffold(
+                          controller: _overlayController,
+                          gestureCoordinator: _readerGestureCoordinator,
+                          topBar: _buildTopBarConfig(viewState),
+                          bottomBar: _buildBottomBarConfig(
+                            viewState,
+                            controller,
+                          ),
+                          persistentFooter: _buildPersistentFooter(
+                            viewState,
                             palette,
                           ),
-                          imageReferer,
-                          externalLauncher,
-                          surfaceIdentity: readerSurfaceIdentity,
-                          contentTopInset: contentTopInset,
-                          contentBottomInset: contentBottomInset,
-                        ),
-                      );
-                      final loadingIdentity =
-                          viewState.transition?.targetEpisodeId ??
-                          viewState.currentEpisode.episodeId;
-                      return NovelReaderDelayedLoadingBoundary(
-                        identity: loadingIdentity,
-                        isLoading: readerIsLoading,
-                        backgroundColor: palette.background,
-                        child: Stack(
-                          children: [
-                            Positioned.fill(
-                              // Keep a stable semantics parent while a native
-                              // route temporarily excludes the cached reader tree.
-                              child: Semantics(
-                                container: true,
-                                child: ExcludeSemantics(
-                                  excluding: _readerSemanticsSuspendCount > 0,
-                                  child: KeyedSubtree(
-                                    key: ValueKey<String>(
-                                      readerSurfaceIdentity,
+                          bottomSafeFraction: 0,
+                          onLeftTap: isVertical
+                              ? () => _turnVerticalByTap(backward: true)
+                              : () => _turnPagedByPhysicalTap(
+                                  surfaceIdentity: readerSurfaceIdentity,
+                                  isLeftTap: true,
+                                ),
+                          onRightTap: isVertical
+                              ? () => _turnVerticalByTap(backward: false)
+                              : () => _turnPagedByPhysicalTap(
+                                  surfaceIdentity: readerSurfaceIdentity,
+                                  isLeftTap: false,
+                                ),
+                          child: _buildReaderList(
+                            viewState,
+                            typography,
+                            const NovelForumHtmlRenderThemeFactory()
+                                .fromPalette(palette),
+                            imageReferer,
+                            externalLauncher,
+                            surfaceIdentity: readerSurfaceIdentity,
+                            contentTopInset: contentTopInset,
+                            contentBottomInset: contentBottomInset,
+                          ),
+                        );
+                        final loadingIdentity =
+                            viewState.transition?.targetEpisodeId ??
+                            viewState.currentEpisode.episodeId;
+                        return NovelReaderDelayedLoadingBoundary(
+                          identity: loadingIdentity,
+                          isLoading: readerIsLoading,
+                          backgroundColor: palette.background,
+                          child: Stack(
+                            children: [
+                              Positioned.fill(
+                                // Keep a stable semantics parent while a native
+                                // route temporarily excludes the cached reader tree.
+                                child: Semantics(
+                                  container: true,
+                                  child: ExcludeSemantics(
+                                    excluding: _readerSemanticsSuspendCount > 0,
+                                    child: KeyedSubtree(
+                                      key: ValueKey<String>(
+                                        readerSurfaceIdentity,
+                                      ),
+                                      child: reader,
                                     ),
-                                    child: reader,
                                   ),
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
+                            ],
+                          ),
+                        );
+                      },
+                    ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
         ),
       ),
@@ -1680,7 +1697,10 @@ class _NovelReaderPageState extends ConsumerState<_NovelReaderContent>
     );
   }
 
-  Widget _buildChapterInteractionsDock(NovelReaderViewState viewState) {
+  Widget _buildChapterInteractionsDock(
+    BuildContext context,
+    NovelReaderViewState viewState,
+  ) {
     final preferences = ref
         .watch(novelChapterInteractionsDockControllerProvider)
         .value;
