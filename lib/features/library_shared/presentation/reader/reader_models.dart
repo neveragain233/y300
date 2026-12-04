@@ -177,6 +177,7 @@ class ReaderProgressConfig {
     this.nextTooltip,
     this.previousIcon = Icons.skip_previous,
     this.nextIcon = Icons.skip_next,
+    this.reversed = false,
   }) : value = null,
        min = 0,
        max = null,
@@ -203,6 +204,7 @@ class ReaderProgressConfig {
     this.nextIcon = Icons.skip_next,
     this.leadingLabel,
     this.trailingLabel,
+    this.reversed = false,
   }) : value = null,
        min = 0,
        max = null,
@@ -228,6 +230,7 @@ class ReaderProgressConfig {
     this.nextTooltip,
     this.previousIcon = Icons.skip_previous,
     this.nextIcon = Icons.skip_next,
+    this.reversed = false,
   }) : current = null,
        total = null;
 
@@ -252,4 +255,5 @@ class ReaderProgressConfig {
   final String? nextTooltip;
   final IconData previousIcon;
   final IconData nextIcon;
+  final bool reversed;
 }

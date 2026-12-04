@@ -1,11 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:prism_ui/press_region.dart' as prism_press;
 import 'package:y300/app/settings/app_appearance_controller.dart';
 import 'package:y300/app/settings/app_appearance_settings.dart';
+import 'package:y300/core/eink/eink_hardware_page_keys.dart';
 import 'package:y300/features/reader_shared/presentation/reader_preferences/hardware_page_keys_provider.dart';
 import 'package:y300/l10n/app_localizations.dart';
 import 'package:y300/shared/widgets/app_grouped_list.dart';
 import 'package:y300/shared/widgets/app_page_app_bar.dart';
+import 'package:y300/shared/widgets/app_popup_menu.dart';
+import 'package:y300/shared/widgets/app_prism_theme.dart';
+import 'package:y300/shared/widgets/app_select_menu.dart';
 import 'package:y300/shared/widgets/app_switch_row.dart';
 import 'package:y300/shared/widgets/eink_scroll_pager.dart';
 import 'package:y300/shared/widgets/transient_feedback.dart';
@@ -22,6 +29,9 @@ class EInkSettingsPage extends ConsumerWidget {
         ref.watch(appAppearanceControllerProvider).asData?.value ??
         AppAppearanceSettings.defaults();
     final hardwareKeysAsync = ref.watch(hardwarePageKeysEnabledProvider);
+    final keyDirectionAsync = ref.watch(hardwarePageKeyDirectionModeProvider);
+    final keyDirectionMode =
+        keyDirectionAsync.value ?? HardwarePageKeyDirectionMode.fixed;
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final eInkMode = settings.eInkMode;
@@ -40,6 +50,19 @@ class EInkSettingsPage extends ConsumerWidget {
         await ref
             .read(hardwarePageKeysEnabledProvider.notifier)
             .setEnabled(enabled);
+      } catch (_) {
+        if (!context.mounted) return;
+        showTransientSnackBar(context, l10n.threadControlsSaveFailed);
+      }
+    }
+
+    Future<void> commitHardwareKeyDirection(
+      HardwarePageKeyDirectionMode mode,
+    ) async {
+      try {
+        await ref
+            .read(hardwarePageKeyDirectionModeProvider.notifier)
+            .setMode(mode);
       } catch (_) {
         if (!context.mounted) return;
         showTransientSnackBar(context, l10n.threadControlsSaveFailed);
@@ -133,6 +156,35 @@ class EInkSettingsPage extends ConsumerWidget {
                         disabled: !hardwareKeysAsync.hasValue,
                         onChanged: commitHardwareKeys,
                       ),
+                      _EInkDirectionSelectRow(
+                        rowKey: const Key(
+                          'eink-hardware-page-key-direction-select',
+                        ),
+                        title: l10n.readerHardwarePageKeyDirection,
+                        subtitle:
+                            keyDirectionMode ==
+                                HardwarePageKeyDirectionMode.followReadingMode
+                            ? l10n.readerHardwarePageKeyDirectionFollowModeSubtitle
+                            : l10n.readerHardwarePageKeyDirectionFixedSubtitle,
+                        value: keyDirectionMode,
+                        enabled:
+                            (hardwareKeysAsync.value ?? false) &&
+                            keyDirectionAsync.hasValue,
+                        options: [
+                          AppSelectOption(
+                            value: HardwarePageKeyDirectionMode.fixed,
+                            label: l10n.readerHardwarePageKeyDirectionFixed,
+                          ),
+                          AppSelectOption(
+                            value:
+                                HardwarePageKeyDirectionMode.followReadingMode,
+                            label:
+                                l10n.readerHardwarePageKeyDirectionFollowMode,
+                          ),
+                        ],
+                        onSelected: (mode) =>
+                            unawaited(commitHardwareKeyDirection(mode)),
+                      ),
                     ],
                   ),
                   Padding(
@@ -149,6 +201,79 @@ class EInkSettingsPage extends ConsumerWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _EInkDirectionSelectRow extends StatefulWidget {
+  const _EInkDirectionSelectRow({
+    required this.rowKey,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.options,
+    required this.onSelected,
+    required this.enabled,
+  });
+
+  final Key rowKey;
+  final String title;
+  final String subtitle;
+  final HardwarePageKeyDirectionMode value;
+  final List<AppSelectOption<HardwarePageKeyDirectionMode>> options;
+  final ValueChanged<HardwarePageKeyDirectionMode> onSelected;
+  final bool enabled;
+
+  @override
+  State<_EInkDirectionSelectRow> createState() =>
+      _EInkDirectionSelectRowState();
+}
+
+class _EInkDirectionSelectRowState extends State<_EInkDirectionSelectRow> {
+  VoidCallback? _openMenu;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final iconColor = widget.enabled
+        ? scheme.onSurfaceVariant
+        : scheme.onSurface.withValues(alpha: 0.38);
+    return AppGroupedRow(
+      key: widget.rowKey,
+      title: widget.title,
+      subtitle: widget.subtitle,
+      enabled: widget.enabled,
+      onTap: widget.enabled ? () => _openMenu?.call() : null,
+      trailing: AppPopupMenuButton<HardwarePageKeyDirectionMode>(
+        enabled: widget.enabled,
+        onSelected: widget.onSelected,
+        itemBuilder: (context) => [
+          for (final option in widget.options)
+            AppPopupMenuItem<HardwarePageKeyDirectionMode>(
+              key: AppSelectMenu.itemKeyOf(option.value),
+              value: option.value,
+              label: option.label,
+              checked: option.value == widget.value,
+              enabled: option.enabled,
+            ),
+        ],
+        targetBuilder: (context, open) {
+          _openMenu = open;
+          return AppPrismTheme(
+            child: prism_press.PressRegion(
+              onTap: widget.enabled ? open : null,
+              overlay: prism_press.PressRegion.pressOverlay,
+              shape: const CircleBorder(),
+              canRequestFocus: false,
+              excludeFromSemantics: true,
+              child: SizedBox.square(
+                dimension: 36,
+                child: Icon(Icons.arrow_drop_down, size: 20, color: iconColor),
+              ),
+            ),
+          );
+        },
       ),
     );
   }

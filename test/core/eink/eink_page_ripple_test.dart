@@ -72,4 +72,14 @@ void main() {
     expect(accepted, isFalse);
     expect(invoked, isFalse);
   });
+
+  test('resolveEInkPageRippleForward flips direction when reversed', () {
+    expect(resolveEInkPageRippleForward(forward: true, reverse: false), isTrue);
+    expect(
+      resolveEInkPageRippleForward(forward: false, reverse: false),
+      isFalse,
+    );
+    expect(resolveEInkPageRippleForward(forward: true, reverse: true), isFalse);
+    expect(resolveEInkPageRippleForward(forward: false, reverse: true), isTrue);
+  });
 }

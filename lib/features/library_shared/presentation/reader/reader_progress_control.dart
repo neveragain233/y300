@@ -43,17 +43,35 @@ class ReaderProgressControl extends StatelessWidget {
       trailingLabel: trailingLabel,
     );
 
+    final reversed = config.reversed;
+    final previousIcon = reversed && config.previousIcon == Icons.skip_previous
+        ? Icons.skip_next
+        : config.previousIcon;
+    final nextIcon = reversed && config.nextIcon == Icons.skip_next
+        ? Icons.skip_previous
+        : config.nextIcon;
+    final previousButton = AppToolbarIconButton(
+      buttonKey: const Key('shared-reader-prev-button'),
+      tooltip: config.previousTooltip ?? l10n.readerPrevious,
+      onPressed: config.previousEnabled ? config.onPrevious : null,
+      size: AppToolbarButtonSize.compact,
+      foregroundColor: palette.chromeForeground,
+      baseColor: palette.chromeBackground,
+      icon: Icon(previousIcon),
+    );
+    final nextButton = AppToolbarIconButton(
+      buttonKey: const Key('shared-reader-next-button'),
+      tooltip: config.nextTooltip ?? l10n.readerNext,
+      onPressed: config.nextEnabled ? config.onNext : null,
+      size: AppToolbarButtonSize.compact,
+      foregroundColor: palette.chromeForeground,
+      baseColor: palette.chromeBackground,
+      icon: Icon(nextIcon),
+    );
+
     return Row(
       children: [
-        AppToolbarIconButton(
-          buttonKey: const Key('shared-reader-prev-button'),
-          tooltip: config.previousTooltip ?? l10n.readerPrevious,
-          onPressed: config.previousEnabled ? config.onPrevious : null,
-          size: AppToolbarButtonSize.compact,
-          foregroundColor: palette.chromeForeground,
-          baseColor: palette.chromeBackground,
-          icon: Icon(config.previousIcon),
-        ),
+        reversed ? nextButton : previousButton,
         Expanded(
           child: DecoratedBox(
             decoration: BoxDecoration(
@@ -72,58 +90,66 @@ class ReaderProgressControl extends StatelessWidget {
                   final effectiveLabelSlotWidth = labelSlotWidth
                       .clamp(0.0, maximumLabelSlotWidth)
                       .toDouble();
+                  final currentLabelSlot = SizedBox(
+                    key: const Key('shared-reader-current-label-slot'),
+                    width: effectiveLabelSlotWidth,
+                    child: Text(
+                      leadingLabel,
+                      key: const Key('shared-reader-current-label'),
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: reversed ? TextAlign.right : TextAlign.left,
+                    ),
+                  );
+                  final totalLabelSlot = SizedBox(
+                    key: const Key('shared-reader-total-label-slot'),
+                    width: effectiveLabelSlotWidth,
+                    child: Text(
+                      trailingLabel,
+                      key: const Key('shared-reader-total-label'),
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: reversed ? TextAlign.left : TextAlign.right,
+                    ),
+                  );
+                  final slider = Expanded(
+                    child: Directionality(
+                      textDirection: reversed
+                          ? TextDirection.rtl
+                          : Directionality.of(context),
+                      child: AbsorbPointer(
+                        absorbing: config.interactionLocked,
+                        child: Slider(
+                          key: const Key('shared-reader-progress-slider'),
+                          value: sliderValue,
+                          min: minValue,
+                          max: maxValue,
+                          divisions: isDiscrete
+                              ? (safeTotal! > 1 ? safeTotal - 1 : null)
+                              : config.divisions,
+                          semanticFormatterCallback: (_) =>
+                              l10n.readerProgressSemantics(
+                                leadingLabel,
+                                trailingLabel,
+                              ),
+                          onChangeStart: sliderEnabled
+                              ? config.onChangeStart
+                              : null,
+                          onChanged: sliderEnabled ? config.onChanged : null,
+                          onChangeEnd: sliderEnabled
+                              ? config.onChangeEnd
+                              : null,
+                        ),
+                      ),
+                    ),
+                  );
                   return Row(
                     children: [
-                      SizedBox(
-                        key: const Key('shared-reader-current-label-slot'),
-                        width: effectiveLabelSlotWidth,
-                        child: Text(
-                          leadingLabel,
-                          key: const Key('shared-reader-current-label'),
-                          maxLines: 1,
-                          softWrap: false,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.left,
-                        ),
-                      ),
-                      Expanded(
-                        child: AbsorbPointer(
-                          absorbing: config.interactionLocked,
-                          child: Slider(
-                            key: const Key('shared-reader-progress-slider'),
-                            value: sliderValue,
-                            min: minValue,
-                            max: maxValue,
-                            divisions: isDiscrete
-                                ? (safeTotal! > 1 ? safeTotal - 1 : null)
-                                : config.divisions,
-                            semanticFormatterCallback: (_) =>
-                                l10n.readerProgressSemantics(
-                                  leadingLabel,
-                                  trailingLabel,
-                                ),
-                            onChangeStart: sliderEnabled
-                                ? config.onChangeStart
-                                : null,
-                            onChanged: sliderEnabled ? config.onChanged : null,
-                            onChangeEnd: sliderEnabled
-                                ? config.onChangeEnd
-                                : null,
-                          ),
-                        ),
-                      ),
-                      SizedBox(
-                        key: const Key('shared-reader-total-label-slot'),
-                        width: effectiveLabelSlotWidth,
-                        child: Text(
-                          trailingLabel,
-                          key: const Key('shared-reader-total-label'),
-                          maxLines: 1,
-                          softWrap: false,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.right,
-                        ),
-                      ),
+                      reversed ? totalLabelSlot : currentLabelSlot,
+                      slider,
+                      reversed ? currentLabelSlot : totalLabelSlot,
                     ],
                   );
                 },
@@ -131,15 +157,7 @@ class ReaderProgressControl extends StatelessWidget {
             ),
           ),
         ),
-        AppToolbarIconButton(
-          buttonKey: const Key('shared-reader-next-button'),
-          tooltip: config.nextTooltip ?? l10n.readerNext,
-          onPressed: config.nextEnabled ? config.onNext : null,
-          size: AppToolbarButtonSize.compact,
-          foregroundColor: palette.chromeForeground,
-          baseColor: palette.chromeBackground,
-          icon: Icon(config.nextIcon),
-        ),
+        reversed ? previousButton : nextButton,
       ],
     );
   }

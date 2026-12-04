@@ -110,6 +110,8 @@ abstract final class LocalBackupPolicy {
     PreferenceKeyNames.appThemeColorSource: LocalBackupPreferenceType.string,
     PreferenceKeyNames.readerHardwarePageKeys:
         LocalBackupPreferenceType.boolean,
+    PreferenceKeyNames.readerHardwarePageKeyDirection:
+        LocalBackupPreferenceType.string,
     PreferenceKeyNames.readerImmersiveFullscreen:
         LocalBackupPreferenceType.boolean,
     PreferenceKeyNames.readerBoldFont: LocalBackupPreferenceType.boolean,

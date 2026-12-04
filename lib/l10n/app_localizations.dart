@@ -11149,6 +11149,36 @@ abstract class AppLocalizations {
   /// **'使用音量键或侧边翻页键翻页，仅在阅读器与看帖页生效'**
   String get readerHardwarePageKeysSubtitle;
 
+  /// No description provided for @readerHardwarePageKeyDirection.
+  ///
+  /// In zh, this message translates to:
+  /// **'翻页键方向'**
+  String get readerHardwarePageKeyDirection;
+
+  /// No description provided for @readerHardwarePageKeyDirectionFixed.
+  ///
+  /// In zh, this message translates to:
+  /// **'保持不变'**
+  String get readerHardwarePageKeyDirectionFixed;
+
+  /// No description provided for @readerHardwarePageKeyDirectionFollowMode.
+  ///
+  /// In zh, this message translates to:
+  /// **'随模式变化'**
+  String get readerHardwarePageKeyDirectionFollowMode;
+
+  /// No description provided for @readerHardwarePageKeyDirectionFixedSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'保持不变（上键上一页，下键下一页）'**
+  String get readerHardwarePageKeyDirectionFixedSubtitle;
+
+  /// No description provided for @readerHardwarePageKeyDirectionFollowModeSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'随模式变化（从右到左时上键下一页，下键上一页）'**
+  String get readerHardwarePageKeyDirectionFollowModeSubtitle;
+
   /// No description provided for @readerImmersiveFullscreen.
   ///
   /// In zh, this message translates to:
@@ -11362,13 +11392,13 @@ abstract class AppLocalizations {
   /// No description provided for @settingsSearchSummaryEInk.
   ///
   /// In zh, this message translates to:
-  /// **'墨水屏模式、翻页按钮、边缘点击、纵向轻划与硬件键'**
+  /// **'墨水屏模式、翻页按钮、边缘点击、纵向轻划、硬件键与翻页键方向'**
   String get settingsSearchSummaryEInk;
 
   /// No description provided for @settingsSearchKeywordsEInk.
   ///
   /// In zh, this message translates to:
-  /// **'墨水屏 eink 电子书 电纸书 翻页按钮 右下角 边缘点击 纵向轻划 离散 硬件键 音量键 动画 玻璃 灰度'**
+  /// **'墨水屏 eink 电子书 电纸书 翻页按钮 右下角 边缘点击 纵向轻划 离散 硬件键 音量键 翻页键方向 随模式变化 从右到左 反转 动画 玻璃 灰度'**
   String get settingsSearchKeywordsEInk;
 
   /// No description provided for @readerStepperDecrease.

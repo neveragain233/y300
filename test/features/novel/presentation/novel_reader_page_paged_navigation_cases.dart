@@ -252,4 +252,91 @@ void _pagedNavigationCases() {
       expect(locator.calls, 1);
     },
   );
+
+  testWidgets(
+    'NovelReaderPage pagedRtl flips progress bar, eink ripple, and hardware keys',
+    (tester) async {
+      SharedPreferences.setMockInitialValues(const <String, Object>{
+        'reader_hardware_page_keys': true,
+        'reader_hardware_page_key_direction': 'fixed',
+      });
+      const epdcChannel = MethodChannel('com.adws.y300/epdc');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final rippleForwards = <bool>[];
+      messenger.setMockMethodCallHandler(epdcChannel, (call) async {
+        if (call.method == 'triggerPageRipple') {
+          final args = call.arguments as Map<dynamic, dynamic>;
+          rippleForwards.add(args['forward'] as bool);
+          return true;
+        }
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(epdcChannel, null));
+
+      final repository = _FakeNovelRepository(
+        preferences: NovelReaderPreferences.defaults().copyWith(
+          flowMode: NovelReaderFlowMode.pagedRtl,
+        ),
+        firstParagraphs: List<String>.generate(
+          36,
+          (index) =>
+              'RTL 墨水屏段落 $index ${List<String>.filled(120, '正文').join()}',
+        ),
+      );
+      await tester.pumpWidget(
+        EInkModeScope(
+          enabled: true,
+          child: _buildReaderApp(repository: repository),
+        ),
+      );
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      await tester.pumpAndSettle();
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(NovelReaderPage)),
+      );
+      await container.read(hardwarePageKeyDirectionModeProvider.future);
+      await tester.pump();
+
+      // 1. 硬件键“保持不变”：下键=下一页(第2页，索引1)，水波纹传 false（从左向右扫过）。
+      final pageHandler = tester.allStates.whereType<EInkPageHandler>().single;
+      final pageView = tester.widget<PageView>(
+        find.byKey(const Key('novel-reader-paged-page-view')),
+      );
+      pageHandler.pageDown();
+      await tester.pumpAndSettle();
+      expect(pageView.controller!.page!.round(), 1);
+      expect(rippleForwards.last, isFalse);
+
+      pageHandler.pageUp();
+      await tester.pumpAndSettle();
+      expect(pageView.controller!.page!.round(), 0);
+      expect(rippleForwards.last, isTrue);
+
+      // 2. 切换为“随模式变化”：RTL 下上键=下一页(索引1)，下键=上一页(索引0)。
+      await container
+          .read(hardwarePageKeyDirectionModeProvider.notifier)
+          .setMode(HardwarePageKeyDirectionMode.followReadingMode);
+      await tester.pump();
+      pageHandler.pageUp();
+      await tester.pumpAndSettle();
+      expect(pageView.controller!.page!.round(), 1);
+      expect(rippleForwards.last, isFalse);
+
+      pageHandler.pageDown();
+      await tester.pumpAndSettle();
+      expect(pageView.controller!.page!.round(), 0);
+      expect(rippleForwards.last, isTrue);
+
+      // 3. 进度条为反向布局。
+      await _showReaderMenu(tester);
+      final progressControl = tester.widget<ReaderProgressControl>(
+        find.byType(ReaderProgressControl),
+      );
+      expect(progressControl.config.reversed, isTrue);
+    },
+  );
 }

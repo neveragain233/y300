@@ -7,8 +7,12 @@ import '../../../../test_support/localized_test_app.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:y300/core/eink/eink_hardware_page_keys.dart';
 import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/core/eink/eink_page_ripple.dart';
+import 'package:y300/core/eink/eink_paging_router.dart';
+import 'package:y300/features/library_shared/presentation/reader/reader.dart';
+import 'package:y300/features/reader_shared/presentation/reader_preferences/hardware_page_keys_provider.dart';
 import 'package:y300/features/cache/data/providers/image_cache_providers.dart';
 import 'package:y300/features/cache/domain/models/forum_image_load_spec.dart';
 import 'package:y300/features/cache/domain/models/image_cache_models.dart';
@@ -463,6 +467,101 @@ void main() {
     await tester.pump(kDoubleTapTimeout);
     expect(pageView.controller!.page, startPage + 1);
   });
+
+  testWidgets(
+    'rtl mode flips progress bar, eink ripple, and optional hardware keys',
+    (tester) async {
+      SharedPreferences.setMockInitialValues(const <String, Object>{
+        'reader_pref_mode': 'rtl',
+        'reader_hardware_page_keys': true,
+        'reader_hardware_page_key_direction': 'fixed',
+      });
+      tester.view.physicalSize = const Size(600, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final ripple = _RecordingRippleService();
+      final capability = _RecordingPagedCapability();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            forumImagePrecacheServiceProvider.overrideWithValue(
+              _NoopForumImagePrecacheService(),
+            ),
+            einkPageRippleServiceProvider.overrideWithValue(ripple),
+          ],
+          child: EInkModeScope(
+            enabled: true,
+            child: LocalizedTestApp(
+              home: ImageReaderEngine(capability: capability),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(ImageReaderEngine)),
+      );
+      await container.read(hardwarePageKeyDirectionModeProvider.future);
+      await tester.pump();
+
+      // 1. RTL 下点按左侧热区进入下一页（起始页 1 -> 2），EPDC 水波纹传 false（从左向右扫过）。
+      await tester.tapAt(
+        tester.getCenter(find.byKey(const Key('shared-reader-left-tap-zone'))),
+      );
+      await tester.pump(kDoubleTapTimeout);
+      final pageView = tester.widget<PageView>(find.byType(PageView));
+      expect(pageView.controller!.page!.round(), 2);
+      expect(ripple.forwards, <bool>[false]);
+
+      // 2. 进度条在 RTL 下为反向布局。
+      await tester.tapAt(const Offset(300, 400));
+      await tester.pump(kDoubleTapTimeout);
+      final progressControl = tester.widget<ReaderProgressControl>(
+        find.byType(ReaderProgressControl),
+      );
+      expect(progressControl.config.reversed, isTrue);
+      // 关闭菜单以免拦截后续操作。
+      await tester.tapAt(const Offset(300, 400));
+      await tester.pump(kDoubleTapTimeout);
+
+      // 3. 硬件键“保持不变”：上键=上一页(1)，下键=下一页(2)。
+      final engineState = tester.allStates.whereType<EInkPageHandler>().single;
+      engineState.pageUp();
+      await tester.pump();
+      expect(pageView.controller!.page!.round(), 1);
+      expect(ripple.forwards.last, isTrue);
+
+      engineState.pageDown();
+      await tester.pump();
+      expect(pageView.controller!.page!.round(), 2);
+      expect(ripple.forwards.last, isFalse);
+
+      // 先退回第 1 页再测“随模式变化”。
+      engineState.pageUp();
+      await tester.pump();
+      expect(pageView.controller!.page!.round(), 1);
+
+      // 4. 切换为“随模式变化”：RTL 下上键=下一页(2)，下键=上一页(1)。
+      await container
+          .read(hardwarePageKeyDirectionModeProvider.notifier)
+          .setMode(HardwarePageKeyDirectionMode.followReadingMode);
+      await tester.pump();
+      engineState.pageUp();
+      await tester.pump();
+      expect(pageView.controller!.page!.round(), 2);
+      expect(ripple.forwards.last, isFalse);
+
+      engineState.pageDown();
+      await tester.pump();
+      expect(pageView.controller!.page!.round(), 1);
+      expect(ripple.forwards.last, isTrue);
+    },
+  );
 }
 
 class _ThrowingSeekCapability extends ReaderCapability {

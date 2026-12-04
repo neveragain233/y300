@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prism_ui/segmented_control.dart' as prism;
+import 'package:y300/core/eink/eink_hardware_page_keys.dart';
 import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/features/library_shared/presentation/reader/reader.dart';
 import 'package:y300/features/reader_shared/domain/reader_preferences/reader_preferences.dart';
@@ -358,6 +359,49 @@ void main() {
         find.byKey(const Key('comic-reader-page-speed-select')),
         findsNothing,
       );
+    },
+  );
+
+  testWidgets(
+    'hardware page key direction control is gated by hardware key switch',
+    (tester) async {
+      HardwarePageKeyDirectionMode? selectedDirection;
+      var keysEnabled = false;
+
+      Widget buildSheet() => LocalizedTestApp(
+        home: Scaffold(
+          body: ReaderDisplaySettingsSheet(
+            initialTab: ReaderDisplayTab.reading,
+            preferences: ReaderPreferences.defaults(),
+            onModeChanged: _noopMode,
+            onPageFitChanged: _noopFit,
+            onBackgroundChanged: _noopBg,
+            onPageSpacingChanged: _noopSpacing,
+            onShowPageIndicatorChanged: _noopBool,
+            hardwarePageKeysEnabled: keysEnabled,
+            onHardwarePageKeysChanged: (value) => keysEnabled = value,
+            hardwarePageKeyDirectionMode:
+                selectedDirection ?? HardwarePageKeyDirectionMode.fixed,
+            onHardwarePageKeyDirectionModeChanged: (value) =>
+                selectedDirection = value,
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(buildSheet());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('随模式变化'));
+      await tester.pumpAndSettle();
+      expect(selectedDirection, isNull);
+
+      keysEnabled = true;
+      await tester.pumpWidget(buildSheet());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('随模式变化'));
+      await tester.pumpAndSettle();
+      expect(selectedDirection, HardwarePageKeyDirectionMode.followReadingMode);
     },
   );
 }

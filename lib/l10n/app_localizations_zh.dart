@@ -6592,6 +6592,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerHardwarePageKeysSubtitle => '使用音量键或侧边翻页键翻页，仅在阅读器与看帖页生效';
 
   @override
+  String get readerHardwarePageKeyDirection => '翻页键方向';
+
+  @override
+  String get readerHardwarePageKeyDirectionFixed => '保持不变';
+
+  @override
+  String get readerHardwarePageKeyDirectionFollowMode => '随模式变化';
+
+  @override
+  String get readerHardwarePageKeyDirectionFixedSubtitle => '保持不变（上键上一页，下键下一页）';
+
+  @override
+  String get readerHardwarePageKeyDirectionFollowModeSubtitle =>
+      '随模式变化（从右到左时上键下一页，下键上一页）';
+
+  @override
   String get readerImmersiveFullscreen => '沉浸全屏阅读';
 
   @override
@@ -6702,11 +6718,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get eInkVerticalSwipeSubtitle => '在列表中上下轻划直接整屏翻页，减少低刷屏拖影；顶部下拉仍可刷新';
 
   @override
-  String get settingsSearchSummaryEInk => '墨水屏模式、翻页按钮、边缘点击、纵向轻划与硬件键';
+  String get settingsSearchSummaryEInk => '墨水屏模式、翻页按钮、边缘点击、纵向轻划、硬件键与翻页键方向';
 
   @override
   String get settingsSearchKeywordsEInk =>
-      '墨水屏 eink 电子书 电纸书 翻页按钮 右下角 边缘点击 纵向轻划 离散 硬件键 音量键 动画 玻璃 灰度';
+      '墨水屏 eink 电子书 电纸书 翻页按钮 右下角 边缘点击 纵向轻划 离散 硬件键 音量键 翻页键方向 随模式变化 从右到左 反转 动画 玻璃 灰度';
 
   @override
   String readerStepperDecrease(String label) {
@@ -13954,6 +13970,22 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get readerHardwarePageKeysSubtitle => '使用音量鍵或側邊翻頁鍵翻頁，僅在閱讀器與看帖頁生效';
 
   @override
+  String get readerHardwarePageKeyDirection => '翻頁鍵方向';
+
+  @override
+  String get readerHardwarePageKeyDirectionFixed => '保持不變';
+
+  @override
+  String get readerHardwarePageKeyDirectionFollowMode => '隨模式變化';
+
+  @override
+  String get readerHardwarePageKeyDirectionFixedSubtitle => '保持不變（上鍵上一頁，下鍵下一頁）';
+
+  @override
+  String get readerHardwarePageKeyDirectionFollowModeSubtitle =>
+      '隨模式變化（從右到左時上鍵下一頁，下鍵上一頁）';
+
+  @override
   String get readerImmersiveFullscreen => '沉浸全屏閱讀';
 
   @override
@@ -14064,11 +14096,11 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get eInkVerticalSwipeSubtitle => '在列表中上下輕劃直接整屏翻頁，減少低刷屏拖影；頂部下拉仍可重新整理';
 
   @override
-  String get settingsSearchSummaryEInk => '墨水屏模式、翻頁按鈕、邊緣點擊、縱向輕劃與硬體鍵';
+  String get settingsSearchSummaryEInk => '墨水屏模式、翻頁按鈕、邊緣點擊、縱向輕劃、硬體鍵與翻頁鍵方向';
 
   @override
   String get settingsSearchKeywordsEInk =>
-      '墨水屏 eink 電子書 電紙書 翻頁按鈕 右下角 邊緣點擊 縱向輕劃 離散 硬體鍵 音量鍵 動畫 玻璃 灰階';
+      '墨水屏 eink 電子書 電紙書 翻頁按鈕 右下角 邊緣點擊 縱向輕劃 離散 硬體鍵 音量鍵 翻頁鍵方向 隨模式變化 從右到左 反轉 動畫 玻璃 灰階';
 
   @override
   String readerStepperDecrease(String label) {

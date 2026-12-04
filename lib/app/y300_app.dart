@@ -42,6 +42,7 @@ class Y300App extends ConsumerWidget {
     clipboard.configureUpdatePrompt(enableAppUpdatePrompt);
     final hardwarePageKeys =
         ref.watch(hardwarePageKeysEnabledProvider).value ?? false;
+    ref.watch(hardwarePageKeyDirectionModeProvider);
     ref.read(eInkPagingRouterProvider).setHardwareKeysEnabled(hardwarePageKeys);
     final settings = ref
         .watch(appAppearanceControllerProvider)

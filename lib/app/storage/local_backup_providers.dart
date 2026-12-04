@@ -143,6 +143,7 @@ final class _AppLocalBackupPostRestoreRefresher
 
     _ref.invalidate(threadControlsPreferencesControllerProvider);
     _ref.invalidate(hardwarePageKeysEnabledProvider);
+    _ref.invalidate(hardwarePageKeyDirectionModeProvider);
     _ref.invalidate(readerFullscreenEnabledProvider);
     _ref.invalidate(boldFontEnabledProvider);
     _ref.invalidate(blockedThreadsControllerProvider);

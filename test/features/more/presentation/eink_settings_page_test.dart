@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:y300/app/settings/app_appearance_controller.dart';
 import 'package:y300/app/theme/app_theme_palette.dart';
 import 'package:y300/app/y300_app.dart';
+import 'package:y300/core/eink/eink_hardware_page_keys.dart';
 import 'package:y300/features/auth/application/auth_session_controller.dart';
 import 'package:y300/features/more/presentation/eink_settings_page.dart';
 import 'package:y300/features/reader_shared/presentation/reader_preferences/hardware_page_keys_provider.dart';
@@ -40,14 +41,21 @@ void main() {
       final hardwareSwitch = find.byKey(
         const Key('eink-hardware-page-keys-switch'),
       );
+      final directionRow = find.byKey(
+        const Key('eink-hardware-page-key-direction-select'),
+      );
 
       expect(tester.widget<AppSwitchRow>(modeSwitch).value, isFalse);
       expect(tester.widget<AppSwitchRow>(cornerSwitch).value, isTrue);
       expect(tester.widget<AppSwitchRow>(cornerSwitch).onChanged, isNull);
       expect(tester.widget<AppSwitchRow>(edgeSwitch).onChanged, isNull);
       expect(tester.widget<AppSwitchRow>(swipeSwitch).onChanged, isNull);
-      // 硬件键翻页不依赖墨水屏总开关，始终可切换。
+      // 硬件键翻页不依赖墨水屏总开关，始终可切换；翻页键方向受硬件键翻页开关门控。
       expect(tester.widget<AppSwitchRow>(hardwareSwitch).onChanged, isNotNull);
+      expect(find.text('保持不变（上键上一页，下键下一页）'), findsOneWidget);
+      await tester.tap(directionRow);
+      await tester.pumpAndSettle();
+      expect(find.text('随模式变化'), findsNothing);
 
       await tester.tap(hardwareSwitch);
       await tester.pumpAndSettle();
@@ -56,6 +64,16 @@ void main() {
       );
       final container = ProviderScope.containerOf(pageContext);
       expect(container.read(hardwarePageKeysEnabledProvider).value, isTrue);
+
+      await tester.tap(directionRow);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('随模式变化').last);
+      await tester.pumpAndSettle();
+      expect(
+        container.read(hardwarePageKeyDirectionModeProvider).value,
+        HardwarePageKeyDirectionMode.followReadingMode,
+      );
+      expect(find.text('随模式变化（从右到左时上键下一页，下键上一页）'), findsOneWidget);
 
       await tester.tap(modeSwitch);
       await tester.pumpAndSettle();

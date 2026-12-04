@@ -318,6 +318,116 @@ void main() {
 
     expect(decoration.color, palette.progressTrackBackground);
   });
+
+  testWidgets(
+    'reversed ReaderProgressControl mirrors buttons, labels, and slider drag',
+    (tester) async {
+      final changes = <double>[];
+      final ends = <double>[];
+      await tester.pumpWidget(
+        _buildProgress(
+          width: 360,
+          config: ReaderProgressConfig.discrete(
+            current: 3,
+            total: 10,
+            reversed: true,
+            leadingLabel: '42%',
+            trailingLabel: '计算中',
+            onChanged: changes.add,
+            onChangeEnd: ends.add,
+          ),
+        ),
+      );
+
+      final prevRect = tester.getRect(
+        find.byKey(const Key('shared-reader-prev-button')),
+      );
+      final nextRect = tester.getRect(
+        find.byKey(const Key('shared-reader-next-button')),
+      );
+      final currentRect = tester.getRect(
+        find.byKey(const Key('shared-reader-current-label-slot')),
+      );
+      final totalRect = tester.getRect(
+        find.byKey(const Key('shared-reader-total-label-slot')),
+      );
+
+      // 右到左模式下：下一章在左、上一章在右；总页/计算中在左、当前页在右。
+      expect(nextRect.left, lessThan(prevRect.left));
+      expect(totalRect.left, lessThan(currentRect.left));
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('shared-reader-current-label')))
+            .data,
+        '42%',
+      );
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('shared-reader-total-label')))
+            .data,
+        '计算中',
+      );
+      expect(
+        tester
+            .widget<Icon>(
+              find.descendant(
+                of: find.byKey(const Key('shared-reader-prev-button')),
+                matching: find.byType(Icon),
+              ),
+            )
+            .icon,
+        Icons.skip_next,
+      );
+      expect(
+        tester
+            .widget<Icon>(
+              find.descendant(
+                of: find.byKey(const Key('shared-reader-next-button')),
+                matching: find.byType(Icon),
+              ),
+            )
+            .icon,
+        Icons.skip_previous,
+      );
+
+      // 反向滑块：向左拖拽逻辑值增大，向右拖拽逻辑值减小。
+      final sliderCenter = tester.getCenter(
+        find.byKey(const Key('shared-reader-progress-slider')),
+      );
+      final dragLeft = await tester.startGesture(sliderCenter);
+      await dragLeft.moveBy(const Offset(-80, 0));
+      await dragLeft.up();
+      await tester.pump();
+      expect(ends.last, greaterThan(2));
+
+      final dragRight = await tester.startGesture(sliderCenter);
+      await dragRight.moveBy(const Offset(80, 0));
+      await dragRight.up();
+      await tester.pump();
+      expect(ends.last, lessThan(2));
+    },
+  );
+
+  testWidgets('reversed ReaderProgressControl preserves custom icons', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _buildProgress(
+        config: ReaderProgressConfig(
+          current: 1,
+          total: 5,
+          reversed: true,
+          previousIcon: Icons.arrow_back,
+          nextIcon: Icons.downloading_outlined,
+          onChanged: (_) {},
+          onChangeEnd: (_) {},
+        ),
+      ),
+    );
+
+    expect(find.byIcon(Icons.arrow_back), findsOneWidget);
+    expect(find.byIcon(Icons.downloading_outlined), findsOneWidget);
+  });
 }
 
 Widget _buildProgress({

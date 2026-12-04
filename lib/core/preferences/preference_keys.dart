@@ -93,6 +93,11 @@ abstract final class PreferenceKeys {
     PreferenceKeyNames.readerHardwarePageKeys,
   );
 
+  /// 阅读器硬件键翻页方向策略，漫画与小说阅读器共用。
+  static const readerHardwarePageKeyDirection = PreferenceKey<String>(
+    PreferenceKeyNames.readerHardwarePageKeyDirection,
+  );
+
   /// 阅读器沉浸全屏（隐藏状态栏与底部导航条）开关，漫画与小说阅读器共用。
   static const readerImmersiveFullscreen = PreferenceKey<bool>(
     PreferenceKeyNames.readerImmersiveFullscreen,

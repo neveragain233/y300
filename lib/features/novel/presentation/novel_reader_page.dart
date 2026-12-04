@@ -269,59 +269,58 @@ class _NovelReaderPageState extends ConsumerState<_NovelReaderContent>
   /// 硬件键路由只用它决定是否显示/启用翻页入口，实际翻页仍走 [pageUp]；
   /// 状态未知（分页数未定、滚动未附着）时返回 false。
   @override
-  bool get canPageUp => _canPage(backward: true);
+  bool get canPageUp => _canPage(HardwarePageKeyDirection.previous);
 
   @override
-  bool get canPageDown => _canPage(backward: false);
+  bool get canPageDown => _canPage(HardwarePageKeyDirection.next);
 
-  bool _canPage({required bool backward}) {
-    if (!mounted) {
-      return false;
-    }
+  bool _resolveHardwareKeyBackward(
+    NovelReaderViewState current,
+    HardwarePageKeyDirection direction,
+  ) {
+    final mode =
+        ref.read(hardwarePageKeyDirectionModeProvider).value ??
+        HardwarePageKeyDirectionMode.fixed;
+    return !resolveHardwarePageKeyForward(
+      direction: direction,
+      mode: mode,
+      isRtlReadingMode:
+          current.preferences.flowMode == NovelReaderFlowMode.pagedRtl,
+    );
+  }
+
+  bool _canPage(HardwarePageKeyDirection direction) {
+    if (!mounted) return false;
     final current = ref
         .read(novelReaderControllerProvider(_args))
         .asData
         ?.value;
-    if (current == null || current.transition != null) {
-      return false;
-    }
+    if (current == null || current.transition != null) return false;
+    final backward = _resolveHardwareKeyBackward(current, direction);
     if (current.preferences.flowMode == NovelReaderFlowMode.vertical) {
-      if (!_scrollController.hasClients) {
-        return false;
-      }
-      final position = _scrollController.position;
-      if (!position.hasContentDimensions || !position.hasViewportDimension) {
-        return false;
-      }
+      if (!_scrollController.hasClients) return false;
+      final p = _scrollController.position;
+      if (!p.hasContentDimensions || !p.hasViewportDimension) return false;
       return backward
-          ? position.pixels > position.minScrollExtent + _pageEdgeTolerance
-          : position.pixels < position.maxScrollExtent - _pageEdgeTolerance;
+          ? p.pixels > p.minScrollExtent + _pageEdgeTolerance
+          : p.pixels < p.maxScrollExtent - _pageEdgeTolerance;
     }
-    final position = _pagedPosition;
-    if (position == null ||
-        !position.isPageCountFinal ||
-        position.episodeId != current.currentEpisode.episodeId) {
-      return false;
-    }
-    return backward
-        ? position.pageIndex > 0
-        : position.pageIndex < position.pageCount - 1;
+    final pos = _pagedPosition;
+    if (pos == null || !pos.isPageCountFinal) return false;
+    if (pos.episodeId != current.currentEpisode.episodeId) return false;
+    return backward ? pos.pageIndex > 0 : pos.pageIndex < pos.pageCount - 1;
   }
 
   static const double _pageEdgeTolerance = 0.5;
 
   void _onHardwarePageKey(HardwarePageKeyDirection direction) {
-    if (!mounted) {
-      return;
-    }
+    if (!mounted) return;
     final current = ref
         .read(novelReaderControllerProvider(_args))
         .asData
         ?.value;
-    if (current == null || current.transition != null) {
-      return;
-    }
-    final backward = direction == HardwarePageKeyDirection.previous;
+    if (current == null || current.transition != null) return;
+    final backward = _resolveHardwareKeyBackward(current, direction);
     if (current.preferences.flowMode == NovelReaderFlowMode.vertical) {
       _turnVerticalByTap(backward: backward);
       return;
@@ -400,6 +399,7 @@ class _NovelReaderPageState extends ConsumerState<_NovelReaderContent>
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(hardwarePageKeyDirectionModeProvider);
     final readerProvider = novelReaderControllerProvider(_args);
     ref.listen(readerProvider, (previous, next) {
       if (previous?.asData?.value.readingAuthorityRevision !=
@@ -1209,6 +1209,7 @@ class _NovelReaderPageState extends ConsumerState<_NovelReaderContent>
       trailingLabel: isFinal ? '$total' : l10n.novelPageCountPending,
       sliderEnabled: isFinal,
       interactionLocked: isLocked,
+      reversed: viewState.preferences.flowMode == NovelReaderFlowMode.pagedRtl,
       previousEnabled: viewState.hasPreviousEpisode && !isLocked,
       nextEnabled: viewState.hasNextEpisode && !isLocked,
       onPrevious: onPrevious,

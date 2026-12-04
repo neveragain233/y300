@@ -5,6 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// 掌阅 SmartOS 墨水屏翻页水波纹的速度档位。
 enum EInkRippleSpeed { slow, standard, fast }
 
+/// 将逻辑翻页方向换算为墨水屏 EPDC 水波纹物理方向。
+///
+/// 左到右模式下下一页为 true（右向左扫过）；从右到左模式下视觉轴线翻转，
+/// 下一页改为 false（左向右扫过）、上一页改为 true（右向左扫过）。
+bool resolveEInkPageRippleForward({
+  required bool forward,
+  required bool reverse,
+}) => reverse ? !forward : forward;
+
 /// 翻页水波纹的宿主能力。
 ///
 /// 掌阅机型由宿主反射调用 `android.eink.EPDCDevice`，把下一次屏幕提交按水波

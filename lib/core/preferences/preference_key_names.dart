@@ -8,6 +8,8 @@ abstract final class PreferenceKeyNames {
   static const appAppearanceSnapshotV1 = 'app.appearance.snapshot.v1';
   static const appThemeFamily = 'app_theme_family';
   static const readerHardwarePageKeys = 'reader_hardware_page_keys';
+  static const readerHardwarePageKeyDirection =
+      'reader_hardware_page_key_direction';
   static const readerImmersiveFullscreen = 'reader_immersive_fullscreen';
   static const readerBoldFont = 'reader_bold_font';
   static const appThemePreference = 'app_theme_preference';

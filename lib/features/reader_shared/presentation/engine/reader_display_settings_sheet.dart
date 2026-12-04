@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:y300/core/eink/eink_hardware_page_keys.dart';
 import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/features/library_shared/presentation/reader/reader.dart';
 import 'package:y300/features/reader_shared/domain/reader_preferences/reader_preferences.dart';
@@ -29,6 +30,8 @@ class ReaderDisplaySettingsSheet extends StatelessWidget {
     this.pagedCanvasColor,
     this.hardwarePageKeysEnabled = false,
     this.onHardwarePageKeysChanged,
+    this.hardwarePageKeyDirectionMode = HardwarePageKeyDirectionMode.fixed,
+    this.onHardwarePageKeyDirectionModeChanged,
     this.fullscreenEnabled = true,
     this.onFullscreenChanged,
     this.extraReadingSettings = const <Widget>[],
@@ -55,6 +58,11 @@ class ReaderDisplaySettingsSheet extends StatelessWidget {
   final bool hardwarePageKeysEnabled;
   final ValueChanged<bool>? onHardwarePageKeysChanged;
 
+  /// 硬件翻页键方向策略；持久化由上层阅读器负责。
+  final HardwarePageKeyDirectionMode hardwarePageKeyDirectionMode;
+  final ValueChanged<HardwarePageKeyDirectionMode>?
+  onHardwarePageKeyDirectionModeChanged;
+
   /// 沉浸全屏阅读开关；持久化由上层阅读器负责。
   final bool fullscreenEnabled;
   final ValueChanged<bool>? onFullscreenChanged;
@@ -80,6 +88,9 @@ class ReaderDisplaySettingsSheet extends StatelessWidget {
       pagedCanvasColor: pagedCanvasColor,
       hardwarePageKeysEnabled: hardwarePageKeysEnabled,
       onHardwarePageKeysChanged: onHardwarePageKeysChanged,
+      hardwarePageKeyDirectionMode: hardwarePageKeyDirectionMode,
+      onHardwarePageKeyDirectionModeChanged:
+          onHardwarePageKeyDirectionModeChanged,
       fullscreenEnabled: fullscreenEnabled,
       onFullscreenChanged: onFullscreenChanged,
       extraReadingSettings: extraReadingSettings,
@@ -188,6 +199,8 @@ class _ReaderDisplaySettingsContent extends StatefulWidget {
     required this.pagedCanvasColor,
     required this.hardwarePageKeysEnabled,
     required this.onHardwarePageKeysChanged,
+    required this.hardwarePageKeyDirectionMode,
+    required this.onHardwarePageKeyDirectionModeChanged,
     required this.fullscreenEnabled,
     required this.onFullscreenChanged,
     required this.extraReadingSettings,
@@ -207,6 +220,9 @@ class _ReaderDisplaySettingsContent extends StatefulWidget {
   final Color? pagedCanvasColor;
   final bool hardwarePageKeysEnabled;
   final ValueChanged<bool>? onHardwarePageKeysChanged;
+  final HardwarePageKeyDirectionMode hardwarePageKeyDirectionMode;
+  final ValueChanged<HardwarePageKeyDirectionMode>?
+  onHardwarePageKeyDirectionModeChanged;
   final bool fullscreenEnabled;
   final ValueChanged<bool>? onFullscreenChanged;
   final List<Widget> extraReadingSettings;
@@ -221,6 +237,7 @@ class _ReaderDisplaySettingsContentState
     extends State<_ReaderDisplaySettingsContent> {
   late ReaderPreferences _current;
   late bool _hardwarePageKeysEnabled;
+  late HardwarePageKeyDirectionMode _hardwarePageKeyDirectionMode;
   late bool _fullscreenEnabled;
 
   @override
@@ -228,6 +245,7 @@ class _ReaderDisplaySettingsContentState
     super.initState();
     _current = widget.preferences;
     _hardwarePageKeysEnabled = widget.hardwarePageKeysEnabled;
+    _hardwarePageKeyDirectionMode = widget.hardwarePageKeyDirectionMode;
     _fullscreenEnabled = widget.fullscreenEnabled;
   }
 
@@ -239,6 +257,10 @@ class _ReaderDisplaySettingsContentState
     }
     if (oldWidget.hardwarePageKeysEnabled != widget.hardwarePageKeysEnabled) {
       _hardwarePageKeysEnabled = widget.hardwarePageKeysEnabled;
+    }
+    if (oldWidget.hardwarePageKeyDirectionMode !=
+        widget.hardwarePageKeyDirectionMode) {
+      _hardwarePageKeyDirectionMode = widget.hardwarePageKeyDirectionMode;
     }
     if (oldWidget.fullscreenEnabled != widget.fullscreenEnabled) {
       _fullscreenEnabled = widget.fullscreenEnabled;
@@ -436,6 +458,28 @@ class _ReaderDisplaySettingsContentState
                   setState(() => _hardwarePageKeysEnabled = value);
                   widget.onHardwarePageKeysChanged!(value);
                 },
+        ),
+        ReaderOptionRow<HardwarePageKeyDirectionMode>(
+          key: const Key('comic-reader-hardware-page-key-direction-control'),
+          label: l10n.readerHardwarePageKeyDirection,
+          value: _hardwarePageKeyDirectionMode,
+          enabled:
+              _hardwarePageKeysEnabled &&
+              widget.onHardwarePageKeyDirectionModeChanged != null,
+          options: [
+            (
+              HardwarePageKeyDirectionMode.fixed,
+              l10n.readerHardwarePageKeyDirectionFixed,
+            ),
+            (
+              HardwarePageKeyDirectionMode.followReadingMode,
+              l10n.readerHardwarePageKeyDirectionFollowMode,
+            ),
+          ],
+          onChanged: (value) {
+            setState(() => _hardwarePageKeyDirectionMode = value);
+            widget.onHardwarePageKeyDirectionModeChanged?.call(value);
+          },
         ),
         ...widget.extraReadingSettings,
       ],

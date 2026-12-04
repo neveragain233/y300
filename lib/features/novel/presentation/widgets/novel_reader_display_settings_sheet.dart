@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:y300/core/eink/eink_hardware_page_keys.dart';
 import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/features/fonts/fonts.dart';
 import 'package:y300/features/library_shared/presentation/reader/reader.dart';
@@ -342,19 +343,51 @@ class _NovelReaderDisplaySettingsSheetState
       Consumer(
         builder: (context, ref, _) {
           final enabled = ref.watch(hardwarePageKeysEnabledProvider);
-          return AppSwitchRow(
-            switchKey: const Key('novel-reader-hardware-page-keys-switch'),
-            title: l10n.readerHardwarePageKeys,
-            value: enabled.value ?? false,
-            onChanged: enabled.value == null
-                ? null
-                : (value) {
-                    unawaited(
-                      ref
-                          .read(hardwarePageKeysEnabledProvider.notifier)
-                          .setEnabled(value),
-                    );
-                  },
+          final directionMode = ref.watch(hardwarePageKeyDirectionModeProvider);
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppSwitchRow(
+                switchKey: const Key('novel-reader-hardware-page-keys-switch'),
+                title: l10n.readerHardwarePageKeys,
+                value: enabled.value ?? false,
+                onChanged: enabled.value == null
+                    ? null
+                    : (value) {
+                        unawaited(
+                          ref
+                              .read(hardwarePageKeysEnabledProvider.notifier)
+                              .setEnabled(value),
+                        );
+                      },
+              ),
+              ReaderOptionRow<HardwarePageKeyDirectionMode>(
+                key: const Key(
+                  'novel-reader-hardware-page-key-direction-control',
+                ),
+                label: l10n.readerHardwarePageKeyDirection,
+                value:
+                    directionMode.value ?? HardwarePageKeyDirectionMode.fixed,
+                enabled: (enabled.value ?? false) && directionMode.hasValue,
+                options: [
+                  (
+                    HardwarePageKeyDirectionMode.fixed,
+                    l10n.readerHardwarePageKeyDirectionFixed,
+                  ),
+                  (
+                    HardwarePageKeyDirectionMode.followReadingMode,
+                    l10n.readerHardwarePageKeyDirectionFollowMode,
+                  ),
+                ],
+                onChanged: (value) {
+                  unawaited(
+                    ref
+                        .read(hardwarePageKeyDirectionModeProvider.notifier)
+                        .setMode(value),
+                  );
+                },
+              ),
+            ],
           );
         },
       ),

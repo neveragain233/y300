@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:y300/core/eink/eink_hardware_page_keys.dart';
 import 'package:y300/core/eink/eink_mode_scope.dart';
+import 'package:y300/features/reader_shared/presentation/reader_preferences/hardware_page_keys_provider.dart';
 import 'package:y300/features/fonts/fonts.dart';
 import 'package:y300/features/fonts/domain/repositories/font_library_repository.dart';
 import 'package:y300/features/fonts/domain/services/font_import_picker.dart';
@@ -355,6 +357,51 @@ void main() {
       findsNothing,
     );
   });
+
+  testWidgets(
+    'novel hardware page key direction control is gated and persists mode',
+    (tester) async {
+      await _pump(
+        tester,
+        service: service,
+        onChanged: (_) {},
+        buildSheet: () => NovelReaderDisplaySettingsSheet(
+          initialTab: ReaderDisplayTab.reading,
+          initialPreferences: NovelReaderPreferences.defaults(),
+          onPreferencesChanged: (_) {},
+        ),
+      );
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(NovelReaderDisplaySettingsSheet)),
+      );
+      await container.read(hardwarePageKeysEnabledProvider.future);
+      await container.read(hardwarePageKeyDirectionModeProvider.future);
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('随模式变化'));
+      await tester.tap(find.text('随模式变化'));
+      await tester.pumpAndSettle();
+      expect(
+        container.read(hardwarePageKeyDirectionModeProvider).value,
+        HardwarePageKeyDirectionMode.fixed,
+      );
+
+      final switchFinder = find.byKey(
+        const Key('novel-reader-hardware-page-keys-switch'),
+      );
+      await tester.ensureVisible(switchFinder);
+      await tester.tap(switchFinder);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('随模式变化'));
+      await tester.tap(find.text('随模式变化'));
+      await tester.pumpAndSettle();
+      expect(
+        container.read(hardwarePageKeyDirectionModeProvider).value,
+        HardwarePageKeyDirectionMode.followReadingMode,
+      );
+    },
+  );
 }
 
 Future<void> _pump(

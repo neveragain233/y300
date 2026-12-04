@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:y300/core/eink/eink_mode_scope.dart';
+import 'package:y300/core/eink/eink_page_ripple.dart';
 import 'package:y300/core/motion/app_motion.dart';
 import 'package:y300/features/novel/data/models/novel_models.dart';
 import 'package:y300/features/novel/domain/models/novel_reader_document.dart';
@@ -2117,6 +2118,15 @@ class _NovelReaderPagedPageViewState extends State<_NovelReaderPagedPageView> {
     _resetChapterTurnTracking();
   }
 
+  bool _resolveEInkRippleForward({required bool logicalForward}) {
+    final physicalReverse =
+        widget.reverse != (Directionality.of(context) == TextDirection.rtl);
+    return resolveEInkPageRippleForward(
+      forward: logicalForward,
+      reverse: physicalReverse,
+    );
+  }
+
   Future<void> _animateTapTurnToPage(
     int target, {
     bool confirmOnArrival = false,
@@ -2129,7 +2139,9 @@ class _NovelReaderPagedPageViewState extends State<_NovelReaderPagedPageView> {
         if (EInkModeScope.of(context) &&
             target != _currentPage &&
             widget.onBeforeEInkPageJump != null) {
-          await widget.onBeforeEInkPageJump!(target > _currentPage);
+          await widget.onBeforeEInkPageJump!(
+            _resolveEInkRippleForward(logicalForward: target > _currentPage),
+          );
           if (!mounted ||
               !identical(_tapTurnAnimationIdentity, identity) ||
               !_pageController.hasClients ||
@@ -2219,7 +2231,9 @@ class _NovelReaderPagedPageViewState extends State<_NovelReaderPagedPageView> {
     required int token,
     required int generation,
   }) async {
-    await widget.onBeforeEInkPageJump?.call(index > _currentPage);
+    await widget.onBeforeEInkPageJump?.call(
+      _resolveEInkRippleForward(logicalForward: index > _currentPage),
+    );
     if (!mounted ||
         widget.requestGeneration != generation ||
         _eInkJumpToken != token ||

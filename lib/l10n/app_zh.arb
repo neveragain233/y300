@@ -4443,6 +4443,11 @@
   "threadControlsGroupScrolling": "滚动",
   "readerHardwarePageKeys": "硬件键翻页",
   "readerHardwarePageKeysSubtitle": "使用音量键或侧边翻页键翻页，仅在阅读器与看帖页生效",
+  "readerHardwarePageKeyDirection": "翻页键方向",
+  "readerHardwarePageKeyDirectionFixed": "保持不变",
+  "readerHardwarePageKeyDirectionFollowMode": "随模式变化",
+  "readerHardwarePageKeyDirectionFixedSubtitle": "保持不变（上键上一页，下键下一页）",
+  "readerHardwarePageKeyDirectionFollowModeSubtitle": "随模式变化（从右到左时上键下一页，下键上一页）",
   "readerImmersiveFullscreen": "沉浸全屏阅读",
   "readerImmersiveFullscreenSubtitle": "隐藏状态栏与底部导航条，仅在阅读器内生效",
   "appearanceTextSectionTitle": "文字",
@@ -4478,8 +4483,8 @@
   "eInkCornerButtonsSubtitle": "在列表与看帖页右下角显示上/下翻页键；带实体翻页键的设备可关闭",
   "eInkVerticalSwipeTitle": "纵向轻划离散翻页",
   "eInkVerticalSwipeSubtitle": "在列表中上下轻划直接整屏翻页，减少低刷屏拖影；顶部下拉仍可刷新",
-  "settingsSearchSummaryEInk": "墨水屏模式、翻页按钮、边缘点击、纵向轻划与硬件键",
-  "settingsSearchKeywordsEInk": "墨水屏 eink 电子书 电纸书 翻页按钮 右下角 边缘点击 纵向轻划 离散 硬件键 音量键 动画 玻璃 灰度",
+  "settingsSearchSummaryEInk": "墨水屏模式、翻页按钮、边缘点击、纵向轻划、硬件键与翻页键方向",
+  "settingsSearchKeywordsEInk": "墨水屏 eink 电子书 电纸书 翻页按钮 右下角 边缘点击 纵向轻划 离散 硬件键 音量键 翻页键方向 随模式变化 从右到左 反转 动画 玻璃 灰度",
   "readerStepperDecrease": "减小{label}",
   "@readerStepperDecrease": {
     "placeholders": {

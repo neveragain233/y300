@@ -308,32 +308,26 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
   /// 供角标与边缘步进判断是否还有上一屏；硬件键仲裁不读这两个 getter，
   /// 因此状态未知时返回 false 只会隐藏禁用态控件，不会吞掉按键。
   @override
-  bool get canPageUp {
-    final preferences = _lastKnownReaderPreferences;
-    if (!mounted || preferences == null) {
-      return false;
-    }
-    if (_readerMode(preferences) == ContinuousImageReaderMode.vertical) {
-      return _canScrollVertically(-1);
-    }
-    final page = _currentPagedPage();
-    return page != null && page > 0;
-  }
+  bool get canPageUp => _canPage(HardwarePageKeyDirection.previous);
 
   @override
-  bool get canPageDown {
+  bool get canPageDown => _canPage(HardwarePageKeyDirection.next);
+
+  bool _canPage(HardwarePageKeyDirection direction) {
     final preferences = _lastKnownReaderPreferences;
-    if (!mounted || preferences == null) {
-      return false;
-    }
-    if (_readerMode(preferences) == ContinuousImageReaderMode.vertical) {
-      return _canScrollVertically(1);
-    }
-    final page = _currentPagedPage();
-    if (page == null) {
-      return false;
-    }
-    return page < _pagedPageCount(_lastKnownImageTotal) - 1;
+    if (!mounted || preferences == null) return false;
+    return canImageReaderHardwarePage(
+      direction: direction,
+      directionMode:
+          ref.read(hardwarePageKeyDirectionModeProvider).value ??
+          HardwarePageKeyDirectionMode.fixed,
+      preferences: preferences,
+      isVertical:
+          _readerMode(preferences) == ContinuousImageReaderMode.vertical,
+      scrollController: _scrollController,
+      currentPagedPage: _currentPagedPage,
+      pagedPageCount: _pagedPageCount(_lastKnownImageTotal),
+    );
   }
 
   /// 横向当前页码；内容尚未就绪或页码不可用时返回 null。
@@ -356,22 +350,6 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
     ).clamp(0, pageCount - 1).toInt();
   }
 
-  /// 滚动模式按当前位置判断；视口尚未布局或没有可滚动距离时为 false。
-  bool _canScrollVertically(int direction) {
-    if (!_scrollController.hasClients) {
-      return false;
-    }
-    final position = _scrollController.position;
-    if (!position.hasContentDimensions || !position.hasViewportDimension) {
-      return false;
-    }
-    const epsilon = 0.5;
-    if (direction < 0) {
-      return position.pixels > position.minScrollExtent + epsilon;
-    }
-    return position.pixels < position.maxScrollExtent - epsilon;
-  }
-
   void _onHardwarePageKey(HardwarePageKeyDirection direction) {
     if (!mounted) {
       return;
@@ -380,13 +358,20 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
     if (preferences != null &&
         _readerMode(preferences) == ContinuousImageReaderMode.vertical) {
       if (direction == HardwarePageKeyDirection.previous &&
-          !_canScrollVertically(-1)) {
+          !canScrollImageReaderVertically(_scrollController, -1)) {
         _requestPreviousChapter();
       }
       return;
     }
+    final directionMode =
+        ref.read(hardwarePageKeyDirectionModeProvider).value ??
+        HardwarePageKeyDirectionMode.fixed;
     _turnPage(
-      forward: direction == HardwarePageKeyDirection.next,
+      forward: resolveImageReaderHardwareKeyForward(
+        direction: direction,
+        directionMode: directionMode,
+        preferences: preferences,
+      ),
       total: _lastKnownImageTotal,
     );
   }
@@ -441,6 +426,7 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
     final preferences = preferencesState.value ?? ReaderPreferences.defaults();
     final fullscreenEnabled =
         ref.watch(readerFullscreenEnabledProvider).value ?? true;
+    ref.watch(hardwarePageKeyDirectionModeProvider);
     final mode = _readerMode(preferences);
     final content = _capability.content;
     final background = _backgroundColor(preferences);
@@ -3206,6 +3192,9 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
     );
     final fullscreenEnabled =
         ref.read(readerFullscreenEnabledProvider).value ?? true;
+    final keyDirectionMode =
+        ref.read(hardwarePageKeyDirectionModeProvider).value ??
+        HardwarePageKeyDirectionMode.fixed;
     if (mounted) {
       setState(() => _displaySettingsOpen = true);
     }
@@ -3238,6 +3227,12 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
             ref
                 .read(hardwarePageKeysEnabledProvider.notifier)
                 .setEnabled(value),
+          ),
+          hardwarePageKeyDirectionMode: keyDirectionMode,
+          onHardwarePageKeyDirectionModeChanged: (value) => unawaited(
+            ref
+                .read(hardwarePageKeyDirectionModeProvider.notifier)
+                .setMode(value),
           ),
           fullscreenEnabled: fullscreenEnabled,
           onFullscreenChanged: (value) => unawaited(
@@ -3497,6 +3492,7 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
         previousEnabled: nav?.hasPrevious ?? false,
         nextEnabled: nav?.hasNext ?? false,
         interactionLocked: _isSliderCommitInFlight,
+        reversed: preferences.readerMode == ReaderModePreference.rtl,
         onPrevious: nav?.onPrevious,
         onNext: nav?.onNext,
         onChangeStart: (value) => _onProgressChangeStart(value, total),
