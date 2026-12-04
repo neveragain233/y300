@@ -98,6 +98,9 @@ val flutterTargetAbis = providers.gradleProperty("target-platform").orNull
     }?.toSet().orEmpty()
 androidComponents {
     onVariants { variant ->
+        if (variant.buildType == "release") {
+            variant.packaging.jniLibs.useLegacyPackaging.set(true)
+        }
         val allowed = if (variant.buildType == "release") setOf("arm64-v8a") else flutterTargetAbis
         if (allowed.isNotEmpty()) {
             variant.packaging.jniLibs.excludes.addAll(

@@ -87,7 +87,6 @@ dependencies:
   flutter_open_chinese_convert: ^1.0.0
   animated_flip_counter: ^0.3.4
   flutter_quill: ^11.6.0
-  font_awesome_flutter: ^11.0.0
   dynamic_color: ^1.8.1
 
 dev_dependencies:

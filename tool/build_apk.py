@@ -267,15 +267,19 @@ def build_release(root, tools, version_name, version_code, record_dir, now):
             key=lambda path: package_info(path, tools, root)[0]["versionCode"],
         )
         expected["certificateSha256"] = certificate_sha256(latest_previous, tools, root)
+    symbols_dir = record_dir / "symbols"
+    symbols_dir.mkdir(parents=True, exist_ok=True)
     metadata = {
         "startedAt": now.isoformat(), "versionName": version_name,
         "versionCode": version_code, "applicationId": app_id,
         "buildMode": BUILD_MODE, "entrypoint": "lib/main.dart",
+        "symbolsDir": str(symbols_dir),
         "gitHead": capture(["git", "rev-parse", "HEAD"], root).strip(),
         "includesUncommittedChanges": bool(capture(["git", "status", "--porcelain"], root).strip()),
     }
     command = [
         "flutter", "build", "apk", "--release", "--no-pub", "--target-platform", "android-arm64",
+        "--obfuscate", "--split-debug-info", str(symbols_dir),
         "--build-name", version_name, "--build-number", str(version_code), "-t", "lib/main.dart",
     ]
     log_path = record_dir / "build.log"

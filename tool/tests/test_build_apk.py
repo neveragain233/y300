@@ -36,12 +36,15 @@ class BuildApkTests(unittest.TestCase):
             old.write_bytes(b"previous-good")
 
             def flutter_build(command, **kwargs):
+                symbols_dir = command[command.index("--split-debug-info") + 1]
                 self.assertEqual(command, [
                     "flutter", "build", "apk", "--release", "--no-pub",
                     "--target-platform", "android-arm64",
+                    "--obfuscate", "--split-debug-info", symbols_dir,
                     "--build-name", "2.0.0",
                     "--build-number", "86", "-t", "lib/main.dart",
                 ])
+                self.assertTrue(Path(symbols_dir).is_dir())
                 self.assertTrue(old.exists())
                 (output_dir / "app-release.apk").write_bytes(b"new-good")
 
