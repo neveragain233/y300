@@ -29,30 +29,7 @@ class ThreadLoadMoreSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    if (isLoadingMore) {
-      if (AppMotion.reduceMotion(context)) {
-        return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          child: Center(
-            child: Semantics(
-              liveRegion: true,
-              child: Text(
-                l10n.threadDetailPageLoading,
-                key: const Key('thread-detail-pagination-loading-text'),
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ),
-        );
-      }
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 16),
-        child: Center(child: CircularProgressIndicator()),
-      );
-    }
-
+    final reduceMotion = AppMotion.reduceMotion(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(0, 8, 0, 12),
       child: Column(
@@ -73,7 +50,9 @@ class ThreadLoadMoreSection extends StatelessWidget {
               NativePaginationButton(
                 key: const Key('thread-detail-previous-page-button'),
                 label: l10n.threadDetailPreviousPage,
-                onPressed: canLoadPrevious ? onLoadPreviousPage : null,
+                onPressed: !isLoadingMore && canLoadPrevious
+                    ? onLoadPreviousPage
+                    : null,
               ),
               Builder(
                 builder: (buttonContext) {
@@ -87,12 +66,38 @@ class ThreadLoadMoreSection extends StatelessWidget {
                           currentPage,
                           effectiveLast,
                         );
-                  return NativePaginationButton(
-                    key: const Key('thread-detail-page-label'),
-                    label: pageLabel,
-                    onPressed: onOpenPagePicker == null
-                        ? null
-                        : () => onOpenPagePicker!(buttonContext),
+                  return Semantics(
+                    value: isLoadingMore ? l10n.threadDetailPageLoading : null,
+                    liveRegion: isLoadingMore,
+                    child: NativePaginationButton(
+                      key: const Key('thread-detail-page-label'),
+                      label: pageLabel,
+                      onPressed: isLoadingMore || onOpenPagePicker == null
+                          ? null
+                          : () => onOpenPagePicker!(buttonContext),
+                      child: !isLoadingMore
+                          ? null
+                          : Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(pageLabel),
+                                const SizedBox(width: 6),
+                                if (reduceMotion)
+                                  Text(
+                                    l10n.threadDetailPageLoading,
+                                    key: const Key(
+                                      'thread-detail-pagination-loading-text',
+                                    ),
+                                  )
+                                else
+                                  const SizedBox(
+                                    width: 14,
+                                    height: 14,
+                                    child: AppProgressSpinner(strokeWidth: 1.8),
+                                  ),
+                              ],
+                            ),
+                    ),
                   );
                 },
               ),
@@ -101,7 +106,7 @@ class ThreadLoadMoreSection extends StatelessWidget {
                 label: hasMore
                     ? l10n.threadDetailNextPage
                     : l10n.threadDetailNoMore,
-                onPressed: hasMore ? onLoadNextPage : null,
+                onPressed: !isLoadingMore && hasMore ? onLoadNextPage : null,
               ),
             ],
           ),

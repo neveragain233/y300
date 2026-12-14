@@ -72,6 +72,9 @@ void main() {
       tester.element(find.byType(ThreadLoadMoreSection)),
     );
     expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(_button(tester, _previousKey).onPressed, isNull);
+    expect(_button(tester, _pageLabelKey).onPressed, isNull);
+    expect(_button(tester, _nextKey).onPressed, isNull);
     expect(find.text(l10n.threadDetailPageLoading), findsOneWidget);
   });
 }

@@ -169,7 +169,7 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(find.text(l10n.commonPage(1)), findsOneWidget);
-          expect(find.text(l10n.forumDisplayNoMore), findsOneWidget);
+          expect(find.text(l10n.commonNoMore), findsOneWidget);
           expect(tester.takeException(), isNull);
           await _save(tester, '$name-pagination');
           await tester.scrollUntilVisible(

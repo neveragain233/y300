@@ -1222,9 +1222,18 @@ void _pagingCases() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 120));
 
+      expect(
+        find.byKey(const Key('thread-detail-page-load-failed')),
+        findsOneWidget,
+      );
       expect(find.byKey(const Key('thread-post-card-keep-p5')), findsOneWidget);
       final offsetAfter = listController.offset;
       expect(offsetAfter, closeTo(offsetBefore, 40));
+
+      // Wait for transient feedback entrance -> dismiss timer -> exit animation.
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const Key('thread-detail-page-label')));
       await tester.pump();
@@ -1301,6 +1310,105 @@ void _pagingCases() {
         find.byKey(const Key('thread-detail-page-option-2')),
         findsNothing,
       );
+    },
+  );
+
+  testWidgets(
+    'page navigation transport failure shows transient snackbar and clears loadFailure on retry',
+    (tester) async {
+      final requestedPages = <int>[];
+      Completer<ApiResult<ThreadDetailData>>? retryGate;
+      final repository = _FakeThreadRepository((
+        String tid,
+        int page,
+        Map<String, String> query,
+      ) async {
+        requestedPages.add(page);
+        if (page == 2) {
+          if (retryGate != null) {
+            return retryGate.future;
+          }
+          return const ApiFailure<ThreadDetailData>(
+            ApiError(type: ApiErrorType.network, message: 'page 2 timeout'),
+          );
+        }
+        return ApiSuccess<ThreadDetailData>(
+          ThreadDetailData(
+            tid: tid,
+            fid: '33',
+            forumName: '测试版块',
+            subject: '测试主题',
+            author: 'alice',
+            replies: 20,
+            views: 100,
+            currentPage: 1,
+            perPage: 10,
+            lastPage: 2,
+            nextPageUrl: 'https://bbs.yamibo.com/thread-100-2-1.html',
+            posts: List<ThreadPost>.generate(
+              12,
+              (index) => _post(
+                pid: 'p${index + 1}',
+                author: 'user$index',
+                authorId: '${index + 1}',
+                message: '<p>第一页楼层内容 $index</p><p>填充高度段落</p>',
+                number: index + 1,
+                isFirst: index == 0,
+              ),
+            ),
+          ),
+        );
+      });
+
+      await tester.pumpWidget(_buildTestApp(repository));
+      await tester.pumpAndSettle();
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(ThreadDetailPage)),
+      );
+      const args = ThreadDetailArgs(tid: '100', subject: '测试主题');
+
+      final loadMore = find.byKey(const Key('thread-detail-load-more-button'));
+      final list = find.byKey(const Key('thread-detail-list'));
+      await tester.dragUntilVisible(loadMore, list, const Offset(0, -320));
+      await tester.pumpAndSettle();
+      final scrollable = tester.state<ScrollableState>(
+        find.descendant(of: list, matching: find.byType(Scrollable)).first,
+      );
+      final offsetBefore = scrollable.position.pixels;
+      expect(offsetBefore, greaterThan(0));
+
+      await tester.tap(loadMore);
+      await tester.pumpAndSettle();
+
+      final state = container.read(threadDetailControllerProvider(args)).value!;
+      expect(requestedPages, <int>[1, 2]);
+      expect(state.currentPage, 1);
+      expect(state.posts, hasLength(12));
+      expect(state.loadFailure, isNotNull);
+      expect(
+        find.byKey(const Key('thread-detail-page-load-failed')),
+        findsOneWidget,
+      );
+      expect(scrollable.position.pixels, closeTo(offsetBefore, 0.5));
+
+      retryGate = Completer<ApiResult<ThreadDetailData>>();
+      final retrying = container
+          .read(threadDetailControllerProvider(args).notifier)
+          .loadNextPage();
+      await tester.pump();
+      final loadingState = container
+          .read(threadDetailControllerProvider(args))
+          .value!;
+      expect(loadingState.isLoadingMore, isTrue);
+      expect(loadingState.loadFailure, isNull);
+      retryGate.complete(
+        const ApiFailure<ThreadDetailData>(
+          ApiError(type: ApiErrorType.network, message: 'page 2 timeout'),
+        ),
+      );
+      await retrying;
+      await tester.pumpAndSettle();
     },
   );
 }

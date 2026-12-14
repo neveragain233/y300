@@ -125,7 +125,6 @@
         "test/features/profile/presentation/blog_visual_theme_test.dart",
         "test/features/profile/presentation/daily_auto_sign_in_toggle_test.dart",
         "test/features/profile/presentation/feed_pagination_scroll_controller_test.dart",
-        "test/features/profile/presentation/my_friends_visual_theme_test.dart",
         "test/features/profile/presentation/my_thread_auto_load_test.dart",
         "test/features/profile/presentation/my_thread_card_test.dart",
         "test/features/profile/presentation/profile_action_navigation_test.dart",

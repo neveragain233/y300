@@ -4915,6 +4915,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get commonNextPage => '下一页';
 
   @override
+  String get commonNoMore => '没有更多';
+
+  @override
   String commonPage(int page) {
     return '第$page页';
   }
@@ -4922,6 +4925,19 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String commonPageOf(int page, int total) {
     return '第 $page / $total 页';
+  }
+
+  @override
+  String get commonJumpToPage => '跳转页码';
+
+  @override
+  String commonJumpToPageHint(int total) {
+    return '请输入 1 - $total 的页码';
+  }
+
+  @override
+  String commonJumpToPageInvalid(int total) {
+    return '请输入 1 到 $total 之间的整数';
   }
 
   @override
@@ -12291,6 +12307,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get commonNextPage => '下一頁';
 
   @override
+  String get commonNoMore => '沒有更多';
+
+  @override
   String commonPage(int page) {
     return '第$page頁';
   }
@@ -12298,6 +12317,19 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String commonPageOf(int page, int total) {
     return '第 $page / $total 頁';
+  }
+
+  @override
+  String get commonJumpToPage => '跳轉頁碼';
+
+  @override
+  String commonJumpToPageHint(int total) {
+    return '請輸入 1 - $total 的頁碼';
+  }
+
+  @override
+  String commonJumpToPageInvalid(int total) {
+    return '請輸入 1 到 $total 之間的整數';
   }
 
   @override

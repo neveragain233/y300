@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yamibo_forum_client/yamibo_forum_client_contracts.dart';
 import 'package:y300/app/theme/app_theme_semantics.dart';
+import 'package:y300/core/motion/app_motion.dart';
 import 'package:y300/core/network/yamibo_forum_transport_providers.dart';
 import 'package:y300/features/profile/data/providers/friend_read_providers.dart';
 import 'package:y300/features/profile/presentation/blog/blog_read_view.dart';
@@ -15,7 +16,6 @@ import 'package:y300/features/profile/presentation/friends/friend_list_row.dart'
 import 'package:y300/features/profile/presentation/friends/friend_read_status.dart';
 import 'package:y300/features/profile/presentation/friends/my_friends_controller.dart';
 import 'package:y300/features/profile/presentation/friends/my_friends_scope_pager.dart';
-import 'package:y300/features/profile/presentation/widgets/feed_pagination_scroll_controller.dart';
 import 'package:y300/features/auth/application/verified_session_owner.dart';
 import 'package:y300/l10n/app_localizations.dart';
 import 'package:y300/shared/widgets/app_status_views.dart';
@@ -24,6 +24,7 @@ import 'package:y300/shared/widgets/app_popup_menu.dart';
 import 'package:y300/shared/services/localized_error_summary.dart';
 import 'package:y300/shared/widgets/app_confirm_dialog.dart';
 import 'package:y300/shared/widgets/app_page_app_bar.dart';
+import 'package:y300/shared/widgets/feed_pagination_scroll_controller.dart';
 import 'package:y300/shared/widgets/forum_pull_to_refresh.dart';
 import 'package:y300/shared/widgets/native_pagination_bar.dart';
 import 'package:y300/shared/widgets/transient_feedback.dart';
@@ -386,7 +387,7 @@ class _FriendsFeedState extends State<_FriendsFeed> {
           controller.isCurrentOwner &&
           controller.value.query.scope == scope &&
           (ModalRoute.isCurrentOf(context) ?? true),
-      animate: () => !MediaQuery.disableAnimationsOf(context),
+      animate: () => !AppMotion.reduceMotion(context),
     );
   }
 
@@ -512,14 +513,19 @@ class _FriendsFeedState extends State<_FriendsFeed> {
                                       failure: state.failure,
                                       onRetry: () {
                                         if (_current(context)) {
-                                          unawaited(controller.refresh());
+                                          final failedPage = state.failedPage;
+                                          if (failedPage != null) {
+                                            unawaited(_loadPage(failedPage));
+                                          } else {
+                                            unawaited(controller.refresh());
+                                          }
                                         }
                                       },
                                     ),
                                   NativePaginationBar(
                                     currentPage: state.currentPage,
                                     lastPage: state.lastPage,
-                                    hasMore: state.canLoadNext,
+                                    hasMore: state.hasMore,
                                     canLoadPrevious: state.canLoadPrevious,
                                     isLoading:
                                         state.isLoading || state.isRemoving,
@@ -545,7 +551,9 @@ class _FriendsFeedState extends State<_FriendsFeed> {
                                     currentLabel: l10n.commonPage(
                                       state.currentPage,
                                     ),
-                                    nextLabel: l10n.commonNextPage,
+                                    nextLabel: state.hasMore
+                                        ? l10n.commonNextPage
+                                        : l10n.commonNoMore,
                                     previousButtonKey: const Key(
                                       'my-friends-page-previous',
                                     ),

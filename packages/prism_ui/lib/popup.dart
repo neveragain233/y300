@@ -2059,6 +2059,7 @@ class PopupMenu extends StatefulWidget {
     this.onWillSelect,
   }) : itemCount = null,
        itemBuilder = null,
+       headerItem = null,
        checkedIndex = null,
        widthSampleLabels = const <String>[];
 
@@ -2069,6 +2070,7 @@ class PopupMenu extends StatefulWidget {
     super.key,
     required int this.itemCount,
     required PopupMenuItem Function(int index) this.itemBuilder,
+    this.headerItem,
     this.checkedIndex,
     int this.maxVisibleItems = _defaultMaxVisibleItems,
     this.widthSampleLabels = const <String>[],
@@ -2080,6 +2082,9 @@ class PopupMenu extends StatefulWidget {
   final List<PopupMenuItem> items;
   final int? itemCount;
   final PopupMenuItem Function(int index)? itemBuilder;
+
+  /// Optional non-scrolling item pinned above a lazily built list.
+  final PopupMenuItem? headerItem;
   final int? checkedIndex;
   final List<String> widthSampleLabels;
   final double? minWidth;
@@ -2146,6 +2151,7 @@ class _Span extends Animatable<double> {
 
 class _PopupMenuState extends State<PopupMenu>
     with SingleTickerProviderStateMixin {
+  static const _pinnedHeaderIndex = -2;
   static const _headerIndex = -1;
   static const _levelWidthScale = 1.12;
   static const _levelScaleStep = 0.05;
@@ -2268,10 +2274,33 @@ class _PopupMenuState extends State<PopupMenu>
     if (level.owner != null) {
       return double.infinity;
     }
-    return 2 * _cardInset + (_maxVisibleItems + 0.5) * _rowExtentOf(context);
+    final extent = _rowExtentOf(context);
+    final headerExtra = _isBuilder && widget.headerItem != null
+        ? extent + _dividerHeight
+        : 0.0;
+    return 2 * _cardInset + headerExtra + (_maxVisibleItems + 0.5) * extent;
   }
 
   static final _labelWidths = <(String, TextStyle, TextScaler, bool), double>{};
+
+  double _measureLazyItemWidth(
+    BuildContext context,
+    PopupMenuItem item, {
+    required TextStyle root,
+    required TextScaler textScaler,
+    required bool boldText,
+  }) {
+    if (_labelWidths.length >= 1024) {
+      _labelWidths.clear();
+    }
+    final label = _labelWidths[(item.label, root, textScaler, boldText)] ??=
+        EmojiText.widthOf(context, item.label, root);
+    final checked = item.checked == true;
+    return (checked ? _itemArrowPadding : _itemPadding).horizontal +
+        (item.glyph != null || item.leading != null ? _itemIconSize + 12 : 0) +
+        label +
+        (checked ? 8 + _submenuArrowSize : 0);
+  }
 
   /// What the rows would take at their intrinsic width, measured from the
   /// labels as the rows lay them out.
@@ -2287,6 +2316,18 @@ class _PopupMenuState extends State<PopupMenu>
     final limit = maxCardWidth - 2 * _cardInset;
     var width = 0.0;
     if (_isBuilder) {
+      if (widget.headerItem case final headerItem?) {
+        width = math.max(
+          width,
+          _measureLazyItemWidth(
+            context,
+            headerItem,
+            root: root,
+            textScaler: textScaler,
+            boldText: boldText,
+          ),
+        );
+      }
       for (final text in widget.widthSampleLabels) {
         if (_labelWidths.length >= 1024) {
           _labelWidths.clear();
@@ -2303,19 +2344,13 @@ class _PopupMenuState extends State<PopupMenu>
       return width;
     }
     for (final item in items) {
-      if (_labelWidths.length >= 1024) {
-        _labelWidths.clear();
-      }
-      final label = _labelWidths[(item.label, root, textScaler, boldText)] ??=
-          EmojiText.widthOf(context, item.label, root);
-      final checked = item.checked == true;
-      final row =
-          (checked ? _itemArrowPadding : _itemPadding).horizontal +
-          (item.glyph != null || item.leading != null
-              ? _itemIconSize + 12
-              : 0) +
-          label +
-          (checked ? 8 + _submenuArrowSize : 0);
+      final row = _measureLazyItemWidth(
+        context,
+        item,
+        root: root,
+        textScaler: textScaler,
+        boldText: boldText,
+      );
       width = math.max(width, row);
       if (width >= limit) {
         break;
@@ -2329,7 +2364,7 @@ class _PopupMenuState extends State<PopupMenu>
     final count = _isBuilder ? widget.itemCount! : items.length;
     final extent = _rowExtentOf(context);
     final visible = _maxVisibleItems;
-    final height = math.min(count, visible + 0.5) * extent;
+    final listHeight = math.min(count, visible + 0.5) * extent;
     final controller = _lazyController ??= () {
       final checked = _isBuilder
           ? (widget.checkedIndex ?? -1)
@@ -2338,27 +2373,41 @@ class _PopupMenuState extends State<PopupMenu>
       return ScrollController(
         initialScrollOffset: ((checked - visible ~/ 2) * extent).clamp(
           0.0,
-          math.max(0.0, count * extent - height),
+          math.max(0.0, count * extent - listHeight),
         ),
       );
     }();
     final itemBuilder = widget.itemBuilder;
+    final width = _lazyWidthOf(context, items);
+    final listView = ListView.builder(
+      key: widget.listKey,
+      controller: controller,
+      padding: EdgeInsets.zero,
+      physics: const ClampingScrollPhysics(),
+      itemExtent: extent,
+      itemCount: count,
+      itemBuilder: (context, index) => _buildItem(
+        context,
+        itemBuilder != null ? itemBuilder(index) : items[index],
+        index,
+        active: true,
+      ),
+    );
+    final headerItem = _isBuilder ? widget.headerItem : null;
+    if (headerItem == null) {
+      return SizedBox(width: width, height: listHeight, child: listView);
+    }
     return SizedBox(
-      width: _lazyWidthOf(context, items),
-      height: height,
-      child: ListView.builder(
-        key: widget.listKey,
-        controller: controller,
-        padding: EdgeInsets.zero,
-        physics: const ClampingScrollPhysics(),
-        itemExtent: extent,
-        itemCount: count,
-        itemBuilder: (context, index) => _buildItem(
-          context,
-          itemBuilder != null ? itemBuilder(index) : items[index],
-          index,
-          active: true,
-        ),
+      width: width,
+      height: extent + _dividerHeight + listHeight,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _buildItem(context, headerItem, _pinnedHeaderIndex, active: true),
+          const Divider(height: _dividerHeight, thickness: 1),
+          Expanded(child: listView),
+        ],
       ),
     );
   }

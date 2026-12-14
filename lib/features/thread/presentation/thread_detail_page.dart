@@ -167,6 +167,7 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
   int _readingVisibilityRevision = 0;
   int _readingCloseRevision = 0;
   int _readingOwnerRevision = 0;
+  int _pageReturnGeneration = 0;
   bool _allowedBlockedView = false;
   bool _allowedBlacklistedAuthorView = false;
 
@@ -236,6 +237,9 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (ModalRoute.isCurrentOf(context) == false) {
+      _pageReturnGeneration++;
+    }
     _syncReadingVisibility();
     // 字体、宽度与主题变化会改变首楼标题边界，下一帧重新核对。
     _titleObserver.schedule();
@@ -399,6 +403,7 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
 
   @override
   void dispose() {
+    _pageReturnGeneration++;
     _readingCloseRevision++;
     _readingOwnerRevision++;
     WidgetsBinding.instance.removeObserver(this);
@@ -547,15 +552,31 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
     ref.listen<AsyncValue<ThreadDetailPageState>>(
       threadDetailControllerProvider(args),
       (previous, next) {
-        final previousNotice = previous?.value?.threadFavoriteNotice;
-        final nextNotice = next.value?.threadFavoriteNotice;
-        if (nextNotice == null || nextNotice == previousNotice) {
-          return;
+        final previousState = previous?.value;
+        final nextState = next.value;
+        final previousNotice = previousState?.threadFavoriteNotice;
+        final nextNotice = nextState?.threadFavoriteNotice;
+        if (nextNotice != null && nextNotice != previousNotice) {
+          showTransientSnackBar(
+            context,
+            ThreadTextResolver.actionNotice(l10n, nextNotice),
+          );
         }
-        showTransientSnackBar(
-          context,
-          ThreadTextResolver.actionNotice(l10n, nextNotice),
-        );
+        final nextFailure = nextState?.loadFailure;
+        if (nextState != null &&
+            nextState.posts.isNotEmpty &&
+            nextFailure != null &&
+            !identical(nextFailure, previousState?.loadFailure)) {
+          showTransientSnackBar(
+            context,
+            ThreadTextResolver.loadFailure(
+              l10n,
+              nextFailure.code,
+              nextFailure.detail,
+            ),
+            snackBarKey: const Key('thread-detail-page-load-failed'),
+          );
+        }
       },
     );
     final palette = ThreadDetailNativePalette.resolve(Theme.of(context));
@@ -1078,6 +1099,7 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
     if (notification is ScrollEndNotification) _floorNavigation.refresh();
     if (notification case UserScrollNotification(:final direction)) {
       if (direction != ScrollDirection.idle) {
+        _pageReturnGeneration++;
         _floorNavigation.userScrolled();
       }
     }
@@ -1484,6 +1506,7 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
         : _queryIdentityFor(beforeState);
     final observer = widget.bodyReadingObserver;
     final ownerRevision = _readingOwnerRevision;
+    final returnGeneration = ++_pageReturnGeneration;
     _cancelFloorNavigation();
     _controlsVisibility.reset();
     if (observer != null) {
@@ -1496,12 +1519,16 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
     try {
       if (!mounted || ownerRevision != _readingOwnerRevision) return;
       await action();
-      if (!mounted || ownerRevision != _readingOwnerRevision) {
+      if (!mounted ||
+          ownerRevision != _readingOwnerRevision ||
+          returnGeneration != _pageReturnGeneration ||
+          ModalRoute.isCurrentOf(context) == false) {
         return;
       }
       final afterState = ref.read(provider).value;
       if (afterState == null ||
           afterState.loadFailure != null ||
+          afterState.errorMessage != null ||
           (afterState.currentPage == beforePage &&
               _queryIdentityFor(afterState) == beforeQuery)) {
         return;
@@ -1515,6 +1542,8 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
       await WidgetsBinding.instance.endOfFrame;
       if (!mounted ||
           ownerRevision != _readingOwnerRevision ||
+          returnGeneration != _pageReturnGeneration ||
+          ModalRoute.isCurrentOf(context) == false ||
           !_scrollController.hasClients) {
         return;
       }

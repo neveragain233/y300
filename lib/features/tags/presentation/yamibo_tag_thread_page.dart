@@ -1,8 +1,14 @@
+import 'dart:async';
+
+import 'package:y300/core/motion/app_motion.dart';
+import 'package:y300/shared/widgets/feed_pagination_scroll_controller.dart';
+import 'package:y300/shared/widgets/forum_pull_to_refresh.dart';
+import 'package:y300/shared/widgets/native_pagination_bar.dart';
 import 'package:y300/shared/widgets/network_content_reveal.dart';
+import 'package:y300/shared/widgets/transient_feedback.dart';
 import 'package:flutter/material.dart';
 import 'package:y300/app/navigation/main_shell_bottom_inset.dart';
 import 'package:y300/core/eink/eink_mode_scope.dart';
-import 'package:y300/shared/widgets/app_loading_indicator.dart';
 import 'package:y300/shared/widgets/forum_thread_list_tile.dart';
 import 'package:y300/app/navigation/adaptive_detail_host.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,7 +30,6 @@ import 'package:y300/shared/services/localized_error_summary.dart';
 import 'package:y300/shared/widgets/app_page_app_bar.dart';
 import 'package:y300/shared/widgets/eink_scroll_pager.dart';
 import 'package:y300/shared/widgets/forum_native_surface.dart';
-import 'package:y300/shared/widgets/native_page_dropdown_button.dart';
 
 class YamiboTagThreadPage extends ConsumerStatefulWidget {
   const YamiboTagThreadPage({
@@ -44,10 +49,35 @@ class YamiboTagThreadPage extends ConsumerStatefulWidget {
 }
 
 class _YamiboTagThreadPageState extends ConsumerState<YamiboTagThreadPage> {
-  final ScrollController _scrollController = ScrollController();
+  final FeedPaginationScrollController _scrollController =
+      FeedPaginationScrollController();
   final Set<String> _revealedKeywordThreadIds = <String>{};
   int? _lastObservedPage;
   int? _lastKeywordRevision;
+
+  YamiboTagThreadPageArgs get _args => YamiboTagThreadPageArgs(
+    tagId: widget.tagId,
+    page: widget.page,
+    title: widget.title,
+  );
+
+  @override
+  void didUpdateWidget(covariant YamiboTagThreadPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.tagId != widget.tagId || oldWidget.page != widget.page) {
+      _scrollController.cancelReturn();
+      _revealedKeywordThreadIds.clear();
+      _lastObservedPage = null;
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (ModalRoute.isCurrentOf(context) == false) {
+      _scrollController.cancelReturn();
+    }
+  }
 
   @override
   void dispose() {
@@ -55,30 +85,69 @@ class _YamiboTagThreadPageState extends ConsumerState<YamiboTagThreadPage> {
     super.dispose();
   }
 
-  @override
-  void didUpdateWidget(covariant YamiboTagThreadPage oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.tagId != widget.tagId || oldWidget.page != widget.page) {
-      _revealedKeywordThreadIds.clear();
-      _lastObservedPage = null;
-    }
+  Future<void> _loadPage(YamiboTagThreadPageArgs args, int page) {
+    final controller = ref.read(
+      yamiboTagThreadPageControllerProvider(args).notifier,
+    );
+    bool isCurrent() =>
+        mounted && _args == args && (ModalRoute.isCurrentOf(context) ?? true);
+    return _scrollController.changePage(
+      load: () => controller.loadPage(page),
+      currentPage: () => ref
+          .read(yamiboTagThreadPageControllerProvider(args))
+          .value
+          ?.data
+          ?.pagination
+          .currentPage,
+      isCurrent: isCurrent,
+      animate: () => !AppMotion.reduceMotion(context),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final args = YamiboTagThreadPageArgs(
-      tagId: widget.tagId,
-      page: widget.page,
-      title: widget.title,
-    );
+    final args = _args;
     final asyncState = ref.watch(yamiboTagThreadPageControllerProvider(args));
     final controller = ref.read(
       yamiboTagThreadPageControllerProvider(args).notifier,
     );
+    final l10n = AppLocalizations.of(context);
+    ref.listen<AsyncValue<YamiboTagThreadPageState>>(
+      yamiboTagThreadPageControllerProvider(args),
+      (previous, next) {
+        final nextState = next.value;
+        if (nextState == null ||
+            !nextState.isPageLoadError ||
+            (nextState.failure == null &&
+                nextState.errorMessage?.trim().isNotEmpty != true) ||
+            nextState.pageErrorRevision == previous?.value?.pageErrorRevision) {
+          return;
+        }
+        showTransientSnackBar(
+          context,
+          l10n.tagLoadFailed(
+            LocalizedErrorSummary.resolve(
+              l10n,
+              nextState.failure ?? nextState.errorMessage,
+            ),
+          ),
+          snackBarKey: const Key('yamibo-tag-page-load-failed'),
+        );
+      },
+    );
     final state = asyncState.value ?? YamiboTagThreadPageState.initial(args);
     final palette = ForumDisplayThemePalette.resolve(Theme.of(context));
     final data = state.data;
-    final l10n = AppLocalizations.of(context);
+    final hasInlineError =
+        state.failure != null || state.errorMessage?.trim().isNotEmpty == true;
+    final inlineErrorMessage = hasInlineError
+        ? l10n.tagLoadFailed(
+            LocalizedErrorSummary.resolve(
+              l10n,
+              state.failure ?? state.errorMessage,
+            ),
+          )
+        : null;
     final blockedThreadIds = ref.watch(blockedThreadIdsProvider);
     final blacklistedUserIds = ref.watch(blacklistedUserIdsProvider);
     final hideBlacklistedThreads = ref.watch(hideBlacklistedThreadsProvider);
@@ -142,11 +211,14 @@ class _YamiboTagThreadPageState extends ConsumerState<YamiboTagThreadPage> {
             : data == null
             ? _TagPageErrorView(
                 message: l10n.tagLoadFailed(
-                  LocalizedErrorSummary.resolve(l10n, state.errorMessage),
+                  LocalizedErrorSummary.resolve(
+                    l10n,
+                    state.failure ?? state.errorMessage,
+                  ),
                 ),
                 onRetry: controller.refresh,
               )
-            : AppRefreshIndicator(
+            : ForumPullToRefresh(
                 onRefresh: controller.refresh,
                 child: EInkScrollPager(
                   controller: _scrollController,
@@ -155,100 +227,103 @@ class _YamiboTagThreadPageState extends ConsumerState<YamiboTagThreadPage> {
                     bottom: 16 + mainShellBottomScrollInset(context),
                   ),
                   edgeBottomInset: mainShellBottomScrollInset(context),
-                  child: ListView(
-                    key: const Key('yamibo-tag-thread-list'),
-                    controller: _scrollController,
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: EdgeInsets.fromLTRB(
-                      10,
-                      8,
-                      10,
-                      18 + mainShellBottomScrollInset(context),
-                    ),
-                    children: [
-                      _TagHeaderCard(data: data, palette: palette),
-                      const SizedBox(height: 8),
-                      if (state.errorMessage?.trim().isNotEmpty == true)
-                        _InlineError(
-                          message: l10n.tagLoadFailed(
-                            LocalizedErrorSummary.resolve(
-                              l10n,
-                              state.errorMessage,
-                            ),
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: _scrollController.handleScrollNotification,
+                    child: ListView(
+                      key: const Key('yamibo-tag-thread-list'),
+                      controller: _scrollController,
+                      physics: ForumPullToRefresh.scrollPhysics,
+                      padding: EdgeInsets.fromLTRB(
+                        10,
+                        8,
+                        10,
+                        18 + mainShellBottomScrollInset(context),
+                      ),
+                      children: [
+                        _TagHeaderCard(data: data, palette: palette),
+                        const SizedBox(height: 8),
+                        if (inlineErrorMessage != null &&
+                            !state.isPageLoadError)
+                          _InlineError(
+                            key: const Key('yamibo-tag-refresh-inline-error'),
+                            message: inlineErrorMessage,
+                            palette: palette,
                           ),
-                          palette: palette,
-                        ),
-                      if (data.topics.isEmpty)
-                        const _EmptyTagThreadList()
-                      else if (hiddenByRules)
-                        _BlockedTagThreadList(
-                          palette: palette,
-                          hasMore:
-                              data.pagination.hasNext == true ||
-                              (data.pagination.totalPages != null &&
-                                  data.pagination.currentPage <
-                                      data.pagination.totalPages!),
-                        )
-                      else
-                        for (final entry in visibleEntries) ...[
-                          Builder(
-                            builder: (context) {
-                              final thread = entry.thread;
-                              final revealed =
-                                  entry.isKeywordFiltered &&
-                                  _revealedKeywordThreadIds.contains(entry.tid);
-                              if (entry.isKeywordFiltered && !revealed) {
-                                return KeywordFilteredThreadPlaceholder(
-                                  tid: thread.tid,
+                        if (data.topics.isEmpty)
+                          const _EmptyTagThreadList()
+                        else if (hiddenByRules)
+                          _BlockedTagThreadList(
+                            palette: palette,
+                            hasMore:
+                                data.pagination.hasNext == true ||
+                                (data.pagination.totalPages != null &&
+                                    data.pagination.currentPage <
+                                        data.pagination.totalPages!),
+                          )
+                        else
+                          for (final entry in visibleEntries) ...[
+                            Builder(
+                              builder: (context) {
+                                final thread = entry.thread;
+                                final revealed =
+                                    entry.isKeywordFiltered &&
+                                    _revealedKeywordThreadIds.contains(
+                                      entry.tid,
+                                    );
+                                if (entry.isKeywordFiltered && !revealed) {
+                                  return KeywordFilteredThreadPlaceholder(
+                                    tid: thread.tid,
+                                    palette: palette,
+                                    onRevealOnce: () {
+                                      setState(
+                                        () => _revealedKeywordThreadIds.add(
+                                          entry.tid,
+                                        ),
+                                      );
+                                    },
+                                  );
+                                }
+                                final card = _TagThreadCard(
+                                  thread: thread,
+                                  capabilities: state.capabilities,
                                   palette: palette,
-                                  onRevealOnce: () {
+                                  onTap: () => _openThread(
+                                    context,
+                                    thread,
+                                    bypassKeywordThreadGate: revealed,
+                                  ),
+                                );
+                                if (!revealed) {
+                                  return card;
+                                }
+                                return KeywordRevealedThreadWrapper(
+                                  tid: thread.tid,
+                                  authorId: thread.authorId,
+                                  authorName: thread.authorName,
+                                  palette: palette,
+                                  onHideAgain: () {
                                     setState(
-                                      () => _revealedKeywordThreadIds.add(
+                                      () => _revealedKeywordThreadIds.remove(
                                         entry.tid,
                                       ),
                                     );
                                   },
+                                  child: card,
                                 );
-                              }
-                              final card = _TagThreadCard(
-                                thread: thread,
-                                capabilities: state.capabilities,
-                                palette: palette,
-                                onTap: () => _openThread(
-                                  context,
-                                  thread,
-                                  bypassKeywordThreadGate: revealed,
-                                ),
-                              );
-                              if (!revealed) {
-                                return card;
-                              }
-                              return KeywordRevealedThreadWrapper(
-                                tid: thread.tid,
-                                authorId: thread.authorId,
-                                authorName: thread.authorName,
-                                palette: palette,
-                                onHideAgain: () {
-                                  setState(
-                                    () => _revealedKeywordThreadIds.remove(
-                                      entry.tid,
-                                    ),
-                                  );
-                                },
-                                child: card,
-                              );
-                            },
-                          ),
-                          const SizedBox(height: 8),
-                        ],
-                      _TagPager(
-                        data: data,
-                        capabilities: state.capabilities,
-                        isLoading: state.isLoadingPage,
-                        palette: palette,
-                        onSelectPage: controller.loadPage,
-                      ),
-                    ],
+                              },
+                            ),
+                            const SizedBox(height: 8),
+                          ],
+                        _TagPager(
+                          data: data,
+                          capabilities: state.capabilities,
+                          isLoading: state.isLoadingPage,
+                          onSelectPage: (page) {
+                            unawaited(_loadPage(args, page));
+                          },
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -663,109 +738,56 @@ class _TagPager extends StatelessWidget {
     required this.data,
     required this.capabilities,
     required this.isLoading,
-    required this.palette,
     required this.onSelectPage,
   });
 
   final ForumTagDirectoryData data;
   final ForumTagDirectoryReadCapabilities? capabilities;
   final bool isLoading;
-  final ForumDisplayThemePalette palette;
   final ValueChanged<int> onSelectPage;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final currentPage = data.pagination.currentPage;
-    final lastPage = data.pagination.totalPages;
     final supportsDirection =
         capabilities?.supports(
           ForumTagDirectoryCapability.directionalPagination,
         ) ==
         true;
+    final supportsTotalPages =
+        capabilities?.supports(ForumTagDirectoryCapability.totalPageCount) ==
+        true;
+    final lastPage = supportsDirection && supportsTotalPages
+        ? data.pagination.totalPages
+        : null;
     final canLoadPrevious =
         supportsDirection && data.pagination.hasPrevious == true;
     final hasMore = supportsDirection && data.pagination.hasNext == true;
-    final hasPageChoices = lastPage != null && lastPage > 1;
-    if (!canLoadPrevious && !hasMore && !hasPageChoices && !isLoading) {
-      return const SizedBox(height: 8);
-    }
-    return Padding(
+    return NativePaginationBar(
       key: const Key('yamibo-tag-pager'),
       padding: const EdgeInsets.only(top: 2),
-      child: Wrap(
-        alignment: WrapAlignment.center,
-        spacing: 8,
-        runSpacing: 4,
-        children: [
-          TextButton(
-            key: const Key('yamibo-tag-previous-page-button'),
-            onPressed: !canLoadPrevious || isLoading
-                ? null
-                : () => onSelectPage(currentPage - 1),
-            style: _tagPageButtonStyle(context, palette),
-            child: Text(AppLocalizations.of(context).commonPreviousPage),
-          ),
-          NativePageDropdownButton(
-            buttonKey: const Key('yamibo-tag-current-page-button'),
-            menuKeyPrefix: 'yamibo-tag',
-            currentPage: currentPage,
-            lastPage: lastPage,
-            hasMore: hasMore,
-            enabled: !isLoading,
-            label: AppLocalizations.of(context).commonPage(currentPage),
-            style: _tagPageButtonStyle(context, palette),
-            onSelected: onSelectPage,
-          ),
-          if (isLoading)
-            const SizedBox(
-              width: 64,
-              height: 34,
-              child: Center(
-                child: SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: AppProgressSpinner(strokeWidth: 2),
-                ),
-              ),
-            )
-          else
-            TextButton(
-              key: const Key('yamibo-tag-next-page-button'),
-              onPressed: !hasMore ? null : () => onSelectPage(currentPage + 1),
-              style: _tagPageButtonStyle(context, palette),
-              child: Text(AppLocalizations.of(context).commonNextPage),
-            ),
-        ],
-      ),
+      currentPage: currentPage,
+      lastPage: lastPage,
+      hasMore: hasMore,
+      canLoadPrevious: canLoadPrevious,
+      isLoading: isLoading,
+      onLoadPrevious: () => onSelectPage(currentPage - 1),
+      onLoadNext: () => onSelectPage(currentPage + 1),
+      onSelectPage: onSelectPage,
+      previousLabel: l10n.commonPreviousPage,
+      currentLabel: l10n.commonPage(currentPage),
+      nextLabel: hasMore ? l10n.commonNextPage : l10n.commonNoMore,
+      previousButtonKey: const Key('yamibo-tag-previous-page-button'),
+      currentPageButtonKey: const Key('yamibo-tag-current-page-button'),
+      nextButtonKey: const Key('yamibo-tag-next-page-button'),
+      menuKeyPrefix: 'yamibo-tag',
     );
   }
 }
 
-ButtonStyle _tagPageButtonStyle(
-  BuildContext context,
-  ForumDisplayThemePalette palette,
-) {
-  final eInk = EInkModeScope.of(context);
-  final bg = eInk
-      ? palette.surfaceContainerLow
-      : palette.surfaceContainerHigh.withValues(alpha: 0.42);
-  return TextButton.styleFrom(
-    backgroundColor: bg,
-    disabledBackgroundColor: bg,
-    foregroundColor: palette.muted,
-    disabledForegroundColor: palette.disabledText,
-    padding: const EdgeInsets.symmetric(horizontal: 14),
-    minimumSize: const Size(0, 34),
-    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-    side: eInk ? BorderSide(color: palette.outlineSoft) : null,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-    textStyle: Theme.of(context).textTheme.labelMedium
-        ?.copyWith(fontWeight: FontWeight.w700),
-  );
-}
-
 class _InlineError extends StatelessWidget {
-  const _InlineError({required this.message, required this.palette});
+  const _InlineError({super.key, required this.message, required this.palette});
 
   final String message;
   final ForumDisplayThemePalette palette;
