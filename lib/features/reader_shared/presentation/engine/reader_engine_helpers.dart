@@ -165,3 +165,56 @@ Widget buildReaderPersistentFooter(
     variant: variant,
   );
 }
+
+/// 按动作策略收起 overlay 菜单。
+///
+/// 默认动作会关闭菜单；模式轮询等需要连续操作的动作可以显式保留菜单。
+List<ReaderToolbarAction> wrapReaderToolbarActionsWithMenuDismiss(
+  List<ReaderToolbarAction> actions, {
+  required VoidCallback onDismissMenu,
+}) {
+  void run(VoidCallback action, {required bool dismissMenu}) {
+    if (dismissMenu) {
+      onDismissMenu();
+    }
+    action();
+  }
+
+  return actions
+      .map(
+        (action) => switch (action) {
+          // 锚定菜单动作只转发菜单元数据；开合期间覆盖层保持可见，选中后
+          // 才按 dismissMenu 收起，来源按钮快照才有稳定的接续位置。
+          ReaderToolbarMenuAction(:final entries) => ReaderToolbarMenuAction(
+            id: action.id,
+            icon: action.icon,
+            label: action.label,
+            enabled: action.enabled,
+            dismissMenu: action.dismissMenu,
+            entries: [
+              for (final entry in entries)
+                ReaderToolbarMenuEntry(
+                  id: entry.id,
+                  label: entry.label,
+                  icon: entry.icon,
+                  enabled: entry.enabled,
+                  checked: entry.checked,
+                  danger: entry.danger,
+                  onSelected: () =>
+                      run(entry.onSelected, dismissMenu: action.dismissMenu),
+                ),
+            ],
+          ),
+          _ => ReaderToolbarAction(
+            id: action.id,
+            icon: action.icon,
+            label: action.label,
+            enabled: action.enabled,
+            dismissMenu: action.dismissMenu,
+            onPressed: () =>
+                run(action.onPressed, dismissMenu: action.dismissMenu),
+          ),
+        },
+      )
+      .toList(growable: false);
+}

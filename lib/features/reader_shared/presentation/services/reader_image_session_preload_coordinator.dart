@@ -151,6 +151,31 @@ class ReaderImageSessionPreloadCoordinator {
     }
   }
 
+  /// Allows previously failed preload targets to be scheduled again (for
+  /// example after the application returns from the background).
+  void clearFailedTasks() {
+    if (_disposed) {
+      return;
+    }
+    _failedByIdentity.clear();
+  }
+
+  /// Cancels non-retry background preload work without retiring the session or
+  /// discarding already completed preload identities.
+  void pauseBackgroundPreloads() {
+    if (_disposed) {
+      return;
+    }
+    _removePendingWhere(
+      (task) => task.role != _ReaderImagePreparationRole.retry,
+    );
+    for (final task in _running) {
+      if (task.role != _ReaderImagePreparationRole.retry) {
+        task.workToken.cancel();
+      }
+    }
+  }
+
   void dispose() {
     if (_disposed) {
       return;
@@ -393,11 +418,19 @@ class ReaderImageSessionPreloadCoordinator {
     if (force) {
       final identity = _scheduleIdentity(request);
       _finishedByIdentity.remove(identity);
+      _failedByIdentity.remove(identity);
       _removePendingWhere(
         (pending) =>
             pending.generation == task.generation &&
             _scheduleIdentity(pending.request) == identity,
       );
+      for (final running in _running) {
+        if (running.generation == task.generation &&
+            running.role != _ReaderImagePreparationRole.retry &&
+            _scheduleIdentity(running.request) == identity) {
+          running.workToken.cancel();
+        }
+      }
     }
     if (!_enqueue(task)) {
       if (!completer.isCompleted) {
@@ -443,7 +476,15 @@ class ReaderImageSessionPreloadCoordinator {
       return false;
     }
     if (!task.force && _defersAutomaticRetry(task.role, identity)) {
-      _performanceMetrics?.recordPreloadHit();
+      return false;
+    }
+    if (!task.force &&
+        (_sessionStore?.isItemRetrying(
+              readerOwnerId: task.request.readerOwnerId,
+              itemId: task.request.itemId,
+              generation: task.generation,
+            ) ??
+            false)) {
       return false;
     }
     final running = _running.where(
@@ -522,9 +563,23 @@ class ReaderImageSessionPreloadCoordinator {
           when task.force) {
         retryable.allowRetry(task.request.spec);
       }
+      final priority =
+          task.role == _ReaderImagePreparationRole.retry ||
+              task.role == _ReaderImagePreparationRole.seek
+          ? ForumImagePrecachePriority.high
+          : ForumImagePrecachePriority.normal;
       switch (task.request.kind) {
         case ReaderImageSessionPreloadKind.decoded:
           if (task.precacheService
+              case final PrioritizedForumImagePrecacheService prioritized) {
+            result = await prioritized.precacheDecodedPrioritized(
+              context: task.context,
+              spec: task.request.spec,
+              expectedDisplaySize: task.expectedDisplaySize,
+              scope: task.workToken,
+              priority: priority,
+            );
+          } else if (task.precacheService
               case final ScopedForumImagePrecacheService scoped) {
             result = await scoped.precacheDecodedScoped(
               context: task.context,
@@ -541,6 +596,13 @@ class ReaderImageSessionPreloadCoordinator {
           }
         case ReaderImageSessionPreloadKind.disk:
           if (task.precacheService
+              case final PrioritizedForumImagePrecacheService prioritized) {
+            result = await prioritized.ensureDiskCachedPrioritized(
+              task.request.spec,
+              scope: task.workToken,
+              priority: priority,
+            );
+          } else if (task.precacheService
               case final ScopedForumImagePrecacheService scoped) {
             result = await scoped.ensureDiskCachedScoped(
               task.request.spec,
@@ -556,14 +618,20 @@ class ReaderImageSessionPreloadCoordinator {
       result = ForumImagePrecacheResult.failed(error);
     }
     stopwatch.stop();
-    if (!_disposed && task.generation == _generation) {
+    final cancelled =
+        !task.workToken.isActive ||
+        (!result.success &&
+            result.failureReason ==
+                ForumImagePrecacheResult.cancelled.failureReason);
+    if (!_disposed && task.generation == _generation && !cancelled) {
       _recordPreparationOutcome(task, result);
     }
     final event = _notifyResult(
       request: task.request,
       generation: task.generation,
       result: result,
-      explicitRetry: task.force,
+      cancelled: cancelled,
+      isRetry: task.role == _ReaderImagePreparationRole.retry,
       preparationSink: task.preparationSink,
       elapsed: stopwatch.elapsed,
     );
@@ -647,13 +715,15 @@ class ReaderImageSessionPreloadCoordinator {
     required ReaderImageSessionPreloadRequest request,
     required int generation,
     required ForumImagePrecacheResult result,
-    required bool explicitRetry,
+    bool cancelled = false,
+    bool isRetry = false,
     required ReaderImagePreparationSink? preparationSink,
     required Duration elapsed,
   }) {
     final currentGeneration = !_disposed && generation == _generation;
     final applied =
         currentGeneration &&
+        !cancelled &&
         (_sessionStore?.applyPreloadResult(
               readerOwnerId: request.readerOwnerId,
               itemId: request.itemId,
@@ -662,7 +732,7 @@ class ReaderImageSessionPreloadCoordinator {
               cacheKey: request.spec.cacheKey,
               kind: request.kind,
               result: result,
-              explicitRetry: explicitRetry,
+              isRetry: isRetry,
             ) ??
             true);
     final stale = !currentGeneration;

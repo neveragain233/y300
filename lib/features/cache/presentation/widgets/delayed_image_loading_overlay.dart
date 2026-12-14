@@ -76,7 +76,7 @@ class _DelayedImageLoadingOverlayState
 
   @override
   Widget build(BuildContext context) {
-    if (!_showIndicator) {
+    if (!_showIndicator || AppMotion.reduceMotion(context)) {
       return widget.child;
     }
     return Stack(
@@ -121,6 +121,7 @@ class _DelayedImageLoadingOverlayState
     final loadIdentity = widget.loadIdentity;
     _timer = Timer(widget.delay, () {
       if (!mounted ||
+          (_reduceMotion ?? false) ||
           loadIdentity != widget.loadIdentity ||
           !widget.enabled ||
           !widget.isLoading ||

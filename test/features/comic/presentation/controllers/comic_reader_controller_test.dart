@@ -157,6 +157,116 @@ void main() {
   _episodeImageFetchCases();
   _displayProbeCases();
   _refreshCases();
+
+  test(
+    'flushPendingProgress persists debounced progress immediately',
+    () async {
+      final repository = _ReaderRepoForControllerTest();
+      final service = _ReaderServiceSpy();
+      final writer = _ReadingStateWriterSpy(repository);
+      final container = ProviderContainer(
+        overrides: [
+          comicRepositoryProvider.overrideWithValue(repository),
+          comicReadingStateWriterProvider.overrideWithValue(writer),
+          comicReaderServiceProvider.overrideWith((ref) async => service),
+          comicDownloadServiceProvider.overrideWithValue(
+            _NoopComicDownloadService(),
+          ),
+          imageCacheServiceProvider.overrideWithValue(_FakeImageCacheService()),
+        ],
+      );
+      addTearDown(container.dispose);
+      const args = ComicReaderArgs(
+        comicId: 'yamibo:100',
+        episodeId: 'yamibo:100:101',
+      );
+      final subscription = container.listen(
+        comicReaderControllerProvider(args),
+        (_, _) {},
+      );
+      addTearDown(subscription.close);
+      await container.read(comicReaderControllerProvider(args).future);
+      final controller = container.read(
+        comicReaderControllerProvider(args).notifier,
+      );
+
+      // Without pending debounced progress, flush is a no-op.
+      await controller.flushPendingProgress();
+      expect(repository.progressWrites, isEmpty);
+
+      await controller.onScrollProgress(
+        currentIndex: 3,
+        scrollOffset: 420,
+        expectedEpisodeId: 'yamibo:100:101',
+      );
+      expect(repository.progressWrites, isEmpty);
+
+      await controller.flushPendingProgress();
+      expect(repository.progressWrites, hasLength(1));
+      expect(repository.progressWrites.single.imageIndex, 3);
+      expect(repository.progressWrites.single.scrollOffset, 420);
+
+      // Calling flush again does not duplicate the write.
+      await controller.flushPendingProgress();
+      expect(repository.progressWrites, hasLength(1));
+    },
+  );
+
+  test('manual retry skips redundant probe during cooldown and resets after onAppPaused', () async {
+    final repository = _ReaderRepoForControllerTest();
+    final service = _ReaderServiceSpy();
+    final writer = _ReadingStateWriterSpy(repository);
+    final container = ProviderContainer(
+      overrides: [
+        comicRepositoryProvider.overrideWithValue(repository),
+        comicReadingStateWriterProvider.overrideWithValue(writer),
+        comicReaderServiceProvider.overrideWith((ref) async => service),
+        comicDownloadServiceProvider.overrideWithValue(
+          _NoopComicDownloadService(),
+        ),
+        imageCacheServiceProvider.overrideWithValue(_FakeImageCacheService()),
+      ],
+    );
+    addTearDown(container.dispose);
+    const args = ComicReaderArgs(
+      comicId: 'yamibo:100',
+      episodeId: 'yamibo:100:101',
+    );
+    final subscription = container.listen(
+      comicReaderControllerProvider(args),
+      (_, _) {},
+    );
+    addTearDown(subscription.close);
+    await container.read(comicReaderControllerProvider(args).future);
+    final controller = container.read(
+      comicReaderControllerProvider(args).notifier,
+    );
+
+    // First manual retry probes and succeeds.
+    await controller.prepareImageRetry(
+      expectedEpisodeId: 'yamibo:100:101',
+      imageIndex: 0,
+      imageUrl: 'https://img.test/101-1.jpg',
+    );
+    expect(service.fetchEpisodeImagesCalls, <String>['101']);
+
+    // Immediate second manual retry reuses the recent successful probe.
+    await controller.prepareImageRetry(
+      expectedEpisodeId: 'yamibo:100:101',
+      imageIndex: 1,
+      imageUrl: 'https://img.test/101-2.jpg',
+    );
+    expect(service.fetchEpisodeImagesCalls, <String>['101']);
+
+    // Background pause invalidates probe cooldown so foreground resume probes again.
+    controller.onAppPaused();
+    await controller.prepareImageRetry(
+      expectedEpisodeId: 'yamibo:100:101',
+      imageIndex: 1,
+      imageUrl: 'https://img.test/101-2.jpg',
+    );
+    expect(service.fetchEpisodeImagesCalls, <String>['101', '101']);
+  });
 }
 
 class _ImageRecoveryFixture {

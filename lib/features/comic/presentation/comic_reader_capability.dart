@@ -355,6 +355,9 @@ class ComicReaderCapability extends ReaderCapability {
   Future<void> onExit() => controller.onExitReader();
 
   @override
+  void onAppPaused() => controller.onAppPaused();
+
+  @override
   Future<void> beforeImageRetry({
     required ContinuousImageItem item,
     required int index,
@@ -433,6 +436,7 @@ class ComicReaderCapability extends ReaderCapability {
         viewState.imageSessionRevision,
         image.retryRevision,
       ),
+      syncSessionDisplayState: false,
       // 缩略图与预览不回报尺寸或失败，避免影响正文进度与已读判定。
     );
   }

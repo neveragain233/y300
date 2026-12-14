@@ -9,7 +9,6 @@ import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/core/eink/eink_paging_router.dart';
 import 'package:y300/core/motion/app_motion.dart';
 import 'package:y300/features/reader_shared/presentation/engine/image_reader_eink_turn_helper.dart';
-import 'package:y300/shared/widgets/adaptive_panel.dart';
 import 'package:flutter/rendering.dart'
     show RenderAbstractViewport, ScrollCacheExtent;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,8 +27,9 @@ import 'package:y300/features/reader_shared/presentation/continuous_image/contin
 import 'package:y300/features/reader_shared/presentation/engine/reader_capability.dart';
 import 'package:y300/features/reader_shared/presentation/engine/reader_background_resolver.dart';
 import 'package:y300/features/reader_shared/presentation/engine/reader_chapter_boundary_controller.dart';
-import 'package:y300/features/reader_shared/presentation/engine/reader_display_settings_sheet.dart';
 import 'package:y300/features/reader_shared/presentation/engine/reader_engine_helpers.dart';
+import 'package:y300/features/reader_shared/presentation/engine/reader_engine_sheets_helper.dart';
+import 'package:y300/features/reader_shared/presentation/engine/reader_image_recovery_controller.dart';
 import 'package:y300/features/reader_shared/presentation/engine/reader_image_session_coordinator.dart';
 import 'package:y300/features/reader_shared/presentation/engine/reader_paged_image_fit_surface.dart';
 import 'package:y300/features/reader_shared/presentation/engine/reader_position_state.dart';
@@ -121,6 +121,7 @@ class _ImageReaderEngineContent extends ConsumerStatefulWidget {
 }
 
 class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
+    with WidgetsBindingObserver
     implements ReaderEngineActions, EInkPageHandler {
   late ScrollController _scrollController;
   int _scrollControllerSessionGeneration = -1;
@@ -179,7 +180,7 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
   ReaderModePreference _diagnosticMode = ReaderModePreference.vertical;
   bool _positionRetryScheduled = false;
   String? _exportingIdentity;
-  final Set<String> _imageRetryInFlight = <String>{};
+  late final ReaderImageRecoveryController _imageRecoveryController;
 
   // 连续图片高度/锚定基础设施（迁移自 ComicReaderPage）。
   static const ContinuousImageLayoutResolver _layoutResolver =
@@ -229,6 +230,7 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _scrollController = _createScrollController();
     _tailActionController.addListener(_onTailActionChanged);
     _overlayController = ReaderOverlayController()
@@ -248,6 +250,27 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
       onResult: _recordSessionPreload,
       performanceMetrics: _performanceMetrics,
     );
+    _imageRecoveryController = ReaderImageRecoveryController(
+      sessionStore: _imageSessionStore,
+      preloadCoordinator: _sessionPreloadCoordinator,
+      isMounted: () => mounted,
+      readCapability: () => _capability,
+      readItems: () => _latestItems,
+      readFocusIndex: () => _lastKnownIndex,
+      readCurrentSession: () => _readerSession.current,
+      isCurrentSession: _isCurrentImageSession,
+      readContext: () => context,
+      readPrecacheService: () => ref.read(forumImagePrecacheServiceProvider),
+      expectedPreloadDisplaySize: _expectedPreloadDisplaySize,
+      submitIdlePreloadWindow:
+          ({
+            required int focusIndex,
+            required ContinuousImageScrollDirection scrollDirection,
+          }) => _submitSessionPreloadWindow(
+            focusIndex: focusIndex,
+            scrollDirection: scrollDirection,
+          ),
+    )..syncInitialLifecycleState(WidgetsBinding.instance.lifecycleState);
     _verticalPositionDriver = ReaderVerticalPositionDriver(
       isReady: () => mounted && _scrollController.hasClients,
       currentOffset: () => _scrollController.offset,
@@ -269,13 +292,25 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final visible =
-        (ModalRoute.of(context)?.isCurrent ?? true) &&
-        TickerMode.valuesOf(context).enabled;
+    final isCurrentRoute = ModalRoute.of(context)?.isCurrent ?? true;
+    final visible = isCurrentRoute && TickerMode.valuesOf(context).enabled;
     if (visible != _hardwareKeysRouteVisible) {
       _hardwareKeysRouteVisible = visible;
       _syncHardwareKeysArmed();
     }
+    _imageRecoveryController.handleRouteVisibilityChanged(
+      isCurrent: isCurrentRoute,
+      scheduleDeferredRecovery: () {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _imageRecoveryController.tryRecoverAfterForegroundResume();
+        });
+      },
+    );
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _imageRecoveryController.handleAppLifecycleState(state);
   }
 
   void _setHardwarePageKeysEnabled(bool enabled) {
@@ -382,6 +417,7 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _eInkPagedTurnToken++;
     _hardwarePageKeysSetting?.close();
     _hardwarePageKeysRouter.unregister(this);
@@ -1103,7 +1139,12 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
         ),
         onRetry: () {
           if (_isCurrentImageSession(session)) {
-            unawaited(_retrySessionImage(index));
+            unawaited(
+              _imageRecoveryController.retryImage(
+                index,
+                cascadeOnSuccess: true,
+              ),
+            );
           }
         },
       ),
@@ -1447,7 +1488,9 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
         return;
       }
       final ownerId = _lastOwnerId;
-      if (ownerId == null || !_reportedAdjacentPreloadKeys.contains(key)) {
+      if (ownerId == null ||
+          !_imageRecoveryController.canPreload ||
+          !_reportedAdjacentPreloadKeys.contains(key)) {
         return;
       }
       if (plan == null || plan.images.isEmpty) {
@@ -1809,6 +1852,7 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
         _thumbnailPreviewIndex = null;
         _seekCoordinator.reset(resetThrottle: false);
         _restoreCoordinator.invalidate();
+        _imageRecoveryController.clearPendingRecovery();
         _sessionPreloadCoordinator.resetSession(
           readerOwnerId: content.ownerId,
           items: content.items,
@@ -1857,6 +1901,7 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
     _seekCoordinator.reset();
     _restoreCoordinator.invalidate();
     _positionRetryScheduled = false;
+    _imageRecoveryController.clearPendingRecovery();
     _sessionPreloadCoordinator.resetSession(
       readerOwnerId: content.ownerId,
       items: content.items,
@@ -2937,7 +2982,7 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
     required ContinuousImageScrollDirection scrollDirection,
   }) {
     final items = _latestItems;
-    if (!mounted || items.isEmpty) {
+    if (!mounted || !_imageRecoveryController.canPreload || items.isEmpty) {
       return;
     }
     _sessionPreloadCoordinator.submitWindow(
@@ -2974,55 +3019,6 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
       precacheService: ref.read(forumImagePrecacheServiceProvider),
       expectedDisplaySize: _expectedPreloadDisplaySize(),
     );
-  }
-
-  Future<void> _retrySessionImage(int index) async {
-    final items = _latestItems;
-    final content = _capability.content;
-    if (!mounted || items.isEmpty || index < 0 || index >= items.length) {
-      return;
-    }
-    final item = items[index];
-    final ownerId = content.ownerId;
-    final revision = content.sessionRevision;
-    final session = _readerSession.current;
-    final retryIdentity = '$ownerId:$revision:${item.id}';
-    if (!_imageRetryInFlight.add(retryIdentity)) {
-      return;
-    }
-    try {
-      try {
-        await _capability.beforeImageRetry(item: item, index: index);
-      } catch (_) {
-        // Business recovery is best effort. Preserve the original direct
-        // image retry even when the chapter probe cannot be confirmed.
-      }
-      if (!mounted ||
-          !_isCurrentImageSession(session) ||
-          index >= _latestItems.length) {
-        return;
-      }
-      final currentItem = _latestItems[index];
-      if (currentItem.id != item.id || currentItem.url != item.url) {
-        return;
-      }
-      await _sessionPreloadCoordinator.prepareOne(
-        context: context,
-        content: ReaderContent(
-          ownerId: ownerId,
-          items: _latestItems,
-          initialIndex: _capability.content.initialIndex,
-          sessionRevision: revision,
-        ),
-        index: index,
-        capability: _capability,
-        precacheService: ref.read(forumImagePrecacheServiceProvider),
-        expectedDisplaySize: _expectedPreloadDisplaySize(),
-        force: true,
-      );
-    } finally {
-      _imageRetryInFlight.remove(retryIdentity);
-    }
   }
 
   Size? _expectedPreloadDisplaySize() {
@@ -3180,74 +3176,17 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
 
   Future<void> _showDisplaySettingsSheet() async {
     _overlayController.hideMenu();
-    final preferences =
-        ref.read(readerPreferencesControllerProvider).value ??
-        ReaderPreferences.defaults();
-    final controller = ref.read(readerPreferencesControllerProvider.notifier);
-    final baseTheme = Theme.of(context);
-    final canvasBackground = resolveReaderBackground(
-      themeSurface: baseTheme.colorScheme.surface,
-      background: preferences.background,
-      readerMode: preferences.readerMode,
-      pagedCanvasColor: _capability.pagedCanvasColor,
-      eInkMode: EInkModeScope.of(context),
-    );
-    final panelPalette = ReaderPanelPalette.fromCanvas(
-      canvasBackground: canvasBackground,
-      baseTheme: baseTheme,
-    );
-    final fullscreenEnabled =
-        ref.read(readerFullscreenEnabledProvider).value ?? true;
-    final keyDirectionMode =
-        ref.read(hardwarePageKeyDirectionModeProvider).value ??
-        HardwarePageKeyDirectionMode.fixed;
     if (mounted) {
       setState(() => _displaySettingsOpen = true);
     }
     try {
-      await showAdaptivePanel<void>(
+      await showImageReaderDisplaySettingsSheet(
         context: context,
-        isScrollControlled: true,
-        backgroundColor: panelPalette.panelSurface,
-        builder: (context) => ReaderDisplaySettingsSheet(
-          preferences: preferences,
-          backgroundNote: _capability.pagedBackgroundSettingsNote,
-          pagedCanvasColor: _capability.pagedCanvasColor,
-          onModeChanged: (mode) => unawaited(_onReaderModeChanged(mode)),
-          onPageFitChanged: (value) => unawaited(controller.setPageFit(value)),
-          onBackgroundChanged: (value) =>
-              unawaited(controller.setBackground(value)),
-          onPageSpacingPreview: controller.previewPageSpacing,
-          onPageSpacingChanged: (value) =>
-              unawaited(controller.setPageSpacing(value)),
-          onShowPageIndicatorChanged: (value) =>
-              unawaited(controller.setShowPageIndicator(value)),
-          onPageEffectChanged: _supportsPagedPageTurnEffects
-              ? (value) => unawaited(controller.setPageEffect(value))
-              : null,
-          onPageSpeedChanged: _supportsPagedPageTurnEffects
-              ? (value) => unawaited(controller.setPageSpeed(value))
-              : null,
-          hardwarePageKeysEnabled: _hardwarePageKeysEnabled,
-          onHardwarePageKeysChanged: (value) => unawaited(
-            ref
-                .read(hardwarePageKeysEnabledProvider.notifier)
-                .setEnabled(value),
-          ),
-          hardwarePageKeyDirectionMode: keyDirectionMode,
-          onHardwarePageKeyDirectionModeChanged: (value) => unawaited(
-            ref
-                .read(hardwarePageKeyDirectionModeProvider.notifier)
-                .setMode(value),
-          ),
-          fullscreenEnabled: fullscreenEnabled,
-          onFullscreenChanged: (value) => unawaited(
-            ref
-                .read(readerFullscreenEnabledProvider.notifier)
-                .setEnabled(value),
-          ),
-          extraReadingSettings: _capability.buildExtraReadingSettings(context),
-        ),
+        ref: ref,
+        capability: _capability,
+        supportsPagedPageTurnEffects: _supportsPagedPageTurnEffects,
+        hardwarePageKeysEnabled: _hardwarePageKeysEnabled,
+        onModeChanged: (mode) => unawaited(_onReaderModeChanged(mode)),
       );
     } finally {
       if (mounted) {
@@ -3258,29 +3197,10 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
 
   Future<void> _showModeSheet() async {
     _overlayController.hideMenu();
-    final preferences =
-        ref.read(readerPreferencesControllerProvider).value ??
-        ReaderPreferences.defaults();
-    final currentMode = preferences.readerMode;
-    final baseTheme = Theme.of(context);
-    final canvasBackground = resolveReaderBackground(
-      themeSurface: baseTheme.colorScheme.surface,
-      background: preferences.background,
-      readerMode: currentMode,
-      pagedCanvasColor: _capability.pagedCanvasColor,
-      eInkMode: EInkModeScope.of(context),
-    );
-    final panelPalette = ReaderPanelPalette.fromCanvas(
-      canvasBackground: canvasBackground,
-      baseTheme: baseTheme,
-    );
-    final selected = await showAdaptivePanel<ReaderModePreference>(
+    final selected = await showImageReaderModeSheet(
       context: context,
-      backgroundColor: panelPalette.panelSurface,
-      builder: (context) => ReaderModeSheet(
-        currentMode: currentMode,
-        canvasBackground: canvasBackground,
-      ),
+      ref: ref,
+      capability: _capability,
     );
     if (selected == null || !mounted) {
       return;
@@ -3448,7 +3368,10 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
       subtitle: title.subtitle,
       onBack: () => unawaited(_popReader(_capability.exitResult)),
       onTitleTap: () => unawaited(_popReader(_capability.exitResult)),
-      actions: _withMenuDismiss(_capability.topActions(context)),
+      actions: wrapReaderToolbarActionsWithMenuDismiss(
+        _capability.topActions(context),
+        onDismissMenu: _overlayController.hideMenu,
+      ),
     );
   }
 
@@ -3509,7 +3432,10 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
           total: total,
         ),
       ),
-      actions: _withMenuDismiss(_capability.bottomActions(context)),
+      actions: wrapReaderToolbarActionsWithMenuDismiss(
+        _capability.bottomActions(context),
+        onDismissMenu: _overlayController.hideMenu,
+      ),
     );
   }
 
@@ -3616,58 +3542,6 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
         respectThrottle: false,
       ),
     );
-  }
-
-  /// 按动作策略收起 overlay 菜单。
-  ///
-  /// 默认动作会关闭菜单；模式轮询等需要连续操作的动作可以显式保留菜单。
-  List<ReaderToolbarAction> _withMenuDismiss(
-    List<ReaderToolbarAction> actions,
-  ) {
-    void run(VoidCallback action, {required bool dismissMenu}) {
-      if (dismissMenu) {
-        _overlayController.hideMenu();
-      }
-      action();
-    }
-
-    return actions
-        .map(
-          (action) => switch (action) {
-            // 锚定菜单动作只转发菜单元数据；开合期间覆盖层保持可见，选中后
-            // 才按 dismissMenu 收起，来源按钮快照才有稳定的接续位置。
-            ReaderToolbarMenuAction(:final entries) => ReaderToolbarMenuAction(
-              id: action.id,
-              icon: action.icon,
-              label: action.label,
-              enabled: action.enabled,
-              dismissMenu: action.dismissMenu,
-              entries: [
-                for (final entry in entries)
-                  ReaderToolbarMenuEntry(
-                    id: entry.id,
-                    label: entry.label,
-                    icon: entry.icon,
-                    enabled: entry.enabled,
-                    checked: entry.checked,
-                    danger: entry.danger,
-                    onSelected: () =>
-                        run(entry.onSelected, dismissMenu: action.dismissMenu),
-                  ),
-              ],
-            ),
-            _ => ReaderToolbarAction(
-              id: action.id,
-              icon: action.icon,
-              label: action.label,
-              enabled: action.enabled,
-              dismissMenu: action.dismissMenu,
-              onPressed: () =>
-                  run(action.onPressed, dismissMenu: action.dismissMenu),
-            ),
-          },
-        )
-        .toList(growable: false);
   }
 
   Future<void> _popReader([Object? result]) async {

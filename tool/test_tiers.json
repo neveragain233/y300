@@ -146,6 +146,7 @@
         "test/features/reader_shared/presentation/engine/reader_tail_action_controller_test.dart",
         "test/features/reader_shared/presentation/engine/reader_thumbnail_strip_test.dart",
         "test/features/reader_shared/presentation/services/reader_image_session_preload_coordinator_test.dart",
+        "test/features/reader_shared/presentation/services/reader_image_session_preload_retry_test.dart",
         "test/features/reader_shared/presentation/services/reader_image_session_store_test.dart",
         "test/features/recent_search/presentation/recent_search_view_test.dart",
         "test/features/startup/presentation/daily_sign_in_automation_host_test.dart",
