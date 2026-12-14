@@ -384,6 +384,7 @@ class _ThreadPostCardFooterEntry extends StatelessWidget {
     this.onOpenPollOptionActions,
     required this.onOpenPostLink,
     required this.onOpenCommentAuthorProfile,
+    this.onOpenRatingAuthorProfile,
     required this.onTogglePollOption,
     required this.onSubmitPollVote,
     required this.onLoadAllRatings,
@@ -404,6 +405,7 @@ class _ThreadPostCardFooterEntry extends StatelessWidget {
   final ThreadPollOptionActionCallback? onOpenPollOptionActions;
   final ValueChanged<String> onOpenPostLink;
   final ValueChanged<ThreadPostCommentEntry> onOpenCommentAuthorProfile;
+  final ValueChanged<ThreadPostRating>? onOpenRatingAuthorProfile;
   final void Function(ThreadPoll poll, ThreadPollOption option)
   onTogglePollOption;
   final ValueChanged<ThreadPoll> onSubmitPollVote;
@@ -559,6 +561,7 @@ class _ThreadPostCardFooterEntry extends StatelessWidget {
                         const ThreadPostRatingsViewState.idle(),
                     palette: palette,
                     onLoadAllRatings: () => onLoadAllRatings(sourcePost),
+                    onOpenAuthorProfile: onOpenRatingAuthorProfile,
                   ),
                 ],
                 if (showEmptyInteractionHint &&
@@ -600,6 +603,7 @@ class _ThreadPostCardEntry extends StatefulWidget {
     required this.onOpenPostActions,
     this.onOpenPollOptionActions,
     required this.onOpenCommentAuthorProfile,
+    this.onOpenRatingAuthorProfile,
     required this.onTogglePollOption,
     required this.onSubmitPollVote,
     required this.onLoadAllRatings,
@@ -654,6 +658,7 @@ class _ThreadPostCardEntry extends StatefulWidget {
   final ValueChanged<(ThreadPost, Offset)> onOpenPostActions;
   final ThreadPollOptionActionCallback? onOpenPollOptionActions;
   final ValueChanged<ThreadPostCommentEntry> onOpenCommentAuthorProfile;
+  final ValueChanged<ThreadPostRating>? onOpenRatingAuthorProfile;
   final void Function(ThreadPoll poll, ThreadPollOption option)
   onTogglePollOption;
   final ValueChanged<ThreadPoll> onSubmitPollVote;
@@ -757,6 +762,7 @@ class _ThreadPostCardEntryState extends State<_ThreadPostCardEntry>
           onOpenPollOptionActions: widget.onOpenPollOptionActions,
           onOpenPostLink: widget.onOpenPostLink,
           onOpenCommentAuthorProfile: widget.onOpenCommentAuthorProfile,
+          onOpenRatingAuthorProfile: widget.onOpenRatingAuthorProfile,
           onTogglePollOption: widget.onTogglePollOption,
           onSubmitPollVote: widget.onSubmitPollVote,
           onLoadAllRatings: widget.onLoadAllRatings,
@@ -852,6 +858,7 @@ class ThreadPostCard extends StatelessWidget {
     this.onLoadAllRatings,
     required this.palette,
     this.onOpenCommentAuthorProfile,
+    this.onOpenRatingAuthorProfile,
     this.onOpenPostActions,
     this.onOpenPollOptionActions,
     this.interactionPolicy = const ThreadPostCardInteractionPolicy.full(),
@@ -886,6 +893,7 @@ class ThreadPostCard extends StatelessWidget {
   final ValueChanged<ThreadPost>? onLoadAllRatings;
   final ThreadDetailNativePalette palette;
   final ValueChanged<ThreadPostCommentEntry>? onOpenCommentAuthorProfile;
+  final ValueChanged<ThreadPostRating>? onOpenRatingAuthorProfile;
   final ValueChanged<(ThreadPost, Offset)>? onOpenPostActions;
   final ThreadPollOptionActionCallback? onOpenPollOptionActions;
   final ThreadPostCardInteractionPolicy interactionPolicy;
@@ -917,6 +925,10 @@ class ThreadPostCard extends StatelessWidget {
     final commentAuthorProfileCallback =
         interactionPolicy.allowCommentAuthorProfile
         ? onOpenCommentAuthorProfile
+        : null;
+    final ratingAuthorProfileCallback =
+        interactionPolicy.allowRatingAuthorProfile
+        ? onOpenRatingAuthorProfile
         : null;
     final imageOpenCallback = interactionPolicy.allowImageOpen
         ? onOpenPostImages
@@ -1089,6 +1101,7 @@ class ThreadPostCard extends StatelessWidget {
               onLoadAllRatings: onLoadAllRatings == null
                   ? null
                   : () => onLoadAllRatings!(post),
+              onOpenAuthorProfile: ratingAuthorProfileCallback,
             ),
           ],
         ],

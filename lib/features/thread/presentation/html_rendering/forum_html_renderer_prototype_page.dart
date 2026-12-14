@@ -663,9 +663,6 @@ class _LoadedThreadDetailSampleViewState
       selectedPollOptionIds: const <String>{},
       isPollVoteSubmitting: false,
       pollVoteHint: null,
-      replyText: '',
-      isReplySubmitting: false,
-      replyHint: null,
     );
   }
 

@@ -12,6 +12,10 @@ import 'package:y300/core/network/yamibo_forum_client_host_adapters.dart';
 import 'package:y300/core/network/yamibo_forum_source_cache.dart';
 import 'package:y300/core/network/cookie_store.dart';
 import 'package:y300/core/network/yamibo_forum_home_cache_owner.dart';
+import 'package:y300/features/cache/data/providers/document_cache_providers.dart'
+    as documents;
+import 'package:y300/features/cache/data/providers/image_cache_providers.dart'
+    as images;
 import 'package:y300/features/cache/data/services/document_cache_service.dart';
 import 'package:y300/features/cache/data/services/parsed_snapshot_cache_service.dart';
 import 'package:y300/core/persistence/app_database.dart';
@@ -21,6 +25,22 @@ void main() {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
   });
+
+  test('both cache entry points expose the same Riverpod providers', () {
+    expect(
+      images.documentCacheServiceProvider,
+      same(documents.documentCacheServiceProvider),
+    );
+    expect(
+      images.parsedSnapshotCacheServiceProvider,
+      same(documents.parsedSnapshotCacheServiceProvider),
+    );
+    expect(
+      images.forumHomeSnapshotMirrorProvider,
+      same(documents.forumHomeSnapshotMirrorProvider),
+    );
+  });
+
   test('only registered profiles resolve and scope boot reads stay local', () {
     final catalog = Y300ForumSourceCatalog(const [
       Y300ForumSourceProfile.parsing,
@@ -313,97 +333,94 @@ void main() {
     },
   );
 
-  test(
-    'cold authenticated home reuses its exact cookie owner without verifying session',
-    () async {
-      SharedPreferences.setMockInitialValues({});
-      final site = Uri.parse('https://bbs.example.invalid');
-      final cookies = CookieStore();
-      await cookies.saveCookies(site, {'fixture_auth': 'session-42'});
-      final owners = Y300ForumHomeCacheOwnerStore(
-        cookies: cookies,
-        siteUri: site,
-      );
-      await owners.remember(accountId: '42', isCurrent: () => true);
-      final documents = forum.MemoryForumDocumentStore();
-      final snapshots = forum.MemoryForumSnapshotStore();
-      final document = _keys().forumHome();
-      final snapshot = _keys().forumHomeSnapshot();
-      final previous = _runtime(
-        YamiboSessionStore()..saveExtracted(_identity('42')),
-      );
-      await Y300ScopedForumDocumentStore(
-        documents,
-        previous.current,
-        homeCacheOwners: owners,
-      ).put(_document(document, 'account-42-home'));
-      await Y300ScopedForumSnapshotStore(
-        snapshots,
-        previous.current,
-        homeCacheOwners: owners,
-      ).put(snapshot, 'account-42-snapshot', _homeCodec, policy: _policy);
-      final sessions = YamiboSessionStore();
-      final cold = _runtime(sessions);
-      final coldDocuments = Y300ScopedForumDocumentStore(
-        documents,
-        cold.current,
-        homeCacheOwners: owners,
-      );
-      final coldSnapshots = Y300ScopedForumSnapshotStore(
-        snapshots,
-        cold.current,
-        homeCacheOwners: owners,
-      );
-      expect((await coldDocuments.get(document))?.body, 'account-42-home');
-      expect(
-        (await coldSnapshots.get(snapshot, _homeCodec))?.value,
-        'account-42-snapshot',
-      );
-      expect(sessions.readCurrent(), isNull);
-      expect(cold.current.hasVerifiedIdentity, isFalse);
-      await coldDocuments.put(_document(document, 'unverified-write'));
-      await coldSnapshots.put(
-        snapshot,
-        'unverified-write',
-        _homeCodec,
-        policy: _policy,
-      );
-      expect((await coldDocuments.get(document))?.body, 'account-42-home');
-      expect(
-        (await coldSnapshots.get(snapshot, _homeCodec))?.value,
-        'account-42-snapshot',
-      );
+  test('cold authenticated home reuses its exact cookie owner without verifying session', () async {
+    SharedPreferences.setMockInitialValues({});
+    final site = Uri.parse('https://bbs.example.invalid');
+    final cookies = CookieStore();
+    await cookies.saveCookies(site, {'fixture_auth': 'session-42'});
+    final owners = Y300ForumHomeCacheOwnerStore(
+      cookies: cookies,
+      siteUri: site,
+    );
+    await owners.remember(accountId: '42', isCurrent: () => true);
+    final documents = forum.MemoryForumDocumentStore();
+    final snapshots = forum.MemoryForumSnapshotStore();
+    final document = _keys().forumHome();
+    final snapshot = _keys().forumHomeSnapshot();
+    final previous = _runtime(
+      YamiboSessionStore()..saveExtracted(_identity('42')),
+    );
+    await Y300ScopedForumDocumentStore(
+      documents,
+      previous.current,
+      homeCacheOwners: owners,
+    ).put(_document(document, 'account-42-home'));
+    await Y300ScopedForumSnapshotStore(
+      snapshots,
+      previous.current,
+      homeCacheOwners: owners,
+    ).put(snapshot, 'account-42-snapshot', _homeCodec, policy: _policy);
+    final sessions = YamiboSessionStore();
+    final cold = _runtime(sessions);
+    final coldDocuments = Y300ScopedForumDocumentStore(
+      documents,
+      cold.current,
+      homeCacheOwners: owners,
+    );
+    final coldSnapshots = Y300ScopedForumSnapshotStore(
+      snapshots,
+      cold.current,
+      homeCacheOwners: owners,
+    );
+    expect((await coldDocuments.get(document))?.body, 'account-42-home');
+    expect(
+      (await coldSnapshots.get(snapshot, _homeCodec))?.value,
+      'account-42-snapshot',
+    );
+    expect(sessions.readCurrent(), isNull);
+    expect(cold.current.hasVerifiedIdentity, isFalse);
+    await coldDocuments.put(_document(document, 'unverified-write'));
+    await coldSnapshots.put(
+      snapshot,
+      'unverified-write',
+      _homeCodec,
+      policy: _policy,
+    );
+    expect((await coldDocuments.get(document))?.body, 'account-42-home');
+    expect(
+      (await coldSnapshots.get(snapshot, _homeCodec))?.value,
+      'account-42-snapshot',
+    );
 
-      // The startup permission does not extend to other privileged surfaces.
-      final thread = _keys().threadDetail(tid: '100', page: 1);
+    // The startup permission does not extend to other privileged surfaces.
+    final thread = _keys().threadDetail(tid: '100', page: 1);
+    await Y300ScopedForumDocumentStore(
+      documents,
+      previous.current,
+    ).put(_document(thread, 'private-thread'));
+    expect(await coldDocuments.get(thread), isNull);
+    final threadSnapshot = _keys().threadDetailSnapshot(tid: '100', page: 1);
+    await Y300ScopedForumSnapshotStore(
+      snapshots,
+      previous.current,
+    ).put(threadSnapshot, 'private-thread', _threadCodec, policy: _policy);
+    expect(await coldSnapshots.get(threadSnapshot, _threadCodec), isNull);
+    final revised = _runtime(
+      sessions,
+      profile: const Y300ForumSourceProfile(id: 'parsing', revision: 2),
+    );
+    expect(
       await Y300ScopedForumDocumentStore(
         documents,
-        previous.current,
-      ).put(_document(thread, 'private-thread'));
-      expect(await coldDocuments.get(thread), isNull);
-      final threadSnapshot = _keys().threadDetailSnapshot(tid: '100', page: 1);
-      await Y300ScopedForumSnapshotStore(
-        snapshots,
-        previous.current,
-      ).put(threadSnapshot, 'private-thread', _threadCodec, policy: _policy);
-      expect(await coldSnapshots.get(threadSnapshot, _threadCodec), isNull);
-      final revised = _runtime(
-        sessions,
-        profile: const Y300ForumSourceProfile(id: 'parsing', revision: 2),
-      );
-      expect(
-        await Y300ScopedForumDocumentStore(
-          documents,
-          revised.current,
-          homeCacheOwners: owners,
-        ).get(document),
-        isNull,
-      );
-      await cookies.saveCookies(site, {'fixture_auth': 'session-43'});
-      expect(await coldDocuments.get(document), isNull);
-      expect(await coldSnapshots.get(snapshot, _homeCodec), isNull);
-    },
-  );
+        revised.current,
+        homeCacheOwners: owners,
+      ).get(document),
+      isNull,
+    );
+    await cookies.saveCookies(site, {'fixture_auth': 'session-43'});
+    expect(await coldDocuments.get(document), isNull);
+    expect(await coldSnapshots.get(snapshot, _homeCodec), isNull);
+  });
 
   test('cold home discards a delayed read after cookies change', () async {
     SharedPreferences.setMockInitialValues({});

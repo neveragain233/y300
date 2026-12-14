@@ -861,8 +861,18 @@ final ThreadReplyCapabilities _threadReplyCapabilities =
     );
 
 class _FakeThreadReplyCommand implements ThreadReplyCommand {
-  bool called = false;
-  ThreadReplySubmission? lastSubmission;
+  _FakeThreadReplyCommand({
+    this.result = const DataCommandApplied<ThreadReplyReceipt>(
+      ThreadReplyReceipt(
+        tid: '100',
+        pid: 'p2',
+        publicationState: ThreadPublicationState.published,
+      ),
+    ),
+  });
+
+  final DataCommandResult<ThreadReplyReceipt> result;
+  final submissions = <ThreadReplySubmission>[];
 
   @override
   ThreadReplyCapabilities get capabilities => _threadReplyCapabilities;
@@ -871,15 +881,8 @@ class _FakeThreadReplyCommand implements ThreadReplyCommand {
   Future<DataCommandResult<ThreadReplyReceipt>> execute(
     ThreadReplySubmission submission,
   ) async {
-    called = true;
-    lastSubmission = submission;
-    return const DataCommandApplied<ThreadReplyReceipt>(
-      ThreadReplyReceipt(
-        tid: '100',
-        pid: 'p2',
-        publicationState: ThreadPublicationState.published,
-      ),
-    );
+    submissions.add(submission);
+    return result;
   }
 }
 

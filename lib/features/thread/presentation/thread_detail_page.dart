@@ -849,6 +849,8 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
                                       onOpenAuthorProfile: _openAuthorProfile,
                                       onOpenCommentAuthorProfile:
                                           _openCommentAuthorProfile,
+                                      onOpenRatingAuthorProfile:
+                                          _openRatingAuthorProfile,
                                       onCopyActionUrl: _copyActionUrl,
                                       onOpenPostLink: _openForumLink,
                                       onOpenPostImages: (p, r) =>
@@ -1830,6 +1832,8 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
   void _openAuthorProfile(ThreadPost post) => _postNavigation.openAuthor(post);
   void _openCommentAuthorProfile(ThreadPostCommentEntry comment) =>
       _postNavigation.openCommentAuthor(comment);
+  void _openRatingAuthorProfile(ThreadPostRating rating) =>
+      _postNavigation.openRatingAuthor(rating);
 
   void _onTargetVisible(String pid) {
     if (!mounted ||

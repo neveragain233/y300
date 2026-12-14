@@ -8,24 +8,22 @@ import 'package:y300/core/network/yamibo_forum_home_cache_owner.dart';
 import 'package:y300/core/network/yamibo_forum_source.dart';
 import 'package:y300/core/network/yamibo_forum_source_cache.dart';
 import 'package:y300/core/network/yamibo_forum_transport_providers.dart';
-import 'package:y300/features/cache/data/providers/image_cache_providers.dart';
+import 'package:y300/features/cache/data/providers/document_cache_providers.dart';
 
 export 'yamibo_forum_transport_providers.dart';
 export 'yamibo_forum_source.dart';
 
-typedef Y300ThreadDetailHtmlDecoder =
-    ThreadDetailData Function(
-      String html, {
-      required String fallbackTid,
-      required int fallbackPage,
-      String fallbackSubject,
-    });
+typedef Y300ThreadDetailHtmlDecoder = ThreadDetailData Function(
+  String html, {
+  required String fallbackTid,
+  required int fallbackPage,
+  String fallbackSubject,
+});
 
-typedef Y300ThreadDetailApiDecoder =
-    ThreadDetailData Function(
-      Map<String, dynamic> variables, {
-      required int page,
-    });
+typedef Y300ThreadDetailApiDecoder = ThreadDetailData Function(
+  Map<String, dynamic> variables, {
+  required int page,
+});
 
 Y300ThreadDetailHtmlDecoder createY300ThreadDetailHtmlDecoder() {
   final parser = ThreadDetailHtmlParser(

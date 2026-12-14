@@ -320,8 +320,5 @@ ThreadDetailPageState _state({
         ThreadDetailCapability.values,
       ),
     ),
-    replyText: '',
-    isReplySubmitting: false,
-    replyHint: null,
   );
 }

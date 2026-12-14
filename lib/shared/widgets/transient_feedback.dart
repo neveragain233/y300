@@ -9,8 +9,7 @@ import 'package:y300/shared/widgets/app_prism_theme.dart';
 const Duration kTransientSnackBarDuration = Duration(seconds: 3);
 const Duration kTransientSnackBarActionDuration = Duration(seconds: 4);
 const AnimationStyle kTransientSnackBarAnimationStyle = AnimationStyle(
-  duration: Duration(milliseconds: 280),
-  reverseDuration: Duration(milliseconds: 220),
+  duration: Duration(milliseconds: 250),
 );
 
 /// Returns an explicit animation style for SnackBars.
