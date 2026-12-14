@@ -89,6 +89,7 @@ class ReaderZoomableImage extends StatefulWidget {
     this.doubleTapScale = 2,
     this.behavior = ReaderZoomBehavior.bounded,
     this.resetToken,
+    this.resetListenable,
     this.onZoomStateChanged,
   });
 
@@ -101,6 +102,7 @@ class ReaderZoomableImage extends StatefulWidget {
   final double doubleTapScale;
   final ReaderZoomBehavior behavior;
   final Object? resetToken;
+  final Listenable? resetListenable;
   final ValueChanged<bool>? onZoomStateChanged;
 
   @override
@@ -148,6 +150,7 @@ class _ReaderZoomableImageState extends State<ReaderZoomableImage> {
       doubleTapScale: widget.doubleTapScale,
       behavior: widget.behavior,
       resetToken: widget.resetToken,
+      resetListenable: widget.resetListenable,
       onZoomStateChanged: widget.onZoomStateChanged,
       child: widget.child,
     );
@@ -190,6 +193,7 @@ class ReaderZoomSurface extends StatefulWidget {
     this.doubleTapScale = 2,
     this.behavior = ReaderZoomBehavior.bounded,
     this.resetToken,
+    this.resetListenable,
     this.onZoomStateChanged,
   });
 
@@ -202,6 +206,7 @@ class ReaderZoomSurface extends StatefulWidget {
   final double doubleTapScale;
   final ReaderZoomBehavior behavior;
   final Object? resetToken;
+  final Listenable? resetListenable;
   final ValueChanged<bool>? onZoomStateChanged;
 
   @override
@@ -258,6 +263,10 @@ class _ReaderZoomSurfaceState extends State<ReaderZoomSurface>
       oldWidget.activePageIndexListenable?.removeListener(_onActivePageChanged);
       widget.activePageIndexListenable?.addListener(_onActivePageChanged);
     }
+    if (oldWidget.resetListenable != widget.resetListenable) {
+      oldWidget.resetListenable?.removeListener(_onResetRequested);
+      widget.resetListenable?.addListener(_onResetRequested);
+    }
     if (oldWidget.resetToken != widget.resetToken) {
       _resetToRestingState();
     }
@@ -269,6 +278,7 @@ class _ReaderZoomSurfaceState extends State<ReaderZoomSurface>
     widget.gestureCoordinator.removeDoubleTapListener(_onDoubleTap);
     widget.gestureCoordinator.removePointerListener(_onPointerEvent);
     widget.activePageIndexListenable?.removeListener(_onActivePageChanged);
+    widget.resetListenable?.removeListener(_onResetRequested);
     _transformationController.dispose();
     _animationController
       ..removeListener(_onAnimateMatrix)
@@ -341,7 +351,14 @@ class _ReaderZoomSurfaceState extends State<ReaderZoomSurface>
     widget.gestureCoordinator.addDoubleTapListener(_onDoubleTap);
     widget.gestureCoordinator.addPointerListener(_onPointerEvent);
     widget.activePageIndexListenable?.addListener(_onActivePageChanged);
+    widget.resetListenable?.addListener(_onResetRequested);
     _onActivePageChanged();
+  }
+
+  void _onResetRequested() {
+    if (_isCurrentPage) {
+      _resetToRestingState();
+    }
   }
 
   void _onPointerEvent(PointerEvent event) {

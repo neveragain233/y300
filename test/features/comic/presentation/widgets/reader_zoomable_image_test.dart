@@ -10,6 +10,7 @@ import 'package:y300/features/reader_shared/presentation/engine/reader_zoomable_
 Widget _hostZoomableImage({
   ReaderZoomBehavior behavior = ReaderZoomBehavior.bounded,
   Object? resetToken,
+  Listenable? resetListenable,
   Size viewport = const Size(240, 240),
   ValueChanged<bool>? onZoomStateChanged,
   Widget? child,
@@ -23,6 +24,7 @@ Widget _hostZoomableImage({
           child: ReaderZoomableImage(
             behavior: behavior,
             resetToken: resetToken,
+            resetListenable: resetListenable,
             onZoomStateChanged: onZoomStateChanged,
             child: child ?? Container(color: Colors.blue),
           ),
@@ -585,6 +587,39 @@ void main() {
 
     expect(tester.element(find.byType(Image)), same(initialElement));
     expect(tester.widget<Image>(find.byType(Image)).image, same(provider));
+  });
+
+  testWidgets('resetListenable resets zoomed image back to identity scale', (
+    tester,
+  ) async {
+    final resetSignal = ValueNotifier<int>(0);
+    addTearDown(resetSignal.dispose);
+    final zoomStates = <bool>[];
+    await tester.pumpWidget(
+      _hostZoomableImage(
+        resetListenable: resetSignal,
+        onZoomStateChanged: zoomStates.add,
+      ),
+    );
+    final target = find.byType(ReaderZoomableImage);
+    await tester.tapAt(tester.getCenter(target));
+    await tester.pump(const Duration(milliseconds: 40));
+    await tester.tapAt(tester.getCenter(target));
+    await tester.pumpAndSettle();
+
+    expect(zoomStates.last, isTrue);
+    final zoomedTransform = tester.widget<Transform>(
+      find.byKey(const Key('reader-bounded-zoom-transform')),
+    );
+    expect(zoomedTransform.transform.getMaxScaleOnAxis(), greaterThan(1.0));
+
+    resetSignal.value++;
+    await tester.pump();
+    expect(zoomStates.last, isFalse);
+    final resetTransform = tester.widget<Transform>(
+      find.byKey(const Key('reader-bounded-zoom-transform')),
+    );
+    expect(resetTransform.transform, Matrix4.identity());
   });
 }
 

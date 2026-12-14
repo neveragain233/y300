@@ -562,6 +562,117 @@ void main() {
       expect(ripple.forwards.last, isTrue);
     },
   );
+
+  testWidgets(
+    'eink paged hardware keys reset zoom first before turning pages',
+    (tester) async {
+      SharedPreferences.setMockInitialValues(const <String, Object>{
+        'reader_pref_mode': 'ltr',
+        'reader_hardware_page_keys': true,
+      });
+      tester.view.physicalSize = const Size(600, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      Future<
+        ({
+          _RecordingRippleService ripple,
+          PageView pageView,
+          EInkPageHandler handler,
+        })
+      >
+      pumpEngine({required bool eink}) async {
+        final ripple = _RecordingRippleService();
+        final capability = _RecordingPagedCapability();
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              forumImagePrecacheServiceProvider.overrideWithValue(
+                _NoopForumImagePrecacheService(),
+              ),
+              einkPageRippleServiceProvider.overrideWithValue(ripple),
+            ],
+            child: EInkModeScope(
+              enabled: eink,
+              child: LocalizedTestApp(
+                home: ImageReaderEngine(capability: capability),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+        await tester.pump();
+        return (
+          ripple: ripple,
+          pageView: tester.widget<PageView>(find.byType(PageView)),
+          handler: tester.allStates.whereType<EInkPageHandler>().single,
+        );
+      }
+
+      Future<void> doubleTapCenter() async {
+        await tester.tapAt(const Offset(300, 400));
+        await tester.pump(const Duration(milliseconds: 40));
+        await tester.tapAt(const Offset(300, 400));
+        await tester.pumpAndSettle();
+      }
+
+      double currentScale() => tester
+          .widget<Transform>(
+            find.byKey(const Key('reader-bounded-zoom-transform')),
+          )
+          .transform
+          .getMaxScaleOnAxis();
+
+      // 1. 墨水屏模式下放大后按“下键”：先复原，不翻页也不触发水波纹；再按才翻到下一页。
+      final einkState = await pumpEngine(eink: true);
+      await doubleTapCenter();
+      expect(currentScale(), greaterThan(1.0));
+      expect(einkState.handler.canPageUp, isTrue);
+      expect(einkState.handler.canPageDown, isTrue);
+
+      einkState.handler.pageDown();
+      await tester.pump();
+      expect(currentScale(), 1.0);
+      expect(einkState.pageView.controller!.page!.round(), 1);
+      expect(einkState.ripple.forwards, isEmpty);
+
+      einkState.handler.pageDown();
+      await tester.pump();
+      expect(einkState.pageView.controller!.page!.round(), 2);
+      expect(einkState.ripple.forwards, <bool>[true]);
+
+      // 2. 再次放大后按“上键”：同样先复原，不翻页也不触发水波纹；再按才翻回上一页。
+      await doubleTapCenter();
+      expect(currentScale(), greaterThan(1.0));
+      einkState.handler.pageUp();
+      await tester.pump();
+      expect(currentScale(), 1.0);
+      expect(einkState.pageView.controller!.page!.round(), 2);
+      expect(einkState.ripple.forwards, <bool>[true]);
+
+      einkState.handler.pageUp();
+      await tester.pump();
+      expect(einkState.pageView.controller!.page!.round(), 1);
+      expect(einkState.ripple.forwards, <bool>[true, false]);
+
+      // 3. 非墨水屏模式下放大后按翻页键：同样先复原，再按才翻页（且不触发水波纹）。
+      final normalState = await pumpEngine(eink: false);
+      await doubleTapCenter();
+      expect(currentScale(), greaterThan(1.0));
+      normalState.handler.pageDown();
+      await tester.pump();
+      expect(currentScale(), 1.0);
+      expect(normalState.pageView.controller!.page!.round(), 1);
+      expect(normalState.ripple.forwards, isEmpty);
+
+      normalState.handler.pageDown();
+      await tester.pumpAndSettle();
+      expect(normalState.pageView.controller!.page!.round(), 2);
+      expect(normalState.ripple.forwards, isEmpty);
+    },
+  );
 }
 
 class _ThrowingSeekCapability extends ReaderCapability {

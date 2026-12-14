@@ -132,6 +132,7 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
   late final ReaderGestureCoordinator _gestureCoordinator;
   late final ValueNotifier<bool> _zoomGate;
   late final ValueNotifier<int> _activePagedIndex;
+  final ValueNotifier<int> _pagedZoomResetSignal = ValueNotifier<int>(0);
   ScrollHoldController? _pagedZoomScrollHold;
   final Map<int, bool> _pagedHorizontalOverflowByIndex = <int, bool>{};
   final Map<String, ContinuousImageDimensions> _resolvedDimensionsByItemId =
@@ -327,6 +328,7 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
       scrollController: _scrollController,
       currentPagedPage: _currentPagedPage,
       pagedPageCount: _pagedPageCount(_lastKnownImageTotal),
+      canResetZoom: _zoomGate.value,
     );
   }
 
@@ -351,9 +353,7 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
   }
 
   void _onHardwarePageKey(HardwarePageKeyDirection direction) {
-    if (!mounted) {
-      return;
-    }
+    if (!mounted) return;
     final preferences = _lastKnownReaderPreferences;
     if (preferences != null &&
         _readerMode(preferences) == ContinuousImageReaderMode.vertical) {
@@ -361,6 +361,10 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
           !canScrollImageReaderVertically(_scrollController, -1)) {
         _requestPreviousChapter();
       }
+      return;
+    }
+    if (_zoomGate.value) {
+      _pagedZoomResetSignal.value++;
       return;
     }
     final directionMode =
@@ -402,6 +406,7 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
     _gestureCoordinator.dispose();
     _verticalNearChapterEnd.dispose();
     _zoomGate.dispose();
+    _pagedZoomResetSignal.dispose();
     _activePagedIndex.dispose();
     _verticalPositionDriver.dispose();
     _sessionPreloadCoordinator.dispose();
@@ -1142,6 +1147,7 @@ class _ImageReaderEngineState extends ConsumerState<_ImageReaderEngineContent>
       activePageIndexListenable: _activePagedIndex,
       pageIndex: index,
       resetToken: '${preferences.pageFit.name}:${preferences.readerMode.name}',
+      resetListenable: _pagedZoomResetSignal,
       onZoomStateChanged: (isZoomed) {
         if (_isCurrentImageSession(session)) {
           _onPagedImageZoomStateChanged(index, isZoomed);

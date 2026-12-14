@@ -52,6 +52,7 @@ bool canImageReaderHardwarePage({
   required ScrollController scrollController,
   required int? Function() currentPagedPage,
   required int pagedPageCount,
+  bool canResetZoom = false,
 }) {
   if (preferences == null) {
     return false;
@@ -63,6 +64,9 @@ bool canImageReaderHardwarePage({
   );
   if (isVertical) {
     return canScrollImageReaderVertically(scrollController, forward ? 1 : -1);
+  }
+  if (canResetZoom) {
+    return true;
   }
   final page = currentPagedPage();
   if (page == null) {
