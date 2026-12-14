@@ -6501,7 +6501,7 @@ abstract class AppLocalizations {
   /// No description provided for @threadDetailSelectCopy.
   ///
   /// In zh, this message translates to:
-  /// **'选择复制'**
+  /// **'选择文本'**
   String get threadDetailSelectCopy;
 
   /// No description provided for @threadDetailCopyAll.
@@ -7079,12 +7079,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'正文渲染失败，可长按楼层复制正文或打开原帖查看'**
   String get threadHtmlRenderFailed;
-
-  /// No description provided for @threadSelectionCopyTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'选择复制'**
-  String get threadSelectionCopyTitle;
 
   /// No description provided for @selectionOpenForumLink.
   ///

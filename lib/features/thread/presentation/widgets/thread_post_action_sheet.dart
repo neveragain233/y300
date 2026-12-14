@@ -24,6 +24,7 @@ class ThreadPostActionSheet {
     this.canCopyPollOption = false,
     this.canViewOnlyAuthor = false,
     this.canBlockUser = false,
+    this.canSelectText = true,
   });
 
   final ThreadPost post;
@@ -32,6 +33,7 @@ class ThreadPostActionSheet {
   final bool canCopyPollOption;
   final bool canViewOnlyAuthor;
   final bool canBlockUser;
+  final bool canSelectText;
 
   bool _supports(ThreadDetailCapability capability) {
     return capabilities?.supports(capability) ?? false;
@@ -91,12 +93,13 @@ class ThreadPostActionSheet {
           icon: const Icon(Icons.chat_bubble_outline),
           label: l10n.threadCommentTitle,
         ),
-      AppPopupMenuItem(
-        key: const Key('thread-post-select-copy-action'),
-        value: ThreadPostAction.selectCopy,
-        icon: const Icon(Icons.text_fields),
-        label: l10n.threadDetailSelectCopy,
-      ),
+      if (canSelectText)
+        AppPopupMenuItem(
+          key: const Key('thread-post-select-copy-action'),
+          value: ThreadPostAction.selectCopy,
+          icon: const Icon(Icons.text_fields),
+          label: l10n.threadDetailSelectCopy,
+        ),
       AppPopupMenuItem(
         key: const Key('thread-post-copy-all-action'),
         value: ThreadPostAction.copyAll,

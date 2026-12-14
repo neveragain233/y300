@@ -606,6 +606,93 @@ void main() {
       expect(previousCalls, 1);
     },
   );
+
+  testWidgets(
+    'suspendInteractions disables edge tap, corner buttons, vertical swipe and hardware keys without remounting child',
+    (tester) async {
+      final harness = _Harness(
+        edgeTapPaging: true,
+        cornerButtons: true,
+        verticalSwipePaging: true,
+      );
+      addTearDown(harness.dispose);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      final suspend = ValueNotifier<bool>(false);
+      addTearDown(suspend.dispose);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: harness.overrides,
+          child: MaterialApp(
+            home: Scaffold(
+              body: ValueListenableBuilder<bool>(
+                valueListenable: suspend,
+                builder: (context, isSuspended, _) => EInkModeScope(
+                  enabled: true,
+                  child: EInkScrollPager(
+                    controller: controller,
+                    suspendInteractions: isSuspended,
+                    edgeTapAllowed: true,
+                    cornerButtons: true,
+                    child: ListView(
+                      key: const Key('suspended-eink-list'),
+                      controller: controller,
+                      children: const [SizedBox(height: 2000)],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final listFinder = find.byKey(const Key('suspended-eink-list'));
+      final initialElement = tester.element(listFinder);
+      expect(find.byKey(_downKey), findsOneWidget);
+      expect(find.byKey(_edgeNextKey), findsOneWidget);
+
+      // Suspending interactions hides overlays without remounting child.
+      suspend.value = true;
+      await tester.pump();
+      expect(tester.element(listFinder), same(initialElement));
+      expect(find.byKey(_downKey), findsNothing);
+      expect(find.byKey(_upKey), findsNothing);
+      expect(find.byKey(_edgeNextKey), findsNothing);
+      expect(find.byKey(_edgePreviousKey), findsNothing);
+
+      // Hardware keys do not page while suspended, and vertical drag is not
+      // intercepted into a discrete full-page E-Ink jump.
+      harness.router.setHardwareKeysEnabled(true);
+      await tester.pump();
+      harness.keys.controller.add(HardwarePageKeyDirection.next);
+      await tester.pump();
+      expect(controller.offset, 0);
+      expect(harness.ripple.calls, 0);
+
+      await tester.drag(listFinder, const Offset(0, -120));
+      await tester.pump();
+      expect(harness.ripple.calls, 0);
+      expect(controller.offset, 120.0);
+
+      // Resuming interactions restores corner buttons, edge tap & hardware keys
+      // without remounting the child list.
+      controller.jumpTo(0);
+      suspend.value = false;
+      await tester.pump();
+      expect(tester.element(listFinder), same(initialElement));
+      expect(find.byKey(_downKey), findsOneWidget);
+      expect(find.byKey(_edgeNextKey), findsOneWidget);
+
+      harness.keys.controller.add(HardwarePageKeyDirection.next);
+      await tester.pump();
+      await tester.pump();
+      expect(harness.ripple.calls, 1);
+      expect(controller.offset, greaterThan(0));
+    },
+  );
 }
 
 class _TwoStageBoundaryDelegate implements EInkScrollPageBoundaryDelegate {

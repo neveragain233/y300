@@ -45,6 +45,7 @@ class EInkScrollPager extends ConsumerStatefulWidget {
     this.boundaryDelegate,
     this.stepResolver,
     this.enabled,
+    this.suspendInteractions = false,
   });
 
   final ScrollController? controller;
@@ -74,6 +75,9 @@ class EInkScrollPager extends ConsumerStatefulWidget {
 
   /// 显式覆盖模式判断；为 null 时读 [EInkModeScope]。
   final bool? enabled;
+
+  /// 为 true 时临时暂停边缘点击、角标、硬件翻页可见性与纵滑手势，但保持子树挂载。
+  final bool suspendInteractions;
 
   @override
   ConsumerState<EInkScrollPager> createState() => _EInkScrollPagerState();
@@ -128,6 +132,9 @@ class _EInkScrollPagerState extends ConsumerState<EInkScrollPager> {
       }
     }
     _syncMode();
+    if (oldWidget.suspendInteractions != widget.suspendInteractions) {
+      _updateVisibility();
+    }
   }
 
   void _syncMode() {
@@ -187,6 +194,9 @@ class _EInkScrollPagerState extends ConsumerState<EInkScrollPager> {
   }
 
   bool _computeVisible() {
+    if (widget.suspendInteractions) {
+      return false;
+    }
     if (!(ModalRoute.of(context)?.isCurrent ?? true)) {
       return false;
     }
@@ -262,11 +272,13 @@ class _EInkScrollPagerState extends ConsumerState<EInkScrollPager> {
                 _EInkDiscreteVerticalSwipeRecognizer
               >(
                 () => _EInkDiscreteVerticalSwipeRecognizer(
+                  isEnabled: () => !widget.suspendInteractions,
                   canPageUp: () => handler.canScrollUp,
                   onVerticalSwipe: (direction) =>
                       direction > 0 ? handler.pageDown() : handler.pageUp(),
                 ),
                 (instance) {
+                  instance.isEnabled = () => !widget.suspendInteractions;
                   instance.canPageUp = () => handler.canScrollUp;
                   instance.onVerticalSwipe = (direction) =>
                       direction > 0 ? handler.pageDown() : handler.pageUp();
@@ -280,7 +292,7 @@ class _EInkScrollPagerState extends ConsumerState<EInkScrollPager> {
       fit: StackFit.expand,
       children: [
         scrollChild,
-        if (showEdgeTap)
+        if (showEdgeTap && !widget.suspendInteractions)
           Positioned.fill(
             child: _EInkEdgeTapOverlay(
               handler: handler,
@@ -289,7 +301,7 @@ class _EInkScrollPagerState extends ConsumerState<EInkScrollPager> {
               width: _edgeTapWidth,
             ),
           ),
-        if (showCornerButtons)
+        if (showCornerButtons && !widget.suspendInteractions)
           PositionedDirectional(
             end: 0,
             bottom: 0,
@@ -376,6 +388,7 @@ class _EdgeTapLayer extends StatelessWidget {
 class _EInkDiscreteVerticalSwipeRecognizer
     extends OneSequenceGestureRecognizer {
   _EInkDiscreteVerticalSwipeRecognizer({
+    required this.isEnabled,
     required this.canPageUp,
     required this.onVerticalSwipe,
   });
@@ -383,6 +396,7 @@ class _EInkDiscreteVerticalSwipeRecognizer
   static const double _minSwipeDistance = 36.0;
   static const double _minFlingVelocity = 220.0;
 
+  bool Function() isEnabled;
   bool Function() canPageUp;
   ValueChanged<int> onVerticalSwipe;
 
@@ -396,6 +410,10 @@ class _EInkDiscreteVerticalSwipeRecognizer
 
   @override
   void addAllowedPointer(PointerDownEvent event) {
+    if (!isEnabled()) {
+      resolve(GestureDisposition.rejected);
+      return;
+    }
     if (_pointer != null) {
       stopTrackingPointer(event.pointer);
       resolve(GestureDisposition.rejected);

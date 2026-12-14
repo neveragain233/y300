@@ -3861,7 +3861,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get threadDetailBackHome => '返回首页';
 
   @override
-  String get threadDetailSelectCopy => '选择复制';
+  String get threadDetailSelectCopy => '选择文本';
 
   @override
   String get threadDetailCopyAll => '全部复制';
@@ -4200,9 +4200,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get threadHtmlRenderFailed => '正文渲染失败，可长按楼层复制正文或打开原帖查看';
-
-  @override
-  String get threadSelectionCopyTitle => '选择复制';
 
   @override
   String get selectionOpenForumLink => '打开链接';
@@ -11252,7 +11249,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get threadDetailBackHome => '返回首頁';
 
   @override
-  String get threadDetailSelectCopy => '選擇複製';
+  String get threadDetailSelectCopy => '選取文字';
 
   @override
   String get threadDetailCopyAll => '全部複製';
@@ -11591,9 +11588,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get threadHtmlRenderFailed => '正文渲染失敗，可長按樓層複製正文或開啟原帖查看';
-
-  @override
-  String get threadSelectionCopyTitle => '選擇複製';
 
   @override
   String get selectionOpenForumLink => '開啟連結';

@@ -1,10 +1,13 @@
 import 'dart:async';
 
 import 'package:y300/app/content_rendering/native_forum_html_render_theme_factory.dart';
+import 'package:y300/core/clipboard/clipboard_providers.dart';
+import 'package:y300/core/clipboard/clipboard_text_writer.dart';
 import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/core/media/device_memory_profile.dart';
 import 'package:y300/core/motion/app_motion.dart';
 import 'package:y300/shared/widgets/app_loading_indicator.dart';
+import 'package:y300/shared/widgets/app_status_views.dart';
 import 'package:flutter/foundation.dart' show ValueListenable, setEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart'
@@ -45,15 +48,18 @@ import 'package:y300/features/thread/presentation/thread_detail_state.dart';
 import 'package:y300/features/thread/presentation/thread_post_rate_form_projection.dart';
 import 'package:y300/features/thread/presentation/thread_post_interaction_models.dart';
 import 'package:y300/features/thread/presentation/thread_text_resolver.dart';
+import 'package:y300/features/thread/presentation/models/thread_inline_selection_target.dart';
 import 'package:y300/features/thread/presentation/services/thread_post_viewport_anchor_coordinator.dart';
 import 'package:y300/features/thread/presentation/services/thread_image_preload_policy.dart';
 import 'package:y300/features/thread/presentation/services/thread_image_reader_return_coordinator.dart';
 import 'package:y300/features/thread/presentation/services/thread_body_reading_coordinator.dart';
 import 'package:y300/features/thread/presentation/widgets/thread_detail_theme.dart';
+import 'package:y300/features/thread/presentation/widgets/thread_inline_body_selection_scope.dart';
 import 'package:y300/features/thread/presentation/widgets/thread_replies_header.dart';
 import 'package:y300/features/thread/presentation/widgets/thread_poll_option_image.dart';
 import 'package:y300/features/thread/presentation/widgets/thread_post_render_context.dart';
 import 'package:y300/shared/widgets/forum_cached_avatar.dart';
+import 'package:y300/shared/widgets/forum_inline_selection_scope.dart';
 import 'package:y300/shared/widgets/app_switch_row.dart';
 import 'package:y300/shared/widgets/app_toolbar_actions.dart';
 import 'package:y300/shared/widgets/forum_content_spacing.dart';
@@ -73,6 +79,7 @@ part 'thread_detail_sheets.dart';
 part 'thread_detail_footer.dart';
 part 'thread_detail_atoms.dart';
 part 'thread_detail_card.dart';
+part 'thread_post_card.dart';
 part 'thread_detail_loading.dart';
 part 'thread_detail_chunk_body.dart';
 part 'thread_detail_endpoint_navigation.dart';
@@ -111,6 +118,12 @@ class ThreadDetailContent extends ConsumerStatefulWidget {
     required this.onOpenPostLink,
     this.onOpenPostImages,
     required this.onOpenPostActions,
+    this.onOpenPostActionsWithTrigger,
+    this.inlineSelectionTarget,
+    this.onExitInlineSelection,
+    this.blocksSelectionExitTap,
+    this.onOpenSelectedPostLink,
+    this.isSelectionCurrent,
     this.onOpenPollOptionActions,
     this.htmlImagePrecacheService,
     this.imageVisibilityObserver,
@@ -228,6 +241,13 @@ class ThreadDetailContent extends ConsumerStatefulWidget {
   final void Function(ThreadPost post, ThreadImageOpenRequest request)?
   onOpenPostImages;
   final ValueChanged<(ThreadPost, Offset)> onOpenPostActions;
+  final void Function(ThreadPostActionTrigger trigger)?
+  onOpenPostActionsWithTrigger;
+  final ThreadInlineSelectionTarget? inlineSelectionTarget;
+  final VoidCallback? onExitInlineSelection;
+  final bool Function()? blocksSelectionExitTap;
+  final ForumSelectionLinkOpener? onOpenSelectedPostLink;
+  final bool Function()? isSelectionCurrent;
   final ThreadPollOptionActionCallback? onOpenPollOptionActions;
   final ForumImagePrecacheService? htmlImagePrecacheService;
   final ForumHtmlImageVisibilityObserver? imageVisibilityObserver;
@@ -285,6 +305,7 @@ class _ThreadDetailContentState extends ConsumerState<ThreadDetailContent>
   @override
   ThreadPostViewportAnchorSnapshot? _pendingChunkAnchor;
   final _entryPlanner = const ThreadDetailRenderEntryPlanner();
+  ClipboardTextWriter? _selectionWriter;
   @override
   final GlobalKey _viewportKey = GlobalKey(debugLabel: 'thread-detail-list');
   @override
@@ -414,6 +435,29 @@ class _ThreadDetailContentState extends ConsumerState<ThreadDetailContent>
           expansion.value = (
             comments: expansion.value.comments,
             ratings: widget.defaultRatingsExpanded,
+            poll: expansion.value.poll,
+          );
+        }
+      }
+    }
+    final nextSelection = widget.inlineSelectionTarget;
+    if (nextSelection != null &&
+        nextSelection.session != oldWidget.inlineSelectionTarget?.session) {
+      if (nextSelection.zone == ThreadPostSelectionZone.comments) {
+        final expansion = _footerExpansionFor(nextSelection.pid);
+        if (!expansion.value.comments) {
+          expansion.value = (
+            comments: true,
+            ratings: expansion.value.ratings,
+            poll: expansion.value.poll,
+          );
+        }
+      } else if (nextSelection.zone == ThreadPostSelectionZone.ratings) {
+        final expansion = _footerExpansionFor(nextSelection.pid);
+        if (!expansion.value.ratings) {
+          expansion.value = (
+            comments: expansion.value.comments,
+            ratings: true,
             poll: expansion.value.poll,
           );
         }
@@ -625,6 +669,9 @@ class _ThreadDetailContentState extends ConsumerState<ThreadDetailContent>
       (entry) => entry.kind == ThreadDetailRenderEntryKind.repliesHeader,
     );
     _imageAspectRatioTracker.resetFor(_imageAspectRatioSignature());
+    _selectionWriter = widget.inlineSelectionTarget == null
+        ? null
+        : ref.watch(clipboardTextWriterProvider);
     final endpointAnchored = _endpointTarget != null && entries.isNotEmpty;
     final repliesHeaderAnchorIndex =
         _anchorToRepliesHeader && !endpointAnchored && _floorTargetPid == null
@@ -862,6 +909,10 @@ class _ThreadDetailContentState extends ConsumerState<ThreadDetailContent>
           _wholeBodyPresentations.remove(pid);
         }
       });
+      if (result == ThreadBodyPreparationHandoffResult.admitted &&
+          widget.inlineSelectionTarget?.pid == pid) {
+        widget.onExitInlineSelection?.call();
+      }
       if (result == ThreadBodyPreparationHandoffResult.admitted &&
           _pendingChunkAnchor?.pid == pid) {
         _projectionAnchorCoordinator.restoreAfterFrame(_pendingChunkAnchor);
@@ -1638,6 +1689,18 @@ class _ThreadDetailContentState extends ConsumerState<ThreadDetailContent>
     }
   }
 
+  void _openPostActionsTrigger(ThreadPostActionTrigger trigger) {
+    final handler = widget.onOpenPostActionsWithTrigger;
+    if (handler != null) {
+      handler(trigger);
+      return;
+    }
+    widget.onOpenPostActions((
+      trigger.post,
+      trigger.globalPosition ?? Offset.zero,
+    ));
+  }
+
   Widget _buildEntry(
     BuildContext context,
     ThreadDetailRenderEntry entry,
@@ -1646,6 +1709,8 @@ class _ThreadDetailContentState extends ConsumerState<ThreadDetailContent>
   }) {
     final displaySubject =
         widget.projection?.displaySubject ?? widget.state.subject;
+    final selectionTarget = widget.inlineSelectionTarget;
+    final selectionWriter = _selectionWriter;
     switch (entry.kind) {
       case ThreadDetailRenderEntryKind.repliesHeader:
         return Visibility(
@@ -1702,7 +1767,13 @@ class _ThreadDetailContentState extends ConsumerState<ThreadDetailContent>
                 ? _bodyHandoffs.selectPreparer
                 : null,
             enableSafeDisplayPlanning: _canChunkBodies,
-            onOpenPostActions: widget.onOpenPostActions,
+            onOpenPostActions: _openPostActionsTrigger,
+            inlineSelectionTarget: selectionTarget,
+            onExitInlineSelection: widget.onExitInlineSelection,
+            blocksSelectionExitTap: widget.blocksSelectionExitTap,
+            onOpenSelectedPostLink: widget.onOpenSelectedPostLink,
+            isSelectionCurrent: widget.isSelectionCurrent,
+            clipboardTextWriter: selectionWriter,
             onOpenPollOptionActions: widget.onOpenPollOptionActions,
             onOpenCommentAuthorProfile: widget.onOpenCommentAuthorProfile,
             onOpenRatingAuthorProfile: widget.onOpenRatingAuthorProfile,
@@ -1723,6 +1794,7 @@ class _ThreadDetailContentState extends ConsumerState<ThreadDetailContent>
       case ThreadDetailRenderEntryKind.postHeader:
         final headerPid = entry.sourcePost!.pid;
         final headerReason = _expandedReasonFor(entry.sourcePost!);
+        final headerManifest = _preparedBodies[headerPid];
         final header = _ThreadPostCardHeaderEntry(
           key: widget.floorNavigation == null
               ? null
@@ -1735,14 +1807,19 @@ class _ThreadDetailContentState extends ConsumerState<ThreadDetailContent>
           highlighted: headerPid == widget.highlightPostPid,
           palette: palette,
           imageReferer: widget.imageReferer,
+          defaultBodyChunkOrdinal: headerManifest == null ? null : 0,
           onOpenAuthorProfile: widget.onOpenAuthorProfile,
-          onOpenPostActions: widget.onOpenPostActions,
+          onOpenPostActions: _openPostActionsTrigger,
+          inlineSelectionTarget: selectionTarget,
+          onExitInlineSelection: widget.onExitInlineSelection,
+          isSelectionCurrent: widget.isSelectionCurrent,
+          clipboardTextWriter: selectionWriter,
           onHideFilteredPost: _hideCallbackFor(headerReason, headerPid),
           expandedFilterReason: headerReason,
           firstPostTitleKey: widget.firstPostTitleKey,
         );
         return KeyedSubtree(
-          key: _preparedBodies[headerPid] == null
+          key: headerManifest == null
               ? null
               : _projectionAnchorCoordinator.keyForPid(headerPid),
           child: _PostBuildObserver(
@@ -1799,12 +1876,17 @@ class _ThreadDetailContentState extends ConsumerState<ThreadDetailContent>
             preparedBodyStore: _preparedBodies,
             layoutIdentity: _renderLayoutIdentity,
             chunkOrdinal: entry.chunkOrdinal,
-            onOpenPostActions: widget.onOpenPostActions,
+            onOpenPostActions: _openPostActionsTrigger,
+            inlineSelectionTarget: selectionTarget,
+            onExitInlineSelection: widget.onExitInlineSelection,
+            onOpenSelectedPostLink: widget.onOpenSelectedPostLink,
+            isSelectionCurrent: widget.isSelectionCurrent,
           ),
         );
       case ThreadDetailRenderEntryKind.postFooter:
+        final footerManifest = _preparedBodies[entry.sourcePost!.pid];
         return KeyedSubtree(
-          key: _preparedBodies[entry.sourcePost!.pid] != null
+          key: footerManifest != null
               ? null
               : _projectionAnchorCoordinator.keyForPid(entry.sourcePost!.pid),
           child: _ThreadPostCardFooterEntry(
@@ -1817,7 +1899,16 @@ class _ThreadDetailContentState extends ConsumerState<ThreadDetailContent>
             state: widget.state,
             highlighted: entry.sourcePost!.pid == widget.highlightPostPid,
             imageReferer: widget.imageReferer,
-            onOpenPostActions: widget.onOpenPostActions,
+            defaultBodyChunkOrdinal:
+                footerManifest == null || footerManifest.chunks.isEmpty
+                ? null
+                : footerManifest.chunks.length - 1,
+            onOpenPostActions: _openPostActionsTrigger,
+            inlineSelectionTarget: selectionTarget,
+            onExitInlineSelection: widget.onExitInlineSelection,
+            blocksSelectionExitTap: widget.blocksSelectionExitTap,
+            isSelectionCurrent: widget.isSelectionCurrent,
+            clipboardTextWriter: selectionWriter,
             onOpenPollOptionActions: widget.onOpenPollOptionActions,
             onOpenPostLink: widget.onOpenPostLink,
             onOpenCommentAuthorProfile: widget.onOpenCommentAuthorProfile,

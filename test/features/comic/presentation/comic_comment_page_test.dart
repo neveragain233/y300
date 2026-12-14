@@ -34,6 +34,7 @@ import 'package:y300/l10n/app_localizations.dart';
 
 import '../../../test_support/localized_test_app.dart';
 import '../../../test_support/page_flow_test_support.dart';
+import '../data/comic_comment_fixtures.dart';
 import '../data/comic_interaction_fixtures.dart';
 
 class _TestAuth extends AuthSessionController {
@@ -91,6 +92,32 @@ class _FakeComments implements ComicCommentLoader {
     loadedPages: const {1},
     expectedPages: 1,
   );
+}
+
+class _FakeCommentsWithReads implements ComicCommentLoader {
+  @override
+  Future<ComicCommentLoadResult> loadPage({
+    int page = 1,
+    required String sourceTid,
+    ComicCommentCancellationToken? cancellationToken,
+  }) async {
+    final posts = List.generate(
+      18,
+      (i) => commentPost(
+        i + 1,
+        message:
+            '<p>Comment ${i + 1}</p><p>Long enough body line for scrolling test ${i + 1}.</p>',
+      ),
+    );
+    return ComicCommentLoadResult(
+      sourceTid: sourceTid,
+      status: ComicCommentLoadStatus.success,
+      items: [for (final post in posts) ComicCommentItem.fromPost(post, 1)],
+      loadedPages: const {1},
+      expectedPages: 1,
+      reads: {1: commentDetailPage(lastPage: 1, tid: sourceTid, posts: posts)},
+    );
+  }
 }
 
 class _FakeRepository extends Fake implements ComicRepository {
@@ -295,6 +322,7 @@ Future<void> _pumpReader(
   WidgetTester tester, {
   required _FakeKeysService keys,
   required bool eInk,
+  ComicCommentLoader? comments,
 }) async {
   await tester.binding.setSurfaceSize(const Size(1200, 1800));
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -306,7 +334,9 @@ Future<void> _pumpReader(
           ComicInteractionRepository(),
         ),
         authSessionControllerProvider.overrideWith(_TestAuth.new),
-        comicCommentLoaderProvider.overrideWithValue(_FakeComments()),
+        comicCommentLoaderProvider.overrideWithValue(
+          comments ?? _FakeComments(),
+        ),
         comicRepositoryProvider.overrideWithValue(_FakeRepository()),
         comicReadingStateWriterProvider.overrideWithValue(_NoopWriter()),
         comicReaderServiceProvider.overrideWith((ref) async => _FakeService()),
@@ -418,7 +448,12 @@ void main() {
       final keys = _FakeKeysService();
       addTearDown(keys.dispose);
 
-      await _pumpReader(tester, keys: keys, eInk: true);
+      await _pumpReader(
+        tester,
+        keys: keys,
+        eInk: true,
+        comments: _FakeCommentsWithReads(),
+      );
 
       // Advance to last image (index 1) with hardware key.
       keys.controller.add(HardwarePageKeyDirection.next);
@@ -534,6 +569,69 @@ void main() {
             .ownerId,
         'yamibo:100:102',
       );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'inline selection on ComicCommentPage suspends EInk pager and dismisses on next episode',
+    (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'reader_pref_mode': 'ltr',
+        PreferenceKeys.readerHardwarePageKeys.name: true,
+      });
+      final keys = _FakeKeysService();
+      addTearDown(keys.dispose);
+
+      await _pumpReader(
+        tester,
+        keys: keys,
+        eInk: true,
+        comments: _FakeCommentsWithReads(),
+      );
+
+      final pageController = tester
+          .widget<PageView>(find.byKey(const Key('comic-reader-page-view')))
+          .controller!;
+      pageController.jumpToPage(1);
+      await tester.pump(const Duration(milliseconds: 50));
+
+      await tester.tap(
+        find.byKey(const Key('comic-reader-chapter-comment-button')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      final commentListFinder = find.byKey(const Key('comic-comment-list'));
+      expect(commentListFinder, findsOneWidget);
+      final initialListElement = tester.element(commentListFinder);
+      expect(find.byKey(const Key('eink-corner-page-down')), findsOneWidget);
+
+      await tester.longPress(
+        find.descendant(
+          of: find.byKey(const Key('comic-comment-card-1')),
+          matching: find.textContaining('Comment 1', findRichText: true),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tap(find.byKey(const Key('thread-post-select-copy-action')));
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.byType(SelectionArea), findsOneWidget);
+      expect(tester.element(commentListFinder), same(initialListElement));
+      expect(find.byKey(const Key('eink-corner-page-down')), findsNothing);
+
+      // Navigating to next episode dismisses selection cleanly and opens episode.
+      await tester.tap(
+        find.byKey(const Key('comic-comment-page-next-episode')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump(const Duration(milliseconds: 150));
+
+      expect(find.byType(SelectionArea), findsNothing);
+      expect(find.byKey(const Key('comic-comment-page')), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );

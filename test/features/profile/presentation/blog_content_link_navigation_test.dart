@@ -21,6 +21,7 @@ import 'package:y300/features/forum/presentation/webview/forum_webview_route_fac
 import 'package:y300/features/profile/data/providers/profile_read_providers.dart';
 import 'package:y300/features/profile/presentation/blog/blog_content_link_navigation.dart';
 import 'package:y300/features/profile/presentation/profile_blog_page.dart';
+import 'package:y300/features/profile/presentation/profile_user_link.dart';
 import 'package:y300/features/auth/application/verified_session_owner.dart';
 import 'package:y300/features/profile/presentation/user_profile_page.dart';
 import 'package:y300/features/content_rendering_shared/content_rendering.dart';
@@ -611,23 +612,43 @@ void main() {
         await tester.ensureVisible(selectCopy);
         await tester.tap(selectCopy);
         await tester.pumpAndSettle();
-        expect(
-          find.byKey(const Key('blog-selection-copy-page')),
-          findsOneWidget,
+        expect(find.byType(SelectionArea), findsOneWidget);
+        expect(_detailScroll(tester).position.pixels, before);
+
+        // Tapping a link while inline selection is active exits selection
+        // without jumping away.
+        await _tapHtmlLink(tester, 'copy page author');
+        await tester.pumpAndSettle();
+        expect(find.byType(UserProfilePage), findsNothing);
+        expect(find.byType(SelectionArea), findsNothing);
+
+        // Re-enter inline selection and verify tapping an author link outside
+        // the active body exits selection without pushing UserProfilePage.
+        await tester.longPressAt(
+          tester.getTopRight(card) + const Offset(-8, 8),
         );
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(selectCopy);
+        await tester.tap(selectCopy);
+        await tester.pumpAndSettle();
+        expect(find.byType(SelectionArea), findsOneWidget);
+
+        // Tap the card's author avatar (ProfileUserLink on the far left,
+        // unobstructed by the selection toolbar and without scrolling).
+        final authorLink = find
+            .descendant(of: card, matching: find.byType(ProfileUserLink))
+            .first;
+        await tester.tap(authorLink);
+        await tester.pumpAndSettle();
+        expect(find.byType(SelectionArea), findsNothing);
+        expect(find.byType(UserProfilePage), findsNothing);
+
+        // After exiting inline selection, link navigation works normally.
         await _tapHtmlLink(tester, 'copy page author');
         await tester.pumpAndSettle();
         expect(find.byType(UserProfilePage), findsOneWidget);
         expect(host.profiles.queries.single.userId, '202');
         await tapBack(tester, within: find.byType(UserProfilePage));
-        expect(
-          find.byKey(const Key('blog-selection-copy-page')),
-          findsOneWidget,
-        );
-        await tapBack(
-          tester,
-          within: find.byKey(const Key('blog-selection-copy-page')),
-        );
         expect(_detailScroll(tester).position.pixels, before);
         expect(host.details.queries, hasLength(1));
         expect(host.webLaunches, isEmpty);

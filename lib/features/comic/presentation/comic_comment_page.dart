@@ -11,6 +11,7 @@ import 'package:y300/features/comic/presentation/controllers/comic_comment_inter
 import 'package:y300/features/comic/presentation/controllers/comic_comment_session_controller.dart';
 import 'package:y300/features/comic/presentation/providers/comic_comment_providers.dart';
 import 'package:y300/features/comic/presentation/widgets/comic_comment_action_bar.dart';
+import 'package:y300/features/comic/presentation/widgets/comic_comment_card.dart';
 import 'package:y300/features/comic/presentation/widgets/comic_comment_list_surface.dart';
 import 'package:y300/features/comic/presentation/widgets/comic_comment_surface.dart';
 import 'package:y300/features/thread/presentation/widgets/thread_detail_theme.dart';
@@ -140,16 +141,25 @@ class _ComicCommentPageState extends ConsumerState<ComicCommentPage> {
               key: const Key('comic-comment-page-open-thread'),
               icon: const Icon(Icons.open_in_new),
               tooltip: l10n.comicOpenSourceThread,
-              onPressed: widget.onOpenSourceThread,
+              onPressed: () {
+                ComicCommentSelectionCoordinator.forController(
+                  interactionController,
+                ).dismissActive();
+                widget.onOpenSourceThread!();
+              },
             ),
           if (widget.hasNextEpisode)
             IconButton(
               key: const Key('comic-comment-page-next-episode'),
               icon: const Icon(Icons.skip_next),
               tooltip: l10n.comicNextEpisode,
-              onPressed: () =>
-                  Navigator.of(context)
-                      .pop(ComicCommentPageResult.openNextEpisode),
+              onPressed: () {
+                ComicCommentSelectionCoordinator.forController(
+                  interactionController,
+                ).dismissActive();
+                Navigator.of(context)
+                    .pop(ComicCommentPageResult.openNextEpisode);
+              },
             ),
         ],
       ),

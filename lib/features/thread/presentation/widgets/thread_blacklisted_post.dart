@@ -270,3 +270,91 @@ class ThreadFilteredRepliesTailBanner extends StatelessWidget {
     );
   }
 }
+
+class _FilteredPostExpandedBanner extends ConsumerWidget {
+  const _FilteredPostExpandedBanner({
+    required this.pid,
+    required this.authorId,
+    required this.authorName,
+    required this.palette,
+    required this.onHide,
+    this.filterReason,
+  });
+
+  final String pid;
+  final String authorId;
+  final String authorName;
+  final ThreadDetailNativePalette palette;
+  final VoidCallback onHide;
+  final ThreadReplyFilterReason? filterReason;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final keyword = filterReason?.matchedKeyword;
+    final snippet = filterReason?.matchedSnippet;
+    final canWhitelist =
+        keyword != null &&
+        !(filterReason?.isBlacklistedAuthor ?? false) &&
+        whitelistUserActionAvailable(ref, userId: authorId);
+    final noticeText = keyword != null
+        ? (snippet != null && snippet.isNotEmpty
+              ? l10n.threadKeywordExpandedDiagnostic(keyword, snippet)
+              : l10n.threadKeywordExpandedRule(keyword))
+        : l10n.threadBlacklistExpandedNotice;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: palette.card,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: palette.border, width: 0.75),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.visibility_outlined, size: 16, color: palette.muted),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                noticeText,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: palette.muted,
+                ),
+              ),
+            ),
+            if (canWhitelist)
+              TextButton(
+                key: Key('thread-keyword-whitelist-$pid'),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(56, 36),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                onPressed: () => unawaited(
+                  addAuthorToWhitelistAction(
+                    context,
+                    ref,
+                    userId: authorId,
+                    username: authorName,
+                  ),
+                ),
+                child: Text(l10n.contentFilterAddToWhitelistAction),
+              ),
+            TextButton(
+              key: Key('thread-blacklisted-hide-$pid'),
+              style: TextButton.styleFrom(
+                minimumSize: const Size(56, 36),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+              onPressed: onHide,
+              child: Text(l10n.threadBlacklistHideAgain),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

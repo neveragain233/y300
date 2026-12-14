@@ -6,6 +6,8 @@ import 'package:y300/app/content_rendering/native_forum_html_render_theme_factor
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:y300/app/theme/app_theme_semantics.dart';
+import 'package:y300/core/clipboard/clipboard_providers.dart';
+import 'package:y300/core/clipboard/clipboard_text_writer.dart';
 import 'package:y300/core/network/yamibo_forum_transport_providers.dart';
 import 'package:y300/features/cache/domain/models/forum_image_load_spec.dart';
 import 'package:y300/features/cache/domain/models/image_cache_models.dart';
@@ -46,6 +48,8 @@ import 'package:y300/shared/widgets/delayed_loading_status.dart';
 import 'package:y300/shared/widgets/feed_pagination_scroll_controller.dart';
 import 'package:y300/shared/widgets/forum_cached_avatar.dart';
 import 'package:y300/shared/widgets/forum_content_spacing.dart';
+import 'package:y300/shared/widgets/forum_inline_selection_scope.dart';
+import 'package:y300/shared/widgets/forum_pull_to_refresh.dart';
 import 'package:y300/shared/widgets/native_pagination_bar.dart';
 import 'package:y300/shared/widgets/transient_feedback.dart';
 
@@ -784,6 +788,7 @@ class _BlogAuthorMetadata extends StatelessWidget {
     required this.name,
     required this.metadata,
     this.metadataContent,
+    this.shouldAllowTap,
   });
 
   final Key authorKey;
@@ -791,6 +796,7 @@ class _BlogAuthorMetadata extends StatelessWidget {
   final String? name;
   final String metadata;
   final Widget? metadataContent;
+  final bool Function()? shouldAllowTap;
 
   @override
   Widget build(BuildContext context) {
@@ -805,6 +811,7 @@ class _BlogAuthorMetadata extends StatelessWidget {
             key: authorKey,
             userId: userId,
             compact: true,
+            shouldAllowTap: shouldAllowTap,
             child: Text(
               name!,
               maxLines: 1,
@@ -841,6 +848,7 @@ class _ProfileBlogAvatar extends StatelessWidget {
     required this.radius,
     required this.imageReferer,
     this.compact = false,
+    this.shouldAllowTap,
   });
 
   final String? imageUrl;
@@ -849,6 +857,7 @@ class _ProfileBlogAvatar extends StatelessWidget {
   final double radius;
   final String imageReferer;
   final bool compact;
+  final bool Function()? shouldAllowTap;
 
   @override
   Widget build(BuildContext context) {
@@ -858,6 +867,7 @@ class _ProfileBlogAvatar extends StatelessWidget {
       userId: userId,
       alignment: Alignment.center,
       compact: compact,
+      shouldAllowTap: shouldAllowTap,
       child: ForumCachedAvatar(
         imageUrl: url,
         ownerId: ownerId.trim().isEmpty ? (url ?? 'unknown') : ownerId,

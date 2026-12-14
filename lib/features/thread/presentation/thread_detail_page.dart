@@ -28,10 +28,8 @@ import 'package:y300/shared/widgets/transient_feedback.dart';
 import 'package:y300/shared/widgets/transient_feedback_layout.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:y300/features/thread/domain/services/thread_post_navigation_session.dart';
-import 'package:flutter/widget_previews.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:y300/app/localization/app_server_content_conversion_provider.dart';
-import 'package:y300/app/theme/app_theme.dart';
 import 'package:y300/app/theme/app_layout_tokens.dart';
 import 'package:y300/app/navigation/adaptive_detail_host.dart';
 import 'package:y300/core/config/app_config.dart';
@@ -64,6 +62,7 @@ import 'package:y300/features/reply/presentation/reply_composer_state.dart';
 import 'package:y300/features/reader_shared/domain/rich_text/text_conversion/text_conversion_mode.dart';
 import 'package:y300/features/reader_shared/domain/rich_text/text_conversion/text_converter_factory.dart';
 import 'package:yamibo_forum_client/yamibo_forum_client_contracts.dart';
+import 'package:y300/features/thread/domain/models/thread_image_open_models.dart';
 import 'package:y300/features/thread/domain/models/thread_ui_feedback.dart';
 import 'package:y300/features/thread/domain/models/thread_post_target.dart';
 import 'package:y300/features/content_rendering_shared/content_rendering.dart';
@@ -76,6 +75,7 @@ import 'package:y300/features/thread/presentation/mappers/thread_history_visit_m
 import 'package:y300/features/thread/presentation/services/thread_history_commit_guard.dart';
 import 'package:y300/features/thread/presentation/thread_detail_state.dart';
 import 'package:y300/features/thread/presentation/thread_text_resolver.dart';
+import 'package:y300/features/thread/presentation/models/thread_inline_selection_target.dart';
 import 'package:y300/features/thread/presentation/widgets/thread_detail_theme.dart';
 import 'package:y300/features/thread/presentation/widgets/thread_detail_app_bar.dart';
 import 'package:y300/features/thread/presentation/widgets/thread_detail_more_menu.dart';
@@ -85,6 +85,8 @@ import 'package:y300/shared/widgets/forum_pull_to_refresh.dart';
 import 'package:y300/l10n/app_localizations.dart';
 import 'package:y300/features/thread/domain/contracts/thread_body_reading_observer.dart';
 import 'package:y300/features/thread/presentation/services/thread_body_reading_coordinator.dart';
+
+part 'thread_detail_page_helpers.dart';
 
 class ThreadDetailPage extends ConsumerStatefulWidget {
   const ThreadDetailPage({
@@ -159,6 +161,9 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
   bool _didReportHistoryDuplicate = false;
   bool _postActionActive = false;
   final _postRouteSession = ThreadPostNavigationSession();
+  final _selectionRouteSession = ThreadPostNavigationSession();
+  ThreadInlineSelectionTarget? _inlineSelectionTarget;
+  bool _suppressingSelectionExitTap = false;
   ThreadBodyReadingCoordinator? _bodyReadingCoordinator;
   bool _readingResumed = true;
   bool _readingVisible = false;
@@ -303,6 +308,7 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
     bool userNavigation = false,
     bool preserveFloorNavigation = false,
   }) async {
+    _exitInlineSelection();
     final observer = widget.bodyReadingObserver;
     if (!preserveFloorNavigation) _cancelFloorNavigation();
     _controlsVisibility.reset();
@@ -388,6 +394,8 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
         !identical(oldWidget.initialHandoff, widget.initialHandoff) ||
         oldWidget.landing != widget.landing) {
       _postRouteSession.invalidate();
+      _selectionRouteSession.invalidate();
+      _inlineSelectionTarget = null;
       _replyTail.reset();
       _filteredTailExpanded = false;
       _titleObserver.reset();
@@ -414,6 +422,7 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
       unawaited(_flushReading(observer).whenComplete(observer.retire));
     }
     _postRouteSession.dispose();
+    _selectionRouteSession.dispose();
     _highlightClearTimer?.cancel();
     _titleObserver.dispose();
     _replyTail
@@ -635,6 +644,17 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
     );
 
     _syncTitleStructure(state);
+    final activeSelection = _resolveActiveSelection(state);
+    if (_inlineSelectionTarget != null && activeSelection == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _inlineSelectionTarget == null) return;
+        final latest = ref.read(threadDetailControllerProvider(args)).value;
+        if (latest == null || _resolveActiveSelection(latest) == null) {
+          setState(() => _inlineSelectionTarget = null);
+        }
+      });
+    }
+
     final page = Scaffold(
       backgroundColor: palette.background,
       appBar: ThreadDetailAppBar(
@@ -642,7 +662,13 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
         leading: widget.bodyReadingObserver == null
             ? adaptiveDetailBackButton(context)
             : AppToolbarBackButton(
-                onPressed: () => unawaited(_closeReadingAndPop()),
+                onPressed: () {
+                  if (activeSelection != null) {
+                    _exitInlineSelection();
+                    return;
+                  }
+                  unawaited(_closeReadingAndPop());
+                },
               ),
         forumName: projection.displayForumName,
         initialForumName: widget.initialForumName,
@@ -669,6 +695,7 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
             // pager 只包实际滚动区，边缘层不会覆盖顶部分类标签栏。
             child: EInkScrollPager(
               controller: _scrollController,
+              suspendInteractions: activeSelection != null,
               boundaryDelegate: _eInkPagingBridge,
               stepResolver: _eInkPagingBridge.resolveStep,
               cornerPadding: EdgeInsets.only(
@@ -717,7 +744,7 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
                                 : (asyncState.hasError ||
                                           state.errorMessage != null) &&
                                       state.posts.isEmpty
-                                ? _ThreadErrorView(
+                                ? ThreadDetailErrorView(
                                     subject: projection.displaySubject,
                                     message: state.loadFailure == null
                                         ? ThreadTextResolver.loadFailure(
@@ -748,6 +775,7 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
                                           },
                                   )
                                 : ForumPullToRefresh(
+                                    enabled: activeSelection == null,
                                     onRefresh: () => _runReadingViewAction(
                                       () => controller.refresh(
                                         forceNetwork: true,
@@ -830,6 +858,9 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
                                       onTargetVisible: _onTargetVisible,
                                       imageReferer: _imageRefererFor(state),
                                       onLoadPreviousPage: () {
+                                        if (_selectionBlocksNavigationTap) {
+                                          return;
+                                        }
                                         unawaited(
                                           _runPageActionAndScrollTop(
                                             controller.loadPreviousPage,
@@ -837,6 +868,9 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
                                         );
                                       },
                                       onLoadNextPage: () {
+                                        if (_selectionBlocksNavigationTap) {
+                                          return;
+                                        }
                                         unawaited(
                                           _runPageActionAndScrollTop(
                                             controller.loadNextPage,
@@ -844,6 +878,9 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
                                         );
                                       },
                                       onOpenPagePicker: (anchorContext) {
+                                        if (_selectionBlocksNavigationTap) {
+                                          return;
+                                        }
                                         unawaited(
                                           _selectThreadPage(
                                             controller,
@@ -874,14 +911,7 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
                                           _openRatingAuthorProfile,
                                       onCopyActionUrl: _copyActionUrl,
                                       onOpenPostLink: _openForumLink,
-                                      onOpenPostImages: (p, r) =>
-                                          _postNavigation.openImages(
-                                            p,
-                                            r,
-                                            onBeforeExit:
-                                                _imageReaderReturnCoordinator
-                                                    .beforeExitFor(r),
-                                          ),
+                                      onOpenPostImages: _openPostImages,
                                       onOpenPostActions: (press) {
                                         final (post, position) = press;
                                         final postProjection = projection
@@ -895,6 +925,29 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
                                           position: position,
                                         );
                                       },
+                                      onOpenPostActionsWithTrigger: (trigger) {
+                                        final postProjection = projection
+                                            .findByPid(trigger.post.pid);
+                                        _openPostActions(
+                                          args,
+                                          state,
+                                          controller,
+                                          trigger.post,
+                                          postProjection?.displayPost ??
+                                              trigger.post,
+                                          position: trigger.globalPosition,
+                                          trigger: trigger,
+                                        );
+                                      },
+                                      inlineSelectionTarget: activeSelection,
+                                      onExitInlineSelection:
+                                          _exitInlineSelection,
+                                      blocksSelectionExitTap: () =>
+                                          _selectionBlocksNavigationTap,
+                                      onOpenSelectedPostLink:
+                                          _selectionNavigation.openSelectedLink,
+                                      isSelectionCurrent: () =>
+                                          mounted && widget.tid == args.tid,
                                       htmlImagePrecacheService:
                                           htmlFirstPrecacheService,
                                       onOpenPollOptionActions:
@@ -911,14 +964,33 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
                                                 position: point,
                                                 pollOption: option,
                                               ),
-                                      onTogglePollOption:
-                                          controller.togglePollOption,
-                                      onSubmitPollVote:
-                                          controller.submitPollVote,
-                                      onLoadAllRatings:
-                                          controller.loadAllRatings,
-                                      onLoadMoreComments:
-                                          controller.loadMoreComments,
+                                      onTogglePollOption: (poll, option) {
+                                        if (_selectionBlocksNavigationTap) {
+                                          return;
+                                        }
+                                        controller.togglePollOption(
+                                          poll,
+                                          option,
+                                        );
+                                      },
+                                      onSubmitPollVote: (poll) {
+                                        if (_selectionBlocksNavigationTap) {
+                                          return;
+                                        }
+                                        controller.submitPollVote(poll);
+                                      },
+                                      onLoadAllRatings: (post) {
+                                        if (_selectionBlocksNavigationTap) {
+                                          return;
+                                        }
+                                        controller.loadAllRatings(post);
+                                      },
+                                      onLoadMoreComments: (post) {
+                                        if (_selectionBlocksNavigationTap) {
+                                          return;
+                                        }
+                                        controller.loadMoreComments(post);
+                                      },
                                     ),
                                   ),
                           ),
@@ -941,6 +1013,7 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
         navigation: _floorNavigation,
         visibility: _controlsVisibility,
         hasContent: state.posts.isNotEmpty,
+        hidden: activeSelection != null,
         currentPage: state.currentPage,
         totalPages: state.lastPage,
         onJumpPage: state.posts.isNotEmpty && !state.isLoadingMore
@@ -1064,15 +1137,25 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
         child: page,
       ),
     );
-    return widget.bodyReadingObserver == null
-        ? feedbackPage
-        : PopScope<void>(
-            canPop: _readingClosing,
-            onPopInvokedWithResult: (didPop, _) {
-              if (!didPop) unawaited(_closeReadingAndPop());
-            },
-            child: feedbackPage,
-          );
+    final interceptPopForSelection = activeSelection != null;
+    // Keep PopScope unconditionally mounted so toggling inline selection never
+    // changes tree depth or remounts the Scaffold and its ScrollController.
+    return PopScope<void>(
+      canPop:
+          !interceptPopForSelection &&
+          (widget.bodyReadingObserver == null || _readingClosing),
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (activeSelection != null) {
+          _exitInlineSelection();
+          return;
+        }
+        if (widget.bodyReadingObserver != null) {
+          unawaited(_closeReadingAndPop());
+        }
+      },
+      child: feedbackPage,
+    );
   }
 
   bool _handleThreadScrollNotification(ScrollNotification notification) {
@@ -1188,7 +1271,7 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
       return desktopUrl;
     }
     final currentPage = state.currentPage <= 0 ? 1 : state.currentPage;
-    return Uri.parse(AppConfig.siteBaseUrl)
+    final url = Uri.parse(AppConfig.siteBaseUrl)
         .replace(
           path: '/forum.php',
           queryParameters: <String, String>{
@@ -1199,22 +1282,7 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
           },
         )
         .toString();
-  }
-
-  BlockedThread? _blockedRuleFor(List<BlockedThread>? rules) {
-    if (rules == null) {
-      return null;
-    }
-    final target = ThreadBlockIdentity.normalizeTid(widget.tid);
-    if (target == null) {
-      return null;
-    }
-    for (final rule in rules) {
-      if (rule.tid == target) {
-        return rule;
-      }
-    }
-    return null;
+    return url;
   }
 
   void _viewBlockedThreadOnce() {
@@ -1293,80 +1361,13 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
     );
   }
 
-  /// 与渲染条目共用同一份展示顺序：未展开折叠栏时不包含尾部被屏蔽回复，
-  /// 使翻楼导航跳过未展开区；展开后再并入序列。
-  List<ThreadPost> _displayPostsFor(ThreadDetailPageState state) {
-    final moved = _replyTail.movedPids;
-    final posts = <ThreadPost>[
-      for (final post in state.posts)
-        if (!moved.contains(post.pid)) post,
-    ];
-    if (!_replyTail.showTail || !_filteredTailExpanded) return posts;
-    final seen = <String>{for (final post in posts) post.pid};
-    for (final post in _replyTail.tailPosts) {
-      if (seen.add(post.pid)) posts.add(post);
-    }
-    return posts;
-  }
-
-  ThreadReplyFilterReason _evaluateReplyFilter(
-    ThreadPost post, {
-    required Set<String> blacklistedUserIds,
-    required KeywordFilterRuleSet keywordRules,
-    String? convertedHtml,
-  }) {
-    if (post.isFirst || post.number == 1) return ThreadReplyFilterReason.none;
-    final authorId = post.authorId.trim();
-    final isBlacklisted =
-        authorId.isNotEmpty && blacklistedUserIds.contains(authorId);
-    final matchedDetail = keywordRules.hasReplyRules
-        ? KeywordFilterMatcher.matchReplyHtmlDetail(
-            post.message,
-            keywordRules.replyRules,
-            excludeQuotes: true,
-            convertedHtml: convertedHtml,
-            allowRules: keywordRules.activeAllowRules,
-            authorId: authorId,
-            whitelistedUserIds: keywordRules.whitelistedUserIds,
-          )
-        : null;
-    return !isBlacklisted && matchedDetail == null
-        ? ThreadReplyFilterReason.none
-        : ThreadReplyFilterReason(
-            isBlacklistedAuthor: isBlacklisted,
-            matchedKeyword: matchedDetail?.rule.keyword,
-            matchedSnippet: matchedDetail?.snippet,
-          );
-  }
-
-  String? _topicPidOf(List<ThreadPost> posts) =>
-      posts.where((p) => p.isFirst || p.number == 1).firstOrNull?.pid;
-
-  String _queryIdentityFor(ThreadDetailPageState state) {
-    final entries = state.queryParameters.entries.toList()
-      ..sort((left, right) => left.key.compareTo(right.key));
-    return Uri(queryParameters: Map.fromEntries(entries)).query;
-  }
-
+  /// 与渲染条目共用同一份展示顺序的方法定义在 [thread_detail_page_helpers.dart] 中。
   static bool _isThreadLastPage(ThreadDetailPageState s) =>
       s.currentPage > 0 &&
       !s.isLoadingInitial &&
       s.loadFailure == null &&
       s.posts.isNotEmpty &&
       !s.hasMore;
-
-  Set<String> _tailMembershipFor(
-    Set<String> blacklistedUserIds, {
-    required String? allowedAuthorId,
-  }) {
-    if (blacklistedUserIds.isEmpty) return const <String>{};
-    final allowed = allowedAuthorId?.trim();
-    return Set<String>.unmodifiable(
-      allowed == null || allowed.isEmpty
-          ? blacklistedUserIds
-          : blacklistedUserIds.where((id) => id != allowed),
-    );
-  }
 
   static bool _sameIds(Set<String> left, Set<String> right) =>
       left.length == right.length && left.every(right.contains);
@@ -1466,6 +1467,7 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
     ThreadDetailPageState state, {
     BuildContext? anchorContext,
   }) async {
+    _exitInlineSelection();
     _cancelFloorNavigation();
     _controlsVisibility.reset();
     final owner = _readFloorPage()?.owner;
@@ -1486,6 +1488,7 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
   }
 
   void _openControlsSettings() {
+    _exitInlineSelection();
     _cancelFloorNavigation();
     _controlsVisibility.reset();
     Navigator.of(context).push(
@@ -1498,6 +1501,7 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
   Future<void> _runPageActionAndScrollTop(
     FutureOr<void> Function() action,
   ) async {
+    _exitInlineSelection();
     final provider = threadDetailControllerProvider(_currentThreadArgs);
     final beforeState = ref.read(provider).value;
     final beforePage = beforeState?.currentPage;
@@ -1567,6 +1571,7 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
     Future<void> Function() action, {
     required bool anchorRepliesHeader,
   }) async {
+    _exitInlineSelection();
     final provider = threadDetailControllerProvider(_currentThreadArgs);
     final beforeState = ref.read(provider).value;
     final beforeQuery = beforeState == null
@@ -1636,6 +1641,7 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
   }
 
   Future<void> _returnHome() async {
+    _exitInlineSelection();
     _cancelFloorNavigation();
     _controlsVisibility.reset();
     final observer = widget.bodyReadingObserver;
@@ -1655,6 +1661,7 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
     ThreadDetailArgs args,
     ThreadDetailPageState state,
   ) async {
+    _exitInlineSelection();
     final fid = state.fid.trim();
     final tid = state.tid.trim();
     if (fid.isEmpty || tid.isEmpty) {
@@ -1712,6 +1719,7 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
   }
 
   void _openDisplaySettings() {
+    _exitInlineSelection();
     unawaited(
       // 显示设置统一走自适应面板：详情区窄屏为底部抽屉，宽屏为侧面板，
       // 不再依赖 Material 底部抽屉的拖拽手柄形态。
@@ -1759,6 +1767,84 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
     threadArgs: _currentThreadArgs,
   );
 
+  ThreadPostNavigation get _selectionNavigation => ThreadPostNavigation(
+    routeSession: _selectionRouteSession,
+    context: context,
+    ref: ref,
+    tid: widget.tid,
+    imageReferer: _latestImageReferer,
+    isCurrent: () => mounted,
+    threadArgs: _currentThreadArgs,
+  );
+
+  void _enterInlineSelection(ThreadPostActionTrigger trigger) {
+    if (!mounted) return;
+    setState(() {
+      _inlineSelectionTarget = ThreadInlineSelectionTarget(
+        pid: trigger.post.pid,
+        zone: trigger.zone,
+        chunkOrdinal: trigger.chunkOrdinal,
+        initialSelectionPosition: trigger.globalPosition,
+        session: Object(),
+      );
+    });
+  }
+
+  bool get _selectionBlocksNavigationTap =>
+      _inlineSelectionTarget != null || _suppressingSelectionExitTap;
+
+  void _exitInlineSelection() {
+    if (_inlineSelectionTarget == null || !mounted) return;
+    _suppressingSelectionExitTap = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _suppressingSelectionExitTap = false;
+    });
+    setState(() => _inlineSelectionTarget = null);
+  }
+
+  ThreadInlineSelectionTarget? _resolveActiveSelection(
+    ThreadDetailPageState state,
+  ) {
+    final target = _inlineSelectionTarget;
+    final posts = _displayPostsFor(state);
+    if (target == null || posts.isEmpty) return null;
+    ThreadPost? post;
+    for (final candidate in posts) {
+      if (candidate.pid == target.pid) {
+        post = candidate;
+        break;
+      }
+    }
+    if (post == null) return null;
+    switch (target.zone) {
+      case ThreadPostSelectionZone.title:
+        return post.isFirst ? target : null;
+      case ThreadPostSelectionZone.body:
+        return target;
+      case ThreadPostSelectionZone.comments:
+        final commentState = state.commentsByPostId[post.pid];
+        final hasComments =
+            post.comments.isNotEmpty ||
+            (commentState?.comments.isNotEmpty ?? false) ||
+            (commentState?.nextPage ??
+                    (commentState == null ? post.commentNextPage : null)) !=
+                null ||
+            commentState?.hasFailure == true;
+        return hasComments ? target : null;
+      case ThreadPostSelectionZone.ratings:
+        return post.ratingSummary != null ? target : null;
+    }
+  }
+
+  void _openPostImages(ThreadPost post, ThreadImageOpenRequest request) {
+    if (_selectionBlocksNavigationTap) return;
+    _postNavigation.openImages(
+      post,
+      request,
+      onBeforeExit: _imageReaderReturnCoordinator.beforeExitFor(request),
+    );
+  }
+
   Future<void> _openPostActions(
     ThreadDetailArgs args,
     ThreadDetailPageState state,
@@ -1767,18 +1853,19 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
     ThreadPost displayPost, {
     Offset? position,
     ThreadPollOption? pollOption,
+    ThreadPostActionTrigger? trigger,
   }) async {
     if (_postActionActive) return;
+    _exitInlineSelection();
     _postActionActive = true;
+    final resolvedTrigger =
+        trigger ?? ThreadPostActionTrigger(post: sourcePost);
     final invalidation = ref.read(nativePageCacheInvalidationServiceProvider);
     try {
       final mutation =
           await ThreadPostActions(
             context: context,
             ref: ref,
-            selectionRenderPreparer: const DefaultForumHtmlRenderPreparer(
-              enablePlainTextLinks: true,
-            ),
             target: ThreadPostActionContext(
               tid: args.tid,
               fid: state.fid,
@@ -1807,13 +1894,15 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
                   )
                 : null,
           ).show(
-            position: position,
+            position: position ?? resolvedTrigger.globalPosition,
             bottomInset: _controlsHeight + 16,
             sourcePost: sourcePost,
             displayPost: displayPost,
             pollOption: pollOption,
+            onSelectText: () => _enterInlineSelection(resolvedTrigger),
           );
       if (mutation == null) return;
+      _exitInlineSelection();
       try {
         await invalidation.invalidateThread(args.tid);
       } catch (_) {
@@ -1858,11 +1947,20 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
     );
   }
 
-  void _openAuthorProfile(ThreadPost post) => _postNavigation.openAuthor(post);
-  void _openCommentAuthorProfile(ThreadPostCommentEntry comment) =>
-      _postNavigation.openCommentAuthor(comment);
-  void _openRatingAuthorProfile(ThreadPostRating rating) =>
-      _postNavigation.openRatingAuthor(rating);
+  void _openAuthorProfile(ThreadPost post) {
+    if (_selectionBlocksNavigationTap) return;
+    _postNavigation.openAuthor(post);
+  }
+
+  void _openCommentAuthorProfile(ThreadPostCommentEntry comment) {
+    if (_selectionBlocksNavigationTap) return;
+    _postNavigation.openCommentAuthor(comment);
+  }
+
+  void _openRatingAuthorProfile(ThreadPostRating rating) {
+    if (_selectionBlocksNavigationTap) return;
+    _postNavigation.openRatingAuthor(rating);
+  }
 
   void _onTargetVisible(String pid) {
     if (!mounted ||
@@ -1879,7 +1977,11 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
     });
   }
 
-  void _openForumLink(String url) => _postNavigation.openLink(url);
+  void _openForumLink(String url) {
+    if (_selectionBlocksNavigationTap) return;
+    _postNavigation.openLink(url);
+  }
+
   Future<void> _copyUrl(String label, String url) =>
       _postNavigation.copyUrl(label, url);
 
@@ -1916,144 +2018,3 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
     );
   }
 }
-
-class _ThreadErrorView extends StatelessWidget {
-  const _ThreadErrorView({
-    required this.subject,
-    required this.message,
-    required this.onRetry,
-    this.onOpenHome,
-  });
-
-  final String subject;
-  final String message;
-  final VoidCallback onRetry;
-  final VoidCallback? onOpenHome;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return ThreadDetailEntrySurface(
-      subject: subject,
-      child: AppErrorState(
-        message: message,
-        retryLabel: l10n.commonRetry,
-        retryKey: const Key('thread-detail-retry-button'),
-        onRetry: onRetry,
-        secondaryAction: onOpenHome == null
-            ? null
-            : TextButton(
-                onPressed: onOpenHome,
-                child: Text(l10n.threadPostOpenHome),
-              ),
-      ),
-    );
-  }
-}
-
-Widget threadDetailPreviewShell(Widget child) {
-  return ProviderScope(
-    child: MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(),
-      home: Scaffold(
-        body: SafeArea(
-          child: ColoredBox(
-            color: ThreadDetailNativePalette.resolve(AppTheme.light())
-                .background,
-            child: child,
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-@Preview(
-  name: 'Thread detail post card',
-  group: 'Thread/Detail',
-  size: Size(393, 520),
-  wrapper: threadDetailPreviewShell,
-)
-Widget threadDetailPostCardPreview() {
-  final state = ThreadDetailPageState.initial(tid: '572529', subject: '帖子楼卡片预览')
-      .copyWith(
-        fid: '33',
-        typeid: '86',
-        sourceTagName: '讨论',
-        currentPage: 1,
-        lastPage: 8,
-        views: 4096,
-        replies: 128,
-        posts: <ThreadPost>[_threadDetailPreviewPost],
-      );
-  final palette = ThreadDetailNativePalette.resolve(AppTheme.light());
-  return SingleChildScrollView(
-    padding: const EdgeInsets.all(12),
-    child: ThreadPostCard(
-      post: _threadDetailPreviewPost,
-      state: state,
-      imageReferer: null,
-      onOpenAuthorProfile: (_) {},
-      onCopyActionUrl: (_, _) {},
-      onOpenPostLink: (_) {},
-      onOpenPostImages: null,
-      onTogglePollOption: (_, _) {},
-      onSubmitPollVote: (_) {},
-      palette: palette,
-    ),
-  );
-}
-
-final ThreadPost _threadDetailPreviewPost = ThreadPost(
-  pid: 'preview-post',
-  author: '蜥蜴少女与神明',
-  authorId: '278948',
-  number: 12,
-  isFirst: false,
-  dateline: '2026-06-23 12:48',
-  avatarUrl: 'https://bbs.yamibo.com/uc_server/data/avatar/000/27/89/48_avatar_small.jpg',
-  replyUrl: 'https://bbs.yamibo.com/forum.php?mod=post&action=reply&fid=33&tid=572529&repquote=preview-post',
-  rateUrl: 'https://bbs.yamibo.com/forum.php?mod=misc&action=rate&tid=572529&pid=preview-post',
-  commentUrl: 'https://bbs.yamibo.com/forum.php?mod=misc&action=comment&tid=572529&pid=preview-post',
-  message:
-      '<div class="quote"><blockquote><b>hsyhlj</b>: 后面楼主参加活动的应该就是梅小雪那篇武侠了吧。</blockquote></div>'
-      '<p>那篇很好啊我很喜欢 <img src="static/image/smiley/comcom/2.gif" class="vm"> '
-      '角色之间的互动很轻盈，读起来像是在夏天的海边慢慢展开的一封信。</p>',
-  tagLinks: const <ThreadPostTagLink>[
-    ThreadPostTagLink(
-      label: '百合',
-      tagId: '20674',
-      url: 'https://bbs.yamibo.com/misc.php?mod=tag&id=20674&type=thread',
-    ),
-    ThreadPostTagLink(
-      label: '读后感',
-      tagId: '21920',
-      url: 'https://bbs.yamibo.com/misc.php?mod=tag&id=21920&type=thread',
-    ),
-  ],
-  comments: const <ThreadPostCommentEntry>[
-    ThreadPostCommentEntry(
-      author: '花実',
-      authorId: '231169',
-      avatarUrl: 'https://bbs.yamibo.com/uc_server/data/avatar/000/23/11/69_avatar_small.jpg',
-      message: '这一段点评会展示在正文下面，头像、名称、内容和时间都保留下来。',
-      dateline: '2026-06-23 13:12',
-    ),
-    ThreadPostCommentEntry(
-      author: 'tagami',
-      authorId: '14577',
-      avatarUrl: 'https://bbs.yamibo.com/uc_server/data/avatar/000/01/45/77_avatar_small.jpg',
-      message: '短点评也应该保持轻量，不抢正文和评分的视觉层级。',
-      dateline: '2026-06-23 13:18',
-    ),
-  ],
-  ratingSummary: const ThreadPostRatingSummary(
-    participantText: '已有 2 人评分',
-    scoreText: '积分 +8',
-    ratings: <ThreadPostRating>[
-      ThreadPostRating(userName: 'hsyhlj', score: '+5', reason: '我很赞同'),
-      ThreadPostRating(userName: 'thessky', score: '+3', reason: '好萌好萌好萌'),
-    ],
-  ),
-);

@@ -78,7 +78,9 @@ class _ThreadPostCommentSectionState extends State<ThreadPostCommentSection> {
             ],
             onTap: () {
               final next = !_expanded;
-              setState(() => _localExpanded = next);
+              if (widget.expanded == null) {
+                setState(() => _localExpanded = next);
+              }
               widget.onExpansionChanged?.call(next);
             },
           ),
@@ -390,12 +392,18 @@ class _ThreadCommentAuthorTapTarget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (onTap == null) {
-      return child;
-    }
+    // Keep Material + InkWell unconditionally mounted so toggling `onTap`
+    // (e.g. entering/exiting inline text selection) never changes tree depth
+    // and remounts stateful descendants like comment avatars.
     return Material(
-      color: Colors.transparent,
-      child: InkWell(onTap: onTap, borderRadius: borderRadius, child: child),
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: borderRadius,
+        canRequestFocus: onTap != null,
+        excludeFromSemantics: onTap == null,
+        child: child,
+      ),
     );
   }
 }
@@ -505,7 +513,9 @@ class _ThreadPostRatingSectionState extends State<ThreadPostRatingSection> {
             ],
             onTap: () {
               final next = !_expanded;
-              setState(() => _localExpanded = next);
+              if (widget.expanded == null) {
+                setState(() => _localExpanded = next);
+              }
               widget.onExpansionChanged?.call(next);
             },
           ),

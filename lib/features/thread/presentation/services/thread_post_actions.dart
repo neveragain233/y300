@@ -2,13 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:y300/features/thread/domain/services/thread_post_navigation_session.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yamibo_forum_client/yamibo_forum_client_contracts.dart';
-import 'package:y300/features/content_rendering_shared/content_rendering.dart';
 import 'package:y300/features/reply/domain/models/reply_models.dart';
 import 'package:y300/features/reply/presentation/reply_composer_page.dart';
 import 'package:y300/features/reply/presentation/reply_composer_state.dart';
 import 'package:y300/features/thread/domain/services/post_edit_target_parser.dart';
 import 'package:y300/features/thread/domain/models/post_edit_models.dart';
-import 'package:y300/features/thread/presentation/html_rendering/thread_post_html_selection_copy_page.dart';
 import 'package:y300/features/thread/presentation/services/thread_post_comment_flow.dart';
 import 'package:y300/features/thread/presentation/services/thread_post_comment_service.dart';
 import 'package:y300/features/thread/presentation/services/thread_post_edit_flow.dart';
@@ -53,7 +51,6 @@ class ThreadPostActions {
     required this.imageReferer,
     this.onViewOnlyAuthor,
     this.onBlockUser,
-    this.selectionRenderPreparer = const DefaultForumHtmlRenderPreparer(),
   });
   final BuildContext context;
   final WidgetRef ref;
@@ -66,7 +63,6 @@ class ThreadPostActions {
 
   /// 楼层菜单“屏蔽此用户”：以该楼作者身份加入当前账号黑名单。
   final Future<void> Function(ThreadPost post)? onBlockUser;
-  final ForumHtmlRenderPreparer selectionRenderPreparer;
   bool get active => context.mounted && isCurrent();
   late final ThreadPostNavigation navigation = ThreadPostNavigation(
     context: context,
@@ -98,6 +94,7 @@ class ThreadPostActions {
     Offset? position,
     double bottomInset = 0,
     ThreadPollOption? pollOption,
+    VoidCallback? onSelectText,
   }) async {
     if (!active) return null;
     // Keep the displayed text from the long press, including its conversion.
@@ -125,6 +122,7 @@ class ThreadPostActions {
         canCopyPollOption: canCopyOption,
         canViewOnlyAuthor: canViewOnlyAuthor,
         canBlockUser: canBlockUser,
+        canSelectText: onSelectText != null,
       ).entries(context),
     );
     if (!context.mounted || !isCurrent() || action == null) return null;
@@ -158,37 +156,7 @@ class ThreadPostActions {
         ).open(editTarget);
         return changed ? ThreadPostMutation.post : null;
       case ThreadPostAction.selectCopy:
-        final selectionSession = ThreadPostNavigationSession();
-        try {
-          await Navigator.of(context).push<void>(
-            MaterialPageRoute(
-              builder: (selectionContext) {
-                final selectionNavigation = ThreadPostNavigation(
-                  context: selectionContext,
-                  ref: ref,
-                  tid: target.tid,
-                  imageReferer: imageReferer,
-                  isCurrent: () => active && selectionContext.mounted,
-                  routeSession: selectionSession,
-                );
-                return ThreadPostHtmlSelectionCopyPage(
-                  post: displayPost,
-                  sourcePost: sourcePost,
-                  renderPreparer: selectionRenderPreparer,
-                  threadId: target.tid,
-                  imageReferer: imageReferer ?? '',
-                  onOpenPostLink: selectionNavigation.openLink,
-                  onOpenSelectedPostLink: selectionNavigation.openSelectedLink,
-                  isCurrent: () => active && selectionContext.mounted,
-                  onOpenPostImage: selectionNavigation.openImages,
-                  onImageFallback: selectionNavigation.copyImageUrl,
-                );
-              },
-            ),
-          );
-        } finally {
-          selectionSession.dispose();
-        }
+        onSelectText?.call();
       case ThreadPostAction.copyAll:
         await navigation.copyPlainText(sourcePost, displayPost.message);
       case ThreadPostAction.copyFloorLink:

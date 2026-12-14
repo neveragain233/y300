@@ -2,6 +2,7 @@ import 'package:y300/features/comic/presentation/widgets/comic_comment_scroll_su
 import 'package:y300/features/comic/presentation/controllers/comic_comment_interaction_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
+import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:y300/features/comic/presentation/comic_comment_presentation_store.dart';
 import 'package:flutter/semantics.dart';
 import 'package:y300/features/comic/domain/models/comic_comment_models.dart';
@@ -104,13 +105,55 @@ class _ComicCommentListSurfaceState extends State<ComicCommentListSurface>
   final _layoutRevision = ComicCommentLayoutRevisionTracker();
   ThreadPostRenderContext? _ownedRenderContext;
   Object? _ownedRenderContextIdentity;
+  ComicCommentSelectionCoordinator? _selectionCoordinator;
+  bool _selectionActive = false;
 
   @override
   bool get wantKeepAlive => true;
 
   @override
+  void initState() {
+    super.initState();
+    _bindSelectionCoordinator();
+  }
+
+  void _bindSelectionCoordinator() {
+    final controller = widget.interactionController;
+    final next = controller == null
+        ? null
+        : ComicCommentSelectionCoordinator.forController(controller);
+    if (identical(_selectionCoordinator, next)) return;
+    _selectionCoordinator?.removeListener(_handleSelectionChanged);
+    _selectionCoordinator = next;
+    _selectionCoordinator?.addListener(_handleSelectionChanged);
+    _selectionActive = _selectionCoordinator?.isActive ?? false;
+  }
+
+  void _handleSelectionChanged(Object? _) {
+    final next = _selectionCoordinator?.isActive ?? false;
+    if (next == _selectionActive || !mounted) return;
+    if (SchedulerBinding.instance.schedulerPhase != SchedulerPhase.idle) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final current = _selectionCoordinator?.isActive ?? false;
+        if (current != _selectionActive) {
+          setState(() => _selectionActive = current);
+        }
+      });
+      return;
+    }
+    setState(() => _selectionActive = next);
+  }
+
+  @override
   void didUpdateWidget(covariant ComicCommentListSurface oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!identical(
+      oldWidget.interactionController,
+      widget.interactionController,
+    )) {
+      _bindSelectionCoordinator();
+    }
     if (oldWidget.sourceTid != widget.sourceTid ||
         !identical(oldWidget.presentationStore, widget.presentationStore)) {
       _ownedPresentationStore.dispose();
@@ -121,6 +164,8 @@ class _ComicCommentListSurfaceState extends State<ComicCommentListSurface>
 
   @override
   void dispose() {
+    _selectionCoordinator?.removeListener(_handleSelectionChanged);
+    _selectionCoordinator = null;
     _ownedPresentationStore.dispose();
     super.dispose();
   }
@@ -183,6 +228,7 @@ class _ComicCommentListSurfaceState extends State<ComicCommentListSurface>
       controller: _presentation.scrollController,
       edgeTapAllowed: false,
       enabled: widget.enableEInkScrollPager ? null : false,
+      suspendInteractions: _selectionActive,
       child: ListView.builder(
         controller: _presentation.scrollController,
         scrollCacheExtent: const ScrollCacheExtent.viewport(1),

@@ -32,6 +32,7 @@ class ThreadFloatingControls extends StatefulWidget {
     this.onJumpPage,
     this.onJumpPageFromContext,
     this.hasContent = true,
+    this.hidden = false,
     this.horizontalSafeInsets = EdgeInsets.zero,
   });
 
@@ -50,6 +51,7 @@ class ThreadFloatingControls extends StatefulWidget {
   final VoidCallback? onJumpPage;
   final ValueChanged<BuildContext>? onJumpPageFromContext;
   final bool hasContent;
+  final bool hidden;
 
   /// FAB 子树移除了系统安全区内边距，横向避让由页面传入后在这里补齐。
   final EdgeInsets horizontalSafeInsets;
@@ -184,6 +186,7 @@ class _ThreadFloatingControlsState extends State<ThreadFloatingControls> {
           valueListenable: widget.visibility,
           builder: (context, shown, _) {
             final visible =
+                !widget.hidden &&
                 (!preferences.hideOnScroll || shown) &&
                 MediaQuery.viewInsetsOf(context).bottom == 0;
             final duration = AppMotion.duration(

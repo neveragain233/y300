@@ -15,7 +15,6 @@ import 'package:y300/features/profile/data/providers/profile_read_providers.dart
 import 'package:y300/features/profile/presentation/blog/blog_editor_preview.dart';
 import 'package:y300/features/profile/presentation/blog/blog_editor_state.dart';
 import 'package:y300/features/profile/presentation/blog/blog_image_reader_page.dart';
-import 'package:y300/features/profile/presentation/blog/blog_selection_copy_page.dart';
 import 'package:y300/features/profile/presentation/profile_blog_page.dart';
 import 'package:y300/features/content_rendering_shared/content_rendering.dart';
 import 'package:y300/shared/widgets/image_lightbox/image_lightbox_page.dart';
@@ -71,8 +70,23 @@ void main() {
             find.byKey(const Key('blog-content-action-select-copy')),
           );
           await _frames(tester);
-          expect(find.byType(BlogSelectionCopyPage), findsOneWidget);
+          expect(find.byType(SelectionArea), findsOneWidget);
+          expect(tester.getTopLeft(sourceCard), beforeSelection);
           expect(host.details.queries, hasLength(1));
+
+          // Tapping an image while inline selection is active must exit inline
+          // selection without opening the image reader; a subsequent tap opens it.
+          final activeImage = find.byKey(
+            Key('thread-post-html-first-readable-image-${_sourceId(source)}-1'),
+          );
+          await tester.ensureVisible(activeImage);
+          await tester.pump();
+          await tester.tapAt(
+            tester.getTopLeft(activeImage) + const Offset(6, 6),
+          );
+          await _frames(tester);
+          expect(find.byType(BlogImageReaderPage), findsNothing);
+          expect(find.byType(SelectionArea), findsNothing);
         }
         final sourceId = _sourceId(source);
         final target = find.byKey(
@@ -133,14 +147,6 @@ void main() {
         expect(find.byType(BlogImageReaderPage), findsNothing);
         expect(tester.getTopLeft(target), before);
         expect(host.details.queries, hasLength(source == 'preview' ? 0 : 1));
-        if (isSelection) {
-          expect(find.byType(BlogSelectionCopyPage), findsOneWidget);
-          host.navigator.currentState!.pop();
-          await _frames(tester);
-          expect(find.byType(BlogSelectionCopyPage), findsNothing);
-          expect(tester.getTopLeft(sourceCard), beforeSelection);
-          expect(host.details.queries, hasLength(1));
-        }
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
       },

@@ -36,3 +36,39 @@ class ThreadDetailEntrySurface extends StatelessWidget {
     );
   }
 }
+
+/// Shared error surface for thread detail before any post list is loaded.
+class ThreadDetailErrorView extends StatelessWidget {
+  const ThreadDetailErrorView({
+    super.key,
+    required this.subject,
+    required this.message,
+    required this.onRetry,
+    this.onOpenHome,
+  });
+
+  final String subject;
+  final String message;
+  final VoidCallback onRetry;
+  final VoidCallback? onOpenHome;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return ThreadDetailEntrySurface(
+      subject: subject,
+      child: AppErrorState(
+        message: message,
+        retryLabel: l10n.commonRetry,
+        retryKey: const Key('thread-detail-retry-button'),
+        onRetry: onRetry,
+        secondaryAction: onOpenHome == null
+            ? null
+            : TextButton(
+                onPressed: onOpenHome,
+                child: Text(l10n.threadPostOpenHome),
+              ),
+      ),
+    );
+  }
+}
