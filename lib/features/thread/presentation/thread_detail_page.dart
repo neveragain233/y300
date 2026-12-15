@@ -1131,18 +1131,18 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
     final feedbackPage = ValueListenableBuilder<bool>(
       valueListenable: _controlsVisibility,
       builder: (context, visible, _) => TransientFeedbackObstacle(
-        bottom: (controlsPreferences.hideOnScroll && !visible)
+        bottom:
+            activeSelection != null ||
+                (controlsPreferences.hideOnScroll && !visible)
             ? 0
             : _controlsHeight + 32 + MediaQuery.paddingOf(context).bottom,
         child: page,
       ),
     );
-    final interceptPopForSelection = activeSelection != null;
-    // Keep PopScope unconditionally mounted so toggling inline selection never
-    // changes tree depth or remounts the Scaffold and its ScrollController.
+    // 保持返回拦截层常驻，切换选区时沿用原滚动位置。
     return PopScope<void>(
       canPop:
-          !interceptPopForSelection &&
+          activeSelection == null &&
           (widget.bodyReadingObserver == null || _readingClosing),
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;

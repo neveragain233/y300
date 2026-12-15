@@ -40,6 +40,7 @@ import 'package:y300/features/thread/domain/repositories/thread_post_locator.dar
 import 'package:y300/features/thread/presentation/thread_detail_page.dart';
 
 import '../../../test_support/localized_test_app.dart';
+import '../../../test_support/page_flow_test_support.dart';
 
 const _work = 'novel:49:100';
 const _chapter = 'novel:49:100:5001';
@@ -229,14 +230,26 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       final mountedSurface = tester.state(surfaceFinder);
       final before = _state(tester);
-      await tester.tapAt(const Offset(400, 300));
+      final page = find.byKey(const Key('novel-reader-page'));
+      final slider = find.semantics.byPredicate(
+        (node) => node.flagsCollection.isSlider,
+      );
+      expect(slider, findsNothing);
+      await tester.tapAt(tester.getCenter(page));
       await tester.pump(const Duration(milliseconds: 330));
       await tester.pump(const Duration(milliseconds: 260));
       await tester.pump();
+      expect(slider, findsOne);
       await tester.tap(
-        find.byKey(const Key('shared-reader-top-action-open-thread')),
+        find.descendant(
+          of: page,
+          matching: find.byKey(
+            const Key('shared-reader-top-action-open-thread'),
+          ),
+        ),
       );
       await tester.pumpAndSettle();
+      expect(slider, findsNothing);
       final sourceOtherChapter = NovelReadingProgress(
         novelId: _work,
         episodeId: _next,
@@ -248,8 +261,7 @@ void main() {
       );
       await repository.commitProgress(progress: sourceOtherChapter);
       final commitCount = repository.committed.length;
-      await tester.tap(find.byType(BackButton));
-      await tester.pumpAndSettle();
+      await tapBack(tester, within: find.byType(ThreadDetailPage));
       final surface = tester.widget<NovelReaderHtmlPagedSurface>(surfaceFinder);
       surface.onImagesReadyChanged!(true);
       await tester.pump(const Duration(milliseconds: 500));
@@ -264,6 +276,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.pump(const Duration(milliseconds: 300));
       expect(repository.recent, _chapter);
+      await tester.tapAt(tester.getCenter(page));
+      await tester.pump(const Duration(milliseconds: 330));
+      await tester.pump(const Duration(milliseconds: 260));
+      await tester.pump();
+      expect(slider, findsOne);
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );

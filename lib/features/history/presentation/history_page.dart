@@ -205,6 +205,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
     return AppPageAppBar(
       leading: adaptiveDetailBackButton(context),
       title: l10n.historyTitle,
+      scrollToTop: true,
       // 公共外壳统一包一层动作胶囊，这里只保留原按钮、key 与顺序。
       actions: [
         IconButton(

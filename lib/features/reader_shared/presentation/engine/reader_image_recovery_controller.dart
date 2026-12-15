@@ -59,7 +59,7 @@ final class ReaderImageRecoveryController {
   })
   _submitIdlePreloadWindow;
 
-  final Set<String> _imageRetryInFlight = <String>{};
+  final _imageRetryInFlight = <(int, String)>{};
   bool _isAppResumed = true;
   bool _wasBackgrounded = false;
   bool _isCurrentRoute = true;
@@ -157,7 +157,8 @@ final class ReaderImageRecoveryController {
     final revision = content.sessionRevision;
     final session = _readCurrentSession();
     final storeGeneration = _sessionStore.generation;
-    final retryIdentity = '$ownerId:$revision:${item.id}';
+    // 离开后重新打开同一章，章节编号与修订号都可能相同。
+    final retryIdentity = (storeGeneration, item.id);
     if (!_imageRetryInFlight.add(retryIdentity)) {
       return;
     }
@@ -229,7 +230,7 @@ final class ReaderImageRecoveryController {
   }) {
     final items = _readItems();
     if (!_isMounted() ||
-        !_isAppResumed ||
+        !canPreload ||
         !_isCurrentSession(expectedSession) ||
         items.isEmpty) {
       return;

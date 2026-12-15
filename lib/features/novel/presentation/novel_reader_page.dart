@@ -29,9 +29,8 @@ import 'package:y300/features/forum/domain/services/yamibo_forum_link_resolver.d
 import 'package:y300/features/forum/presentation/webview/forum_webview_external_launcher.dart';
 import 'package:y300/features/library_shared/presentation/reader/reader.dart';
 
-import 'package:y300/features/library_shared/domain/models/reader_corner_dock_side.dart';
 import 'package:y300/features/library_shared/presentation/reader/reader_corner_dock.dart';
-import 'package:y300/features/library_shared/presentation/reader/reader_corner_dock_location.dart';
+import 'package:y300/features/novel/presentation/widgets/novel_reader_scaffold.dart';
 import 'package:y300/features/novel/application/novel_reader_display_preferences_coordinator.dart';
 import 'package:y300/features/novel/application/novel_reader_vertical_session_coordinator.dart';
 import 'package:y300/features/novel/presentation/services/novel_reader_vertical_tap_turn_coordinator.dart';
@@ -470,19 +469,20 @@ class _NovelReaderPageState extends ConsumerState<_NovelReaderContent>
         },
         child: ReaderChromeThemeScope(
           palette: readerChromePalette,
-          builder: (readerContext) => Scaffold(
-            floatingActionButton: loadedViewState == null
+          builder: (readerContext) => NovelReaderScaffold(
+            controller: _overlayController,
+            statusVariant: _readingStatusBarVariant,
+            suspendSemantics: _readerSemanticsSuspendCount > 0,
+            bottomBar:
+                loadedViewState != null &&
+                    loadedViewState.transition == null &&
+                    _readyReaderSurfaceIdentity ==
+                        _readerSurfaceIdentity(loadedViewState)
+                ? _buildBottomBarConfig(loadedViewState, controller)
+                : null,
+            chapterDock: loadedViewState == null
                 ? null
                 : _buildChapterInteractionsDock(readerContext, loadedViewState),
-            floatingActionButtonLocation: ReaderCornerDockLocation(
-              ref
-                      .watch(novelChapterInteractionsDockControllerProvider)
-                      .value
-                      ?.side ??
-                  ReaderCornerDockSide.right,
-            ),
-            floatingActionButtonAnimator:
-                FloatingActionButtonAnimator.noAnimation,
             body: state.when(
               skipLoadingOnRefresh: false,
               skipLoadingOnReload: false,
@@ -637,10 +637,6 @@ class _NovelReaderPageState extends ConsumerState<_NovelReaderContent>
                           controller: _overlayController,
                           gestureCoordinator: _readerGestureCoordinator,
                           topBar: _buildTopBarConfig(viewState),
-                          bottomBar: _buildBottomBarConfig(
-                            viewState,
-                            controller,
-                          ),
                           persistentFooter: _buildPersistentFooter(
                             viewState,
                             palette,
@@ -1710,67 +1706,55 @@ class _NovelReaderPageState extends ConsumerState<_NovelReaderContent>
     final dockPalette = ThreadDetailNativePalette.resolve(Theme.of(context));
     final isPaged =
         viewState.preferences.flowMode != NovelReaderFlowMode.vertical;
-    // The dock location already respects the system safe area; the clearance
-    // covers the footer's remaining height and the gesture region. E-ink uses
-    // the fixed 24dp footer so the dock never lands underneath it.
-    final bottomClearance =
-        ReaderReadingStatusBarLayout.dockClearanceForVariant(
-          context,
-          _readingStatusBarVariant,
-        );
-    return Padding(
-      padding: EdgeInsets.only(bottom: bottomClearance),
-      child: AnimatedBuilder(
-        animation: Listenable.merge([_overlayController, _verticalDockVisible]),
-        builder: (context, _) {
-          final position = _pagedPosition;
-          final atChapterEnd = isPaged
-              ? position != null &&
-                    position.episodeId == viewState.currentEpisode.episodeId &&
-                    position.isPageCountFinal &&
-                    position.pageIndex == position.pageCount - 1
-              : _verticalDockIdentity == identity && _verticalDockVisible.value;
-          final visible =
-              preferences?.enabled == true &&
-              _chapterInteractionsTarget(viewState) != null &&
-              viewState.transition == null &&
-              _readyReaderSurfaceIdentity == identity &&
-              !_overlayController.isMenuVisible &&
-              atChapterEnd;
-          final busy = _chapterInteractionsPendingOwner == identity;
-          return ReaderCornerDock(
-            side: preferences?.side,
+    return AnimatedBuilder(
+      animation: Listenable.merge([_overlayController, _verticalDockVisible]),
+      builder: (context, _) {
+        final position = _pagedPosition;
+        final atChapterEnd = isPaged
+            ? position != null &&
+                  position.episodeId == viewState.currentEpisode.episodeId &&
+                  position.isPageCountFinal &&
+                  position.pageIndex == position.pageCount - 1
+            : _verticalDockIdentity == identity && _verticalDockVisible.value;
+        final visible =
+            preferences?.enabled == true &&
+            _chapterInteractionsTarget(viewState) != null &&
+            viewState.transition == null &&
+            _readyReaderSurfaceIdentity == identity &&
+            !_overlayController.isMenuVisible &&
+            atChapterEnd;
+        final busy = _chapterInteractionsPendingOwner == identity;
+        return ReaderCornerDock(
+          side: preferences?.side,
+          visible: visible,
+          onSideChanged: (side) => ref
+              .read(novelChapterInteractionsDockControllerProvider.notifier)
+              .setSide(side),
+          dragHint: l10n.threadQuickScrollDragHint,
+          moveLeftLabel: l10n.threadQuickScrollMoveLeft,
+          moveRightLabel: l10n.threadQuickScrollMoveRight,
+          saveFailedLabel: l10n.threadQuickScrollPositionSaveFailed,
+          child: NovelReaderChapterInteractionsButton(
             visible: visible,
-            onSideChanged: (side) => ref
-                .read(novelChapterInteractionsDockControllerProvider.notifier)
-                .setSide(side),
-            dragHint: l10n.threadQuickScrollDragHint,
-            moveLeftLabel: l10n.threadQuickScrollMoveLeft,
-            moveRightLabel: l10n.threadQuickScrollMoveRight,
-            saveFailedLabel: l10n.threadQuickScrollPositionSaveFailed,
-            child: NovelReaderChapterInteractionsButton(
-              visible: visible,
-              busy: busy,
-              onPointerDown: _cancelPendingReaderTap,
-              onPressed: () => _openChapterInteractions(identity),
-              backgroundColor: dockPalette.cardElevated,
-              foregroundColor: dockPalette.title,
+            busy: busy,
+            onPointerDown: _cancelPendingReaderTap,
+            onPressed: () => _openChapterInteractions(identity),
+            backgroundColor: dockPalette.cardElevated,
+            foregroundColor: dockPalette.title,
+          ),
+          feedbackBuilder: (elevation) => NovelReaderChapterInteractionsButton(
+            surfaceKey: const Key(
+              'novel-reader-chapter-interactions-drag-feedback',
             ),
-            feedbackBuilder: (elevation) =>
-                NovelReaderChapterInteractionsButton(
-                  surfaceKey: const Key(
-                    'novel-reader-chapter-interactions-drag-feedback',
-                  ),
-                  visible: visible,
-                  busy: busy,
-                  onPressed: () => _openChapterInteractions(identity),
-                  backgroundColor: dockPalette.cardElevated,
-                  foregroundColor: dockPalette.title,
-                  elevation: elevation,
-                ),
-          );
-        },
-      ),
+            visible: visible,
+            busy: busy,
+            onPressed: () => _openChapterInteractions(identity),
+            backgroundColor: dockPalette.cardElevated,
+            foregroundColor: dockPalette.title,
+            elevation: elevation,
+          ),
+        );
+      },
     );
   }
 
@@ -3165,11 +3149,7 @@ class _NovelReaderPageState extends ConsumerState<_NovelReaderContent>
   }
 
   void _showReaderSnackBar(String message) {
-    showTransientSnackBar(
-      context,
-      message,
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 120),
-    );
+    showTransientSnackBar(context, message);
   }
 
   Future<void> _updateWorkFromErrorView() async {

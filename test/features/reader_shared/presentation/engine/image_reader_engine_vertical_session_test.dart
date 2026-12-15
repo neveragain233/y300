@@ -455,6 +455,104 @@ void main() {
   );
 
   testWidgets(
+    'reopening the same chapter allows retry while its old probe is pending',
+    (tester) async {
+      final first = _Capability(count: 1)..beforeRetryGate = Completer<void>();
+      final active = ValueNotifier(first);
+      addTearDown(active.dispose);
+      final service = _ControlledPrecache();
+      await tester.pumpWidget(_host(active, precache: service));
+      await tester.pumpAndSettle();
+      const failed = ForumImagePrecacheResult(
+        success: false,
+        failureReason: 'net',
+      );
+      service.pending.single.complete(failed);
+      await tester.pump();
+      first.retries[0]!();
+      await tester.pump();
+      expect(first.retryCalls, 1);
+
+      active.value = _Capability(owner: 'second', count: 1);
+      await tester.pump();
+      await tester.pump();
+      final reopened = _Capability(count: 1);
+      active.value = reopened;
+      await tester.pump();
+      await tester.pump();
+      service.pending.last.complete(failed);
+      await tester.pump();
+      reopened.retries[0]!();
+      await tester.pump();
+      expect(reopened.retryCalls, 1);
+      final retry = service.pending.last;
+      first.beforeRetryGate!.complete();
+      await tester.pump();
+      expect(service.pending.last, same(retry));
+      expect(
+        reopened.bindings[0]!.value.status,
+        ReaderImageSessionStatus.retrying,
+      );
+      retry.complete(
+        const ForumImagePrecacheResult(
+          success: true,
+          decoded: true,
+          localPath: '/cache/new.jpg',
+        ),
+      );
+      await tester.pump();
+      expect(reopened.bindings[0]!.value.localPath, '/cache/new.jpg');
+    },
+  );
+
+  testWidgets('a covered reader does not cascade a late manual retry', (
+    tester,
+  ) async {
+    final service = _ControlledPrecache();
+    final capability = _Capability(count: 2);
+    final active = ValueNotifier(capability);
+    addTearDown(active.dispose);
+    await tester.pumpWidget(_host(active, precache: service));
+    await tester.pumpAndSettle();
+    for (final task in service.pending) {
+      task.complete(
+        const ForumImagePrecacheResult(success: false, failureReason: 'net'),
+      );
+    }
+    await tester.pump();
+    expect(
+      capability.bindings[1]!.value.status,
+      ReaderImageSessionStatus.failed,
+    );
+    capability.retries[0]!();
+    await tester.pump();
+    final retry = service.pending.last;
+    final navigator = Navigator.of(
+      tester.element(find.byKey(const Key('session-list'))),
+    );
+    unawaited(
+      navigator.push<void>(
+        MaterialPageRoute<void>(builder: (_) => const Scaffold()),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    retry.complete(
+      const ForumImagePrecacheResult(
+        success: true,
+        decoded: true,
+        localPath: '/cache/new.jpg',
+      ),
+    );
+    await tester.pump();
+    expect(capability.retryCalls, 1);
+    expect(
+      capability.bindings[1]!.value.status,
+      ReaderImageSessionStatus.failed,
+    );
+  });
+
+  testWidgets(
     'app background pauses preloads and foreground resume recovers failed nearby images',
     (tester) async {
       final service = _ControlledPrecache();

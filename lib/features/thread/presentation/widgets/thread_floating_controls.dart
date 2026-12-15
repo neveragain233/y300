@@ -204,9 +204,14 @@ class _ThreadFloatingControlsState extends State<ThreadFloatingControls> {
                     offset: visible ? Offset.zero : const Offset(0, 1.6),
                     duration: duration,
                     curve: Curves.easeOutCubic,
-                    child: AnimatedOpacity(
-                      opacity: visible ? 1 : 0,
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(end: visible ? 1 : 0),
                       duration: duration,
+                      // 保留正文避让所需的实测高度，淡出结束后释放提示下方的占位。
+                      builder: (context, opacity, child) => Offstage(
+                        offstage: !visible && opacity == 0,
+                        child: Opacity(opacity: opacity, child: child),
+                      ),
                       child: controls,
                     ),
                   ),

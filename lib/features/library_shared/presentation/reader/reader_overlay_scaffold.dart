@@ -14,6 +14,10 @@ class ReaderOverlayController extends ChangeNotifier {
 
   bool get isMenuVisible => _state?._isMenuVisible ?? _isMenuVisible;
 
+  Animation<double> get menuAnimation =>
+      _state?._menuAnimation ??
+      (isMenuVisible ? kAlwaysCompleteAnimation : kAlwaysDismissedAnimation);
+
   /// True only once the overlay exit animation has fully reached `dismissed`.
   bool get isOverlayDismissed =>
       _state?._isOverlayDismissed ?? _isOverlayDismissed;
@@ -91,7 +95,7 @@ class ReaderOverlayScaffold extends StatefulWidget {
   const ReaderOverlayScaffold({
     super.key,
     required this.topBar,
-    required this.bottomBar,
+    this.bottomBar,
     required this.child,
     this.persistentFooter,
     this.controller,
@@ -107,7 +111,9 @@ class ReaderOverlayScaffold extends StatefulWidget {
   });
 
   final ReaderTopBarConfig topBar;
-  final ReaderBottomBarConfig bottomBar;
+
+  /// 由页面外壳承载底栏时留空。
+  final ReaderBottomBarConfig? bottomBar;
   final Widget child;
 
   /// Display-only status overlaid at the bottom edge of the viewport so page
@@ -131,6 +137,7 @@ class ReaderOverlayScaffold extends StatefulWidget {
 class _ReaderOverlayScaffoldState extends State<ReaderOverlayScaffold>
     with SingleTickerProviderStateMixin {
   late final AnimationController _animationController;
+  late final Animation<double> _menuAnimation;
   late final Animation<Offset> _topSlideAnimation;
   late final Animation<Offset> _bottomSlideAnimation;
   late bool _isMenuVisible;
@@ -150,18 +157,17 @@ class _ReaderOverlayScaffoldState extends State<ReaderOverlayScaffold>
       duration: widget.animationDuration,
       value: _isMenuVisible ? 1 : 0,
     )..addStatusListener(_handleAnimationStatus);
-    final curve = CurvedAnimation(
-      parent: _animationController,
-      curve: Curves.easeOutCubic,
+    _menuAnimation = _animationController.drive(
+      CurveTween(curve: Curves.easeOutCubic),
     );
     _topSlideAnimation = Tween<Offset>(
       begin: const Offset(0, -1),
       end: Offset.zero,
-    ).animate(curve);
+    ).animate(_menuAnimation);
     _bottomSlideAnimation = Tween<Offset>(
       begin: const Offset(0, 1),
       end: Offset.zero,
-    ).animate(curve);
+    ).animate(_menuAnimation);
     widget.controller?._attach(this);
   }
 
@@ -275,31 +281,32 @@ class _ReaderOverlayScaffoldState extends State<ReaderOverlayScaffold>
             ),
           ),
         ),
-        Positioned(
-          key: const Key('shared-reader-bottom-overlay'),
-          left: 0,
-          right: 0,
-          bottom: 0,
-          child: IgnorePointer(
-            key: const Key('shared-reader-bottom-overlay-hit-test-gate'),
-            ignoring: !_isMenuVisible,
-            child: Semantics(
-              container: true,
-              explicitChildNodes: true,
-              excludeSemantics: !_isMenuVisible,
-              child: ExcludeFocus(
-                excluding: !_isMenuVisible,
-                child: FocusScope(
-                  node: _bottomFocus,
-                  child: SlideTransition(
-                    position: _bottomSlideAnimation,
-                    child: ReaderBottomOverlayPanel(config: widget.bottomBar),
+        if (widget.bottomBar case final bottomBar?)
+          Positioned(
+            key: const Key('shared-reader-bottom-overlay'),
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: IgnorePointer(
+              key: const Key('shared-reader-bottom-overlay-hit-test-gate'),
+              ignoring: !_isMenuVisible,
+              child: Semantics(
+                container: true,
+                explicitChildNodes: true,
+                excludeSemantics: !_isMenuVisible,
+                child: ExcludeFocus(
+                  excluding: !_isMenuVisible,
+                  child: FocusScope(
+                    node: _bottomFocus,
+                    child: SlideTransition(
+                      position: _bottomSlideAnimation,
+                      child: ReaderBottomOverlayPanel(config: bottomBar),
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
       ],
     );
   }

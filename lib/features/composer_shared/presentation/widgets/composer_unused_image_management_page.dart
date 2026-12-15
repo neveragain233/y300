@@ -10,6 +10,7 @@ import 'package:y300/l10n/app_localizations.dart';
 import 'package:y300/shared/widgets/app_confirm_dialog.dart';
 import 'package:y300/shared/widgets/app_page_app_bar.dart';
 import 'package:y300/shared/widgets/app_status_views.dart';
+import 'package:y300/shared/widgets/delayed_loading_status.dart';
 import 'package:y300/shared/widgets/eink_scroll_pager.dart';
 import 'package:y300/shared/widgets/forum_media_loading_style.dart';
 import 'package:y300/shared/widgets/image_first_frame_transition.dart';
@@ -28,9 +29,17 @@ class ComposerUnusedImageManagementPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       key: const Key('composer-unused-image-management-page'),
-      appBar: AppPageAppBar(title: l10n.unusedImagesPageTitle),
+      appBar: AppPageAppBar(
+        title: l10n.unusedImagesPageTitle,
+        scrollToTop: true,
+      ),
       body: asyncState.when(
-        loading: () => AppLoadingState(label: l10n.commonLoading),
+        loading: () => DelayedLoadingView(
+          child: AppLoadingState(
+            label: l10n.commonLoading,
+            indicatorDelay: Duration.zero,
+          ),
+        ),
         error: (_, _) => _UnusedImagesLoadError(
           onRetry: () => ref
               .read(composerUnusedImageManagementControllerProvider.notifier)

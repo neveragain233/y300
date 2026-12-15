@@ -279,39 +279,47 @@ void main() {
     );
   });
 
-  testWidgets('scroll hiding is opt-in and preserves the control height', (
-    tester,
-  ) async {
-    final visibility = ValueNotifier(false);
-    addTearDown(visibility.dispose);
-    final nav = _navigation(_Viewport());
-    addTearDown(nav.dispose);
-    await tester.pumpWidget(
-      _app(nav, visibility, const ThreadControlsPreferences()),
-    );
-    await tester.pumpAndSettle();
-    final gate = find.byKey(const Key('thread-floating-controls-pointer-gate'));
-    expect(tester.widget<IgnorePointer>(gate).ignoring, isFalse);
-    await tester.pumpWidget(
-      _app(
-        nav,
-        visibility,
-        const ThreadControlsPreferences(hideOnScroll: true),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(tester.widget<IgnorePointer>(gate).ignoring, isTrue);
-    final hiddenHeight = tester
-        .getSize(find.byType(ThreadFloatingControls))
-        .height;
-    visibility.value = true;
-    await tester.pumpAndSettle();
-    expect(tester.widget<IgnorePointer>(gate).ignoring, isFalse);
-    expect(
-      tester.getSize(find.byType(ThreadFloatingControls)).height,
-      hiddenHeight,
-    );
-  });
+  testWidgets(
+    'scroll hiding releases the floating slot but keeps the measured height',
+    (tester) async {
+      final visibility = ValueNotifier(false);
+      addTearDown(visibility.dispose);
+      final nav = _navigation(_Viewport());
+      addTearDown(nav.dispose);
+      final heights = <double>[];
+      await tester.pumpWidget(
+        _app(
+          nav,
+          visibility,
+          const ThreadControlsPreferences(),
+          onHeight: heights.add,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final controls = find.byType(ThreadFloatingControls);
+      final fullSize = tester.getSize(controls);
+      final gate = find.byKey(
+        const Key('thread-floating-controls-pointer-gate'),
+      );
+      expect(tester.widget<IgnorePointer>(gate).ignoring, isFalse);
+      await tester.pumpWidget(
+        _app(
+          nav,
+          visibility,
+          const ThreadControlsPreferences(hideOnScroll: true),
+          onHeight: heights.add,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.widget<IgnorePointer>(gate).ignoring, isTrue);
+      expect(tester.getSize(controls), Size.zero);
+      visibility.value = true;
+      await tester.pumpAndSettle();
+      expect(tester.widget<IgnorePointer>(gate).ignoring, isFalse);
+      expect(tester.getSize(controls), fullSize);
+      expect(heights.single, greaterThan(0));
+    },
+  );
   testWidgets(
     'single-button long press changes direction or returns to the first post',
     (tester) async {
@@ -518,8 +526,11 @@ void main() {
       expect(borderedMaterials, findsNWidgets(2));
 
       final slide = tester.widget<AnimatedSlide>(find.byType(AnimatedSlide));
-      final opacity = tester.widget<AnimatedOpacity>(
-        find.byType(AnimatedOpacity),
+      final opacity = tester.widget<TweenAnimationBuilder<double>>(
+        find.descendant(
+          of: find.byType(AnimatedSlide),
+          matching: find.byType(TweenAnimationBuilder<double>),
+        ),
       );
       expect(slide.duration, Duration.zero);
       expect(opacity.duration, Duration.zero);
@@ -653,6 +664,7 @@ Widget _app(
   ThreadControlsPreferences preferences, {
   double scale = 1,
   VoidCallback? onFirst,
+  ValueChanged<double>? onHeight,
   EdgeInsets horizontalSafeInsets = EdgeInsets.zero,
 }) => LocalizedTestApp(
   home: Builder(
@@ -682,7 +694,7 @@ Widget _app(
             icon: const Icon(Icons.more_vert),
           ),
           onFirstPost: onFirst ?? () {},
-          onHeightChanged: (_) {},
+          onHeightChanged: onHeight ?? (_) {},
           horizontalSafeInsets: horizontalSafeInsets,
         ),
       ),

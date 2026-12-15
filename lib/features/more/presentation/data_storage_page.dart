@@ -2,6 +2,7 @@ import 'package:y300/features/backup/presentation/local_backup_ui_state.dart';
 import 'package:y300/features/backup/presentation/local_backup_section.dart';
 import 'package:y300/shared/widgets/app_grouped_list.dart';
 import 'package:y300/shared/widgets/app_loading_indicator.dart';
+import 'package:y300/shared/widgets/delayed_loading_status.dart';
 import 'package:y300/shared/widgets/eink_scroll_pager.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -43,7 +44,8 @@ class DataStoragePage extends ConsumerWidget {
                   .retry(),
             ),
             data: (migrationResult) => state.when(
-              loading: () => const AppCenteredLoadingView(),
+              loading: () =>
+                  const DelayedLoadingView(child: AppCenteredLoadingView()),
               error: (error, _) => Center(
                 child: Padding(
                   padding: const EdgeInsets.all(24),

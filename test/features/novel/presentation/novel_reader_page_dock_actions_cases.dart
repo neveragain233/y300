@@ -119,8 +119,12 @@ void _dockActionsCases() {
       find.byKey(const Key('novel-reader-paged-page-session')),
     );
     final status = _readingStatusTrailing(tester);
+    final size = page.size;
+    final padding = MediaQuery.paddingOf(page);
 
     await _showReaderMenu(tester);
+    expect(page.size, size);
+    expect(MediaQuery.paddingOf(page), padding);
     await tester.tap(
       find.byKey(const Key('shared-reader-bottom-action-display')),
     );
@@ -792,6 +796,99 @@ void _dockActionsCases() {
       await tester.pumpAndSettle();
       expect(find.byType(ThreadDetailPage), findsNothing);
       expect(_readerText('第三段。'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'reader feedback follows the menu, safe area and chapter action',
+    (tester) async {
+      const safeBottom = 24.0;
+      await tester.pumpWidget(
+        _buildReaderApp(
+          repository: _FakeNovelRepository(
+            firstParagraphs: List.generate(40, (i) => '第 $i 段正文。'),
+          ),
+          theme: AppTheme.light(),
+          safeArea: const EdgeInsets.only(bottom: safeBottom),
+        ),
+      );
+      await _pumpVerticalReaderReady(tester);
+      final page = find.byKey(const Key('novel-reader-page'));
+      Finder within(Finder target) =>
+          find.descendant(of: page, matching: target);
+      final list = within(find.byKey(const Key('novel-reader-paragraph-list')));
+      final position = tester
+          .state<ScrollableState>(
+            find.descendant(of: list, matching: find.byType(Scrollable)),
+          )
+          .position;
+      position.jumpTo(64);
+      await tester.pump();
+      final viewport = tester.getRect(list);
+      final offset = position.pixels;
+      final bottom = tester.getBottomLeft(page).dy;
+      final controller = tester
+          .widget<ReaderOverlayScaffold>(
+            within(find.byType(ReaderOverlayScaffold)),
+          )
+          .controller!;
+      controller.showMenu();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 260));
+      await tester.tap(
+        within(find.byKey(const Key('shared-reader-top-action-bookmark'))),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      final feedback = within(find.byType(SnackBar));
+      final menu = within(
+        find.byKey(const Key('shared-reader-bottom-overlay-panel')),
+      );
+      final top = within(
+        find.byKey(const Key('shared-reader-top-overlay-bar')),
+      );
+      void checkMenu() {
+        final bar = tester.getRect(top);
+        final panel = tester.getRect(menu);
+        expect(
+          (bottom - panel.top) / panel.height,
+          closeTo(bar.bottom / bar.height, 0.001),
+        );
+        expect(tester.getBottomLeft(feedback).dy, closeTo(panel.top, 0.01));
+        expect(tester.getRect(list), viewport);
+        expect(position.pixels, offset);
+      }
+
+      checkMenu();
+      controller.hideMenu();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 120));
+      checkMenu();
+      controller.showMenu();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 30));
+      checkMenu();
+      controller.hideMenu();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 260));
+      expect(
+        tester.getBottomLeft(feedback).dy,
+        closeTo(bottom - safeBottom, 0.01),
+      );
+      expect(tester.getRect(list), viewport);
+      expect(position.pixels, offset);
+      position.jumpTo(position.maxScrollExtent);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      final action = within(
+        find.byKey(const Key('novel-reader-chapter-interactions-button')),
+      );
+      expect(action.hitTestable(), findsOneWidget);
+      expect(
+        tester.getBottomLeft(feedback).dy,
+        closeTo(tester.getTopLeft(action).dy, 0.01),
+      );
     },
   );
 

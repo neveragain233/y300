@@ -14,7 +14,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:y300/shared/widgets/app_status_views.dart';
+import 'package:y300/shared/widgets/delayed_loading_status.dart';
 import 'package:y300/shared/widgets/app_text_input.dart';
 import 'package:y300/shared/widgets/app_toolbar_actions.dart';
 import 'package:y300/app/localization/app_server_content_conversion_provider.dart';
@@ -22,6 +22,7 @@ import 'package:y300/app/theme/app_theme.dart';
 import 'package:y300/app/theme/app_theme_family.dart';
 import 'package:y300/app/theme/app_theme_semantics.dart';
 import 'package:y300/core/media/image_display_provider.dart';
+import 'package:y300/core/network/forum_availability.dart';
 import 'package:y300/core/network/yamibo_forum_transport_providers.dart';
 import 'package:y300/features/cache/data/providers/image_cache_providers.dart';
 import 'package:y300/features/cache/domain/models/image_cache_models.dart';
@@ -595,7 +596,17 @@ void main() {
         settle: state != 'loading',
       );
       if (state == 'loading') {
-        expect(find.byType(AppLoadingState), findsOneWidget);
+        final page = find.byKey(_capture);
+        final l10n = AppLocalizations.of(
+          tester.element(find.byType(ProfileBlogPage)),
+        );
+        final label = find.descendant(
+          of: page,
+          matching: find.text(l10n.profileBlogLoadingList),
+        );
+        expect(label, findsNothing);
+        await tester.pump(DelayedLoadingStatus.defaultDelay);
+        expect(label, findsOneWidget);
       }
       if (state == 'error' || state == 'login') {
         expect(find.byKey(const Key('blog-read-open-web')), findsOneWidget);
@@ -801,6 +812,7 @@ final class _Host {
       ProviderScope(
         overrides: [
           blogAccountIdProvider.overrideWithValue('101'),
+          forumAvailabilityProvider.overrideWith((_) => ForumAvailability()),
           blogDraftRepositoryProvider.overrideWithValue(drafts),
           userBlogDirectoryRepositoryProvider.overrideWithValue(directory),
           userBlogDetailRepositoryProvider.overrideWithValue(details),
