@@ -104,6 +104,82 @@ void main() {
     },
   );
 
+  for (final (lastPost, lastSmallPage, checkpoint) in [(423, 22, 3), (601, 31, 4)]) {
+    test('长页超时后从第 401 条读至第 $lastPost 条，保存第 $checkpoint 页断点', () async {
+      final gateway = _FakeGateway({
+        3: () async => throw TimeoutException('timeout'),
+        for (var page = 21; page <= lastSmallPage; page++)
+          page: () async => _page(
+            page: page,
+            replies: lastPost - 1,
+            perPage: 20,
+            posts: [
+              for (var n = (page - 1) * 20 + 1; n <= page * 20 && n <= lastPost; n++)
+                _post(pid: '$n', number: n, message: '<p>第$n章。正文</p>'),
+            ],
+          ),
+      });
+      final repository = _FakeSyncRepository();
+      final governor = _RecordingGovernor();
+      final service = DefaultNovelChapterSyncService(
+        threadGateway: gateway,
+        governor: governor,
+        episodeBuilder: const DefaultNovelAuthorPostEpisodeBuilder(),
+        titleSanitizer: const DefaultNovelTitleSanitizer(),
+        repository: repository,
+        sourceStateRepository: _FakeSourceStateRepository(),
+      );
+      addTearDown(service.dispose);
+
+      final result = await service.synchronize(_incrementalRequest());
+
+      expect(gateway.calls.map((call) => (call.page, call.postsPerPage)), [
+        (3, 200),
+        for (var page = 21; page <= lastSmallPage; page++) (page, 20),
+      ]);
+      expect(governor.scheduleCount, gateway.calls.length);
+      final chapters = repository.staged.expand((batch) => batch);
+      expect(chapters.map((e) => (e.sourcePid, e.sourcePage)), [
+        for (var n = 401; n <= lastPost; n++) ('$n', n <= 600 ? 3 : 4),
+      ]);
+      expect(result.checkpoint.lastCompletedAuthorPage, checkpoint);
+      expect(result.checkpoint.lastSeenPid, '$lastPost');
+    });
+  }
+
+  test('分批读取再次超时后保留原有章节与断点', () async {
+    final gateway = _FakeGateway({
+      3: () async => throw TimeoutException('timeout'),
+      21: () async => _page(
+        page: 21,
+        perPage: 20,
+        replies: 422,
+        posts: [_post(pid: '401', number: 401, message: '<p>正文。</p>')],
+      ),
+      22: () async => throw TimeoutException('timeout'),
+    });
+    final repository = _FakeSyncRepository();
+    final source = _FakeSourceStateRepository();
+    final service = DefaultNovelChapterSyncService(
+      threadGateway: gateway,
+      governor: _RecordingGovernor(),
+      episodeBuilder: const DefaultNovelAuthorPostEpisodeBuilder(),
+      titleSanitizer: const DefaultNovelTitleSanitizer(),
+      repository: repository,
+      sourceStateRepository: source,
+    );
+    addTearDown(service.dispose);
+
+    await expectLater(
+      service.synchronize(_incrementalRequest()),
+      throwsA(isA<TimeoutException>()),
+    );
+    expect(gateway.calls.map((call) => call.page), [3, 21, 22]);
+    expect(repository.promoteCount, 0);
+    expect(repository.discardCount, 1);
+    expect(source.lastState, NovelChapterHydrationState.ready);
+  });
+
   test('middle page failure discards staging and never promotes', () async {
     final gateway = _FakeGateway(<int, Future<ThreadDetailData> Function()>{
       1: () async => _page(
@@ -337,6 +413,7 @@ ThreadDetailData _page({
   required int page,
   required List<ThreadPost> posts,
   int replies = 4,
+  int perPage = 2,
   String subject = '测试小说',
 }) {
   return ThreadDetailData(
@@ -347,7 +424,7 @@ ThreadDetailData _page({
     replies: replies,
     views: 1,
     currentPage: page,
-    perPage: 2,
+    perPage: perPage,
     posts: posts,
   );
 }

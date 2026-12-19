@@ -695,7 +695,7 @@ class ThreadDetailController extends AsyncNotifier<ThreadDetailPageState> {
           page: requestedPage,
           query: ThreadDetailQuery.fromLegacyParameters(queryParameters),
         );
-    final result = checkTarget
+    var result = checkTarget
         ? await ThreadPostTargetLoader(
             readPage: readPage,
             readHandoff: (handoff, requestedPage) {
@@ -721,6 +721,15 @@ class ThreadDetailController extends AsyncNotifier<ThreadDetailPageState> {
             isCurrent: isCurrent,
           )
         : await readPage(page);
+    // 帖子首页的缓存回退也未命中时，只为仍在等待首屏的页面重试一次。
+    if (validateTarget &&
+        !checkTarget &&
+        page == 1 &&
+        previous.isEmpty &&
+        result.failureOrNull?.kind == DataReadFailureKind.timeout &&
+        isCurrent()) {
+      result = await readPage(page);
+    }
     if (!isCurrent()) {
       return ThreadDetailPageState.initial(
         tid: _args.tid,

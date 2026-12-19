@@ -177,6 +177,7 @@ class _RecordingRefreshOutcomeApplier implements ComicRefreshOutcomeApplier {
 class _RecordingSearchQueue implements ComicSearchRefreshQueueEnqueuer {
   final List<ComicEpisodeRefreshRequest> enqueuedRequests =
       <ComicEpisodeRefreshRequest>[];
+  ComicThreadDiscoveryDocument? receivedRoot;
   final List<String> enqueuedTitles = <String>[];
   final List<ComicSearchRefreshOrigin> enqueuedOrigins =
       <ComicSearchRefreshOrigin>[];
@@ -188,6 +189,7 @@ class _RecordingSearchQueue implements ComicSearchRefreshQueueEnqueuer {
     required ComicSearchRefreshOrigin origin,
     ComicThreadDiscoveryDocument? preloadedRootDetail,
   }) async {
+    receivedRoot = preloadedRootDetail;
     enqueuedRequests.add(request);
     enqueuedTitles.add(title);
     enqueuedOrigins.add(origin);
@@ -836,7 +838,10 @@ class _FakeDiscoveryService extends ComicEpisodeDiscoveryService {
   int fetchAndParseThreadCalls = 0;
 
   @override
-  Future<ParsedThreadResult?> fetchAndParseThread(String tid) async {
+  Future<ParsedThreadResult?> fetchAndParseThread(
+    String tid, {
+    ComicThreadDiscoveryCache? threadCache,
+  }) async {
     fetchAndParseThreadCalls++;
     return threadResult;
   }

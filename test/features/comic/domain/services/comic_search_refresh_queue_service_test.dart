@@ -38,11 +38,14 @@ void main() {
         refreshOutcomeApplier: applier,
       );
 
+      final completions = <ComicManualRefreshCompletion>[];
+      final subscription = service.manualCompletions.listen(completions.add);
+      addTearDown(subscription.cancel);
       await service.start();
       await service.enqueue(
         request: _request(),
         title: '测试漫画',
-        origin: ComicSearchRefreshOrigin.favoriteSync,
+        origin: ComicSearchRefreshOrigin.detailManual,
       );
       await service.drainForTest();
 
@@ -57,6 +60,8 @@ void main() {
       );
       expect(applier.requests.single.links, hasLength(1));
       expect(await queueRepository.loadActiveEntries(), isEmpty);
+      expect(completions.single.comicId, 'comic:1');
+      expect(completions.single.result!.insertedCount, 1);
 
       service.dispose();
       final db = await dbFuture;
@@ -124,16 +129,21 @@ void main() {
         refreshOutcomeApplier: applier,
       );
 
+      final completions = <ComicManualRefreshCompletion>[];
+      final subscription = service.manualCompletions.listen(completions.add);
+      addTearDown(subscription.cancel);
       await service.start();
       await service.enqueue(
         request: _request(),
         title: '测试漫画',
-        origin: ComicSearchRefreshOrigin.favoriteSync,
+        origin: ComicSearchRefreshOrigin.detailManual,
       );
       await service.drainForTest();
 
       expect(applier.requests, isEmpty);
       expect(await queueRepository.loadActiveEntries(), isEmpty);
+      expect(completions.single.comicId, 'comic:1');
+      expect(completions.single.result!.insertedCount, 0);
 
       service.dispose();
       final db = await dbFuture;
@@ -258,23 +268,26 @@ void main() {
       await deleteDatabase(dbName);
       final dbFuture = AppDatabase.open(databaseName: dbName);
       final queueRepository = LocalComicSearchRefreshQueueRepository(dbFuture);
-      final now = DateTime(2026, 5, 16, 12, 0, 0);
+      var now = DateTime(2026, 5, 16, 12, 0, 0);
       final service = ComicSearchRefreshQueueService(
         queueRepository: queueRepository,
         refreshService: _ThrowingRefreshService(),
         refreshOutcomeApplier: _RecordingRefreshOutcomeApplier(),
         retryPolicy: const ComicSearchRefreshRetryPolicy(
-          maxAttempts: 3,
+          maxAttempts: 2,
           initialDelay: Duration(seconds: 5),
         ),
         nowProvider: () => now,
       );
 
+      final completions = <ComicManualRefreshCompletion>[];
+      final subscription = service.manualCompletions.listen(completions.add);
+      addTearDown(subscription.cancel);
       await service.start();
       await service.enqueue(
         request: _request(),
         title: '测试漫画',
-        origin: ComicSearchRefreshOrigin.favoriteSync,
+        origin: ComicSearchRefreshOrigin.detailManual,
       );
       await service.drainForTest();
       final active = await queueRepository.loadActiveEntries();
@@ -284,6 +297,12 @@ void main() {
       expect(active.single.attempts, 1);
       expect(active.single.lastError, contains('boom'));
       expect(active.single.availableAt, now.add(const Duration(seconds: 5)));
+
+      expect(completions, isEmpty);
+      now = active.single.availableAt;
+      await service.drainForTest();
+      expect(await queueRepository.loadActiveEntries(), isEmpty);
+      expect(completions.single.result, isNull);
 
       service.dispose();
       final db = await dbFuture;

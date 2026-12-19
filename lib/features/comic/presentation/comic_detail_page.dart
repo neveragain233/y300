@@ -23,6 +23,8 @@ import 'package:y300/features/library_shared/domain/models/library_models.dart';
 import 'package:y300/features/library_shared/domain/services/library_shelf_refresh_bus.dart';
 import 'package:y300/features/library_shared/presentation/pages/unified_detail_page.dart';
 import 'package:y300/features/thread/presentation/thread_detail_page.dart';
+import 'package:y300/l10n/app_localizations.dart';
+import 'package:y300/shared/widgets/transient_feedback.dart';
 
 // Keep the adapter owner stable across presentation-only parent rebuilds.
 final _comicDetailAdapterProvider = Provider.autoDispose<ComicDetailAdapter>((
@@ -61,6 +63,27 @@ class ComicDetailPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen(comicManualRefreshCompletionsProvider, (_, next) {
+      final event = next.asData?.value;
+      if (event == null ||
+          event.comicId != comicId ||
+          !context.mounted ||
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+      final l10n = AppLocalizations.of(context);
+      final result = event.result;
+      // 已有章节即使内容未变也会被计入更新数。
+      final message = result == null
+          ? l10n.comicRefreshFailed(l10n.commonRequestError)
+          : result.insertedCount == 0
+          ? l10n.libraryDetailRefreshNoUpdates
+          : l10n.libraryDetailRefreshChaptersChanged(
+              result.insertedCount,
+              result.updatedCount,
+            );
+      showTransientSnackBar(context, message);
+    });
     final historyRecorder = ref.watch(historyVisitRecorderProvider);
     final adapter = ref.watch(_comicDetailAdapterProvider);
     return UnifiedDetailPage(

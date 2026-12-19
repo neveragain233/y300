@@ -3,6 +3,15 @@ import 'package:yamibo_forum_client/yamibo_forum_client_contracts.dart';
 import 'package:y300/features/novel/data/services/novel_source_metadata_recovery_gateway.dart';
 
 void main() {
+  test('旧收藏缺少发布者时，来源首页超时后只重试一次', () async {
+    final repository = _RecordingThreadRepository(_detail())..timeouts = 1;
+    final gateway = ThreadRepositoryNovelSourceMetadataRecoveryGateway(
+      repository,
+    );
+    expect((await gateway.loadFirstPage(tid: '521519')).tid, '521519');
+    expect(repository.calls, 2);
+  });
+
   test(
     'metadata recovery requests page one through configured v4 repository',
     () async {
@@ -25,6 +34,8 @@ class _RecordingThreadRepository implements ThreadRepository {
   _RecordingThreadRepository(this.detail);
 
   final ThreadDetailData detail;
+  int calls = 0;
+  int timeouts = 0;
   String? tid;
   int? page;
   ThreadDetailQuery? query;
@@ -40,6 +51,12 @@ class _RecordingThreadRepository implements ThreadRepository {
     int page = 1,
     ThreadDetailQuery query = const ThreadDetailQuery(),
   }) async {
+    if (++calls <= timeouts) {
+      return const DataReadFailure(
+        kind: DataReadFailureKind.timeout,
+        diagnosticMessage: 'timeout',
+      );
+    }
     this.tid = tid;
     this.page = page;
     this.query = query;

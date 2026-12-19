@@ -1,3 +1,9 @@
+import 'dart:async';
+
+import 'package:y300/features/comic/data/providers/comic_refresh_workflow_providers.dart';
+import 'package:y300/features/comic/domain/services/comic_search_refresh_queue_service.dart';
+import 'package:y300/features/comic/domain/services/comic_refresh_outcome_applier.dart';
+import 'package:y300/l10n/app_localizations.dart';
 import 'package:y300/features/comic/domain/services/comic_download_service.dart';
 import 'package:y300/features/comic/data/providers/comic_download_cover_providers.dart';
 import 'package:y300/features/comic/data/services/comic_download_cover_maintenance.dart';
@@ -44,10 +50,19 @@ void main() {
   testWidgets(
     'ComicDetailPage renders unified detail header and chapter list',
     (tester) async {
+      const pageKey = Key('comic-detail-test-page');
+      final page = find.byKey(pageKey);
+      Finder within(Finder target) =>
+          find.descendant(of: page, matching: target);
+      final events = StreamController<ComicManualRefreshCompletion>();
+      addTearDown(events.close);
       final historyRecorder = _RecordingHistoryVisitRecorder();
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            comicManualRefreshCompletionsProvider.overrideWith(
+              (_) => events.stream,
+            ),
             comicDownloadCoverMaintenanceProvider.overrideWithValue(
               _NoopCoverMaintenance(),
             ),
@@ -76,32 +91,51 @@ void main() {
             ),
           ],
           child: const LocalizedTestApp(
-            home: ComicDetailPage(comicId: 'comic:1'),
+            home: ComicDetailPage(key: pageKey, comicId: 'comic:1'),
           ),
         ),
       );
 
-      await tester.pumpAndSettle();
-
-      expect(find.text('Test Comic'), findsAtLeastNWidgets(1));
-      await tester.scrollUntilVisible(
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(within(find.text('Test Comic')), findsAtLeastNWidgets(1));
+      final chapter = within(
         find.byKey(const ValueKey<String>('unified-detail-chapter-comic:1:e1')),
-        300,
-        scrollable: find.byType(Scrollable).first,
       );
+      await tester.scrollUntilVisible(
+        chapter,
+        300,
+        scrollable: within(find.byType(Scrollable)).first,
+      );
+      expect(chapter, findsOneWidget);
       expect(
-        find.byKey(const ValueKey<String>('unified-detail-chapter-comic:1:e1')),
+        within(find.byKey(const Key('unified-detail-appbar-download'))),
         findsOneWidget,
       );
+      expect(within(find.byIcon(Icons.offline_pin_outlined)), findsOneWidget);
       expect(
-        find.byKey(const Key('unified-detail-appbar-download')),
+        within(find.byKey(const Key('novel-chapter-open-mode-control'))),
         findsNothing,
       );
-      expect(find.byIcon(Icons.offline_pin_outlined), findsOneWidget);
-      expect(
-        find.byKey(const Key('novel-chapter-open-mode-control')),
-        findsNothing,
+      final l10n = AppLocalizations.of(tester.element(page));
+      const applied = ComicRefreshApplyResult(
+        status: ComicRefreshApplyStatus.applied,
+        insertedCount: 2,
+        updatedCount: 0,
+        totalCount: 3,
+        coverPromoted: false,
       );
+      final message = within(
+        find.text(l10n.libraryDetailRefreshChaptersChanged(2, 0)),
+      );
+      events.add((taskId: 1, comicId: 'comic:2', result: applied));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(message, findsNothing);
+      events.add((taskId: 2, comicId: 'comic:1', result: applied));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(message, findsOneWidget);
       expect(historyRecorder.drafts, hasLength(1));
       expect(
         historyRecorder.drafts.single.target,

@@ -139,7 +139,12 @@ final class _UnusedComicThreadDiscoveryRepository
 
 final class _RecordingDiscoveryRepository
     implements ComicThreadDiscoveryRepository {
-  _RecordingDiscoveryRepository(this.details);
+  _RecordingDiscoveryRepository(
+    this.details, {
+    this.missing = DataReadFailureKind.business,
+  });
+
+  final DataReadFailureKind missing;
 
   final Map<String, ThreadDetailData> details;
   final List<String> requestedTids = <String>[];
@@ -161,8 +166,8 @@ final class _RecordingDiscoveryRepository
     requestedTids.add(request.sourceTid);
     final detail = details[request.sourceTid];
     if (detail == null) {
-      return const DataReadFailure(
-        kind: DataReadFailureKind.business,
+      return DataReadFailure(
+        kind: missing,
         diagnosticMessage: 'fixture_not_found',
       );
     }

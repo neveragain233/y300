@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:y300/features/novel/domain/models/novel_thread_models.dart';
 import 'package:yamibo_forum_client/yamibo_forum_client_contracts.dart';
@@ -11,7 +13,13 @@ class ThreadRepositoryNovelSourceMetadataRecoveryGateway
 
   @override
   Future<ThreadDetailData> loadFirstPage({required String tid}) async {
-    final result = await _repository.getThreadDetail(tid: tid, page: 1);
+    var result = await _repository.getThreadDetail(tid: tid, page: 1);
+    if (result.failureOrNull?.kind == DataReadFailureKind.timeout) {
+      result = await _repository.getThreadDetail(tid: tid, page: 1);
+      if (result.failureOrNull?.kind == DataReadFailureKind.timeout) {
+        throw TimeoutException('Source metadata request timed out');
+      }
+    }
     final data = result.dataOrNull;
     if (!result.isSuccess || data == null) {
       final message = result.failureOrNull?.diagnosticMessage ?? '恢复小说来源信息失败';

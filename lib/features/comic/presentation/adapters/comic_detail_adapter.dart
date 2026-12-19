@@ -862,8 +862,11 @@ class ComicDetailAdapter
       return DetailRefreshResult.immediate;
     }
 
-    // Step 3: 获取当前帖详情（为增量发现提供解析数据）
-    final parsedRoot = await _fetchAndParseCurrentThread(detail.sourceTid);
+    // 目录探测已读取过源帖，增量发现和排队搜索复用本次结果。
+    final parsedRoot = await _discoveryService?.fetchAndParseThread(
+      detail.sourceTid,
+      threadCache: catalog.threadCache,
+    );
 
     // Step 3.5: catalogUrl 动态补全。fetchCatalogOnly 正常会覆盖这条路径；
     // 保留它是为了兼容测试/特殊 discovery service 只暴露 fetchAndParseThread。
@@ -919,9 +922,10 @@ class ComicDetailAdapter
         request: request,
         title: _queueTitle(detail),
         origin: ComicSearchRefreshOrigin.detailManual,
+        preloadedRootDetail: catalog.threadCache?.get(detail.sourceTid),
       );
       return DetailRefreshResult.queued(
-        queuePosition: queued.position,
+        queuePosition: queued.position > 0 ? queued.position - 1 : 0,
         estimatedDuration: queued.estimatedDuration,
       );
     }
@@ -929,12 +933,6 @@ class ComicDetailAdapter
       status: DetailRefreshStatus.skipped,
       outcomeCode: DetailRefreshOutcomeCode.noUpdates,
     );
-  }
-
-  Future<ParsedThreadResult?> _fetchAndParseCurrentThread(String tid) async {
-    final discoveryService = _discoveryService;
-    if (discoveryService == null) return null;
-    return discoveryService.fetchAndParseThread(tid);
   }
 
   Future<Set<String>> _getKnownEpisodeTids(String comicId) async {

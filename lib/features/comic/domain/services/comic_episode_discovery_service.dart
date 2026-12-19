@@ -371,7 +371,10 @@ class ComicEpisodeDiscoveryService {
           ),
         );
       },
-      failure: (_) => null,
+      failure: (failure) {
+        threadCache?.recordFailure(tid, failure.kind);
+        return null;
+      },
     );
   }
 
@@ -411,8 +414,12 @@ class ComicEpisodeDiscoveryService {
   ///
   /// 用于增量发现：adapter 调用后根据 [ParsedThreadResult] 决定
   /// direct/recursive 增量策略。返回 null 表示请求或解析失败。
-  Future<ParsedThreadResult?> fetchAndParseThread(String tid) async {
-    final root = await _fetchAndParse(tid);
+  Future<ParsedThreadResult?> fetchAndParseThread(
+    String tid, {
+    ComicThreadDiscoveryCache? threadCache,
+  }) async {
+    if (threadCache?.failureFor(tid) != null) return null;
+    final root = await _fetchAndParse(tid, threadCache: threadCache);
     if (root == null) return null;
     return ParsedThreadResult(
       episodeLinks: root.parsed.episodeLinks,

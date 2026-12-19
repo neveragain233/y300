@@ -1,6 +1,74 @@
 part of 'network_comic_episode_refresh_service_test.dart';
 
 void _candidateCases() {
+  test('源帖超时后用书架标题查找新话，不再重复请求源帖', () async {
+    final repository = _RecordingDiscoveryRepository({
+      '200': _threadDetail(tid: '200', subject: '测试漫画 第2话', message: ''),
+    }, missing: DataReadFailureKind.timeout);
+    final search = _FakeForumSearchCoordinator(
+      response: _searchResponseForTids(['200']),
+    );
+    final service = _buildService(
+      discoveryService: ComicEpisodeDiscoveryService(
+        repository: repository,
+        opPostParser: ComicConsecutiveOpPostParser(
+          engine: ComicPostParsingEngine(),
+        ),
+        catalogDirectoryReader: _NoopCatalogDirectoryReader(),
+      ),
+      searchCoordinator: search,
+      threadSeedFetcher: (_) async => fail('源帖刚刚超时'),
+    );
+
+    final outcome = await service.fetchSearchAndCurrentOnly(
+      const ComicEpisodeRefreshRequest(sourceTid: '100', displayTitle: '测试漫画'),
+    );
+    expect(search.calledKeywords, ['测试漫画']);
+    expect(search.waitPolicies, [true]);
+    expect(repository.requestedTids, ['100', '200']);
+    expect(outcome.source, ComicEpisodeRefreshSource.search);
+    expect(
+      const ForumReferenceResolver().extractTid(outcome.links.single.url),
+      '200',
+    );
+  });
+
+  for (final (name, failure, expectedKeywords) in [
+    ('源帖超时且搜索无结果时，向队列报告失败', DataReadFailureKind.timeout, ['查询名']),
+    ('源帖未授权时直接报告失败，跳过标题搜索', DataReadFailureKind.unauthorized, <String>[]),
+  ]) {
+    test(name, () async {
+      final repository = _RecordingDiscoveryRepository(
+        {},
+        missing: failure,
+      );
+      final search = _FakeForumSearchCoordinator(
+        response: _searchResponseForTids([]),
+      );
+      final service = _buildService(
+        discoveryService: ComicEpisodeDiscoveryService(
+          repository: repository,
+          opPostParser: ComicConsecutiveOpPostParser(
+            engine: ComicPostParsingEngine(),
+          ),
+          catalogDirectoryReader: _NoopCatalogDirectoryReader(),
+        ),
+        searchCoordinator: search,
+      );
+
+      await expectLater(
+        service.fetchSearchAndCurrentOnly(
+          const ComicEpisodeRefreshRequest(
+            sourceTid: '100',
+            customSearchTitle: '查询名',
+          ),
+        ),
+        throwsStateError,
+      );
+      expect(search.calledKeywords, expectedKeywords);
+    });
+  }
+
   test('combines DEATHPAIR body acts with first-page search and final act', () async {
     final repository = _RecordingDiscoveryRepository({
       deathpairSourceTid: _threadDetail(

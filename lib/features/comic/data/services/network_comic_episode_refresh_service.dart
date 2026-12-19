@@ -262,16 +262,26 @@ class NetworkComicEpisodeRefreshService implements ComicEpisodeRefreshService {
     ComicThreadDiscoveryCache? threadCache,
     required List<ComicEpisodeLink> currentLinks,
   }) async {
-    final thread = await _fetchThreadDetail(
-      request.sourceTid,
-      executionContext: executionContext,
-      preloadedRootDetail: preloadedRootDetail,
-      threadCache: threadCache,
-    );
-    if (thread == null) {
-      return const _SearchFallbackResult.empty();
+    final failure = threadCache?.failureFor(request.sourceTid);
+    if (failure != null &&
+        failure != DataReadFailureKind.timeout &&
+        failure != DataReadFailureKind.network &&
+        failure != DataReadFailureKind.server) {
+      throw StateError('Comic source read failed: ${failure.name}');
     }
-    final keywords = _keywordResolver.resolve(request, thread.subject);
+    // 源帖超时后直接使用书架中的检索词，避免重复请求同一帖。
+    final thread = failure == null
+        ? await _fetchThreadDetail(
+            request.sourceTid,
+            executionContext: executionContext,
+            preloadedRootDetail: preloadedRootDetail,
+            threadCache: threadCache,
+          )
+        : null;
+    final keywords = _keywordResolver.resolve(request, thread?.subject ?? '');
+    if (keywords.isEmpty && thread == null && currentLinks.isEmpty) {
+      throw StateError('Comic source unavailable and no search title');
+    }
     _logRefresh(request, 'refreshKeywords=${keywords.length}');
     var usedSearch = false;
     for (final keyword in keywords) {
@@ -346,6 +356,10 @@ class NetworkComicEpisodeRefreshService implements ComicEpisodeRefreshService {
         usedSearch: true,
         catalogUrl: collectedCatalogUrl,
       );
+    }
+    if (failure != null && currentLinks.isEmpty) {
+      // 搜索无匹配时仍未核实源帖，交给队列按原策略重试。
+      throw StateError('Comic source read failed: ${failure.name}');
     }
     return _SearchFallbackResult(
       links: const <ComicEpisodeLink>[],
@@ -468,11 +482,6 @@ class _SearchFallbackResult {
     required this.usedSearch,
     this.catalogUrl,
   });
-
-  const _SearchFallbackResult.empty()
-    : links = const <ComicEpisodeLink>[],
-      usedSearch = false,
-      catalogUrl = null;
 
   final List<ComicEpisodeLink> links;
   final bool usedSearch;

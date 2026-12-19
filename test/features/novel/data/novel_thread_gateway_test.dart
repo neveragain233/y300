@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yamibo_forum_client/yamibo_forum_client_contracts.dart';
 import 'package:y300/features/novel/data/services/novel_thread_gateway.dart';
@@ -51,6 +53,21 @@ void main() {
         expect(result.nextPageUrl, 'author-page:4');
       },
     );
+
+    test('preserves a timeout even if its diagnostic text changes', () async {
+      final gateway = PackageNovelThreadGateway(
+        _FakeAuthorPostRepository(
+          const DataReadFailure(
+            kind: DataReadFailureKind.timeout,
+            diagnosticMessage: 'response_deadline',
+          ),
+        ),
+      );
+      await expectLater(
+        gateway.loadAuthorPostsPage(tid: '200', authorId: '1', page: 3),
+        throwsA(isA<TimeoutException>()),
+      );
+    });
 
     test('throws when the package read fails', () async {
       final gateway = PackageNovelThreadGateway(

@@ -41,7 +41,9 @@ final class ThreadTextResolver {
     if (code == ThreadUiErrorCode.targetNetworkFailed) {
       return l10n.threadPostLocationNetworkFailed;
     }
-    final safe = _detailOrUnknown(l10n, detail);
+    final safe = detail == 'timeout'
+        ? l10n.commonTimeoutError
+        : _detailOrUnknown(l10n, detail);
     return switch (code) {
       ThreadUiErrorCode.refreshFailed => l10n.threadDetailRefreshFailed(safe),
       ThreadUiErrorCode.pageLoadFailed => l10n.threadDetailPageLoadFailed(safe),

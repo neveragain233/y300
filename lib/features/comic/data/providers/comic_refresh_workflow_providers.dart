@@ -48,6 +48,13 @@ final comicSearchRefreshQueueServiceProvider =
       return service;
     });
 
+final comicManualRefreshCompletionsProvider =
+    StreamProvider.autoDispose<ComicManualRefreshCompletion>((ref) {
+      return ref
+          .watch(comicSearchRefreshQueueServiceProvider)
+          .manualCompletions;
+    });
+
 final comicSearchRefreshQueueSnapshotProvider =
     Provider<ValueListenable<ComicSearchRefreshQueueSnapshot>>((ref) {
       return ref.watch(comicSearchRefreshQueueServiceProvider).snapshot;

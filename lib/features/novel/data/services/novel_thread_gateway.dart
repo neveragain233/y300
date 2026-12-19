@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yamibo_forum_client/yamibo_forum_client_contracts.dart';
 import 'package:y300/core/network/yamibo_forum_client_provider.dart';
@@ -27,8 +29,12 @@ final class PackageNovelThreadGateway implements NovelThreadGateway {
       ThreadAuthorPostPage,
       ThreadAuthorPostReadCapabilities
     >(
+      :final kind,
       :final diagnosticMessage,
     )) {
+      if (kind == DataReadFailureKind.timeout) {
+        throw TimeoutException('Author page request timed out');
+      }
       throw StateError(diagnosticMessage);
     }
     final data =
@@ -48,6 +54,7 @@ final class PackageNovelThreadGateway implements NovelThreadGateway {
       currentPage: data.currentPage,
       perPage: data.pageSize,
       posts: data.posts,
+      hasMoreOverride: data.hasNext,
       nextPageUrl: data.hasNext ? 'author-page:${data.currentPage + 1}' : null,
     );
   }

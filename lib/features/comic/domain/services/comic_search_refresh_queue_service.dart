@@ -41,6 +41,13 @@ abstract class ComicSearchRefreshQueueStateReader {
   ValueListenable<ComicSearchRefreshQueueSnapshot> get snapshot;
 }
 
+/// 仅在手动任务落库后发出。无匹配时返回 skipped，重试耗尽时结果为空。
+typedef ComicManualRefreshCompletion = ({
+  int taskId,
+  String comicId,
+  ComicRefreshApplyResult? result,
+});
+
 /// Background worker for comics that missed catalog refresh and must use
 /// search/current-only fallback.
 ///
@@ -79,6 +86,11 @@ class ComicSearchRefreshQueueService
   final DateTime Function() _nowProvider;
   final ValueNotifier<ComicSearchRefreshQueueSnapshot> _snapshot;
   final Duration cadence;
+
+  final _manualCompletions =
+      StreamController<ComicManualRefreshCompletion>.broadcast();
+  Stream<ComicManualRefreshCompletion> get manualCompletions =>
+      _manualCompletions.stream;
 
   bool _started = false;
   bool _processing = false;
@@ -188,6 +200,7 @@ class ComicSearchRefreshQueueService
     _pumpRequested = false;
     _wakeTimer?.cancel();
     _preloadedRootDetails.clear();
+    unawaited(_manualCompletions.close());
     _snapshot.dispose();
   }
 
@@ -276,8 +289,9 @@ class ComicSearchRefreshQueueService
         task.request,
         preloadedRootDetail: preloaded,
       );
+      var applied = const ComicRefreshApplyResult.skipped();
       if (outcome.hasLinks) {
-        final applied = await _refreshOutcomeApplier.apply(
+        applied = await _refreshOutcomeApplier.apply(
           ComicRefreshApplyRequest(
             comicId: task.comicId,
             sourceTid: task.request.sourceTid,
@@ -300,9 +314,23 @@ class ComicSearchRefreshQueueService
         _logQueue('done task=${task.id} comicId=${task.comicId} links=0');
       }
       await _queueRepository.markCompleted(id: task.id, now: _nowProvider());
-      _preloadedRootDetails.remove(task.id);
+      _finish(task, applied);
     } catch (error) {
       await _handleFailure(task, error);
+    }
+  }
+
+  void _finish(
+    ComicSearchRefreshQueueEntry task,
+    ComicRefreshApplyResult? result,
+  ) {
+    _preloadedRootDetails.remove(task.id);
+    if (!_disposed && task.origin == ComicSearchRefreshOrigin.detailManual) {
+      _manualCompletions.add((
+        taskId: task.id,
+        comicId: task.comicId,
+        result: result,
+      ));
     }
   }
 
@@ -324,7 +352,7 @@ class ComicSearchRefreshQueueService
         lastError: message,
         now: now,
       );
-      _preloadedRootDetails.remove(task.id);
+      _finish(task, null);
       return;
     }
     _logQueue(

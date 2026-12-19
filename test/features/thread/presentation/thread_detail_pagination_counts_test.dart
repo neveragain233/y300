@@ -8,6 +8,24 @@ import 'package:y300/features/thread/data/providers/thread_repository_providers.
 import 'package:y300/features/thread/presentation/thread_detail_controller.dart';
 
 void main() {
+  for (final timeouts in [1, 2]) {
+    test('原帖首页连续超时 $timeouts 次，最多重试一次', () async {
+      final repository = _PagedThreadRepository({
+        1: _detail(page: 1, replies: 52, views: 120, countsKnown: true),
+      }, timeouts: timeouts);
+      final container = _container(repository);
+      final provider = threadDetailControllerProvider(
+        const ThreadDetailArgs(tid: '100'),
+      );
+      final subscription = container.listen(provider, (_, _) {});
+      addTearDown(subscription.close);
+      final state = await container.read(provider.future);
+      expect(repository.requestedPages, [1, 1]);
+      expect(state.posts.isNotEmpty, timeouts == 1);
+      expect(state.loadFailure != null, timeouts == 2);
+    });
+  }
+
   test('keeps known reply counts when the next page omits them', () async {
     final repository = _PagedThreadRepository({
       1: _detail(page: 1, replies: 52, views: 120, countsKnown: true),
@@ -165,11 +183,13 @@ ThreadDetailData _detail({
 final class _PagedThreadRepository implements ThreadRepository {
   _PagedThreadRepository(
     this._pages, {
+    this.timeouts = 0,
     this.failPages = const <int>{},
     this.authorPages = const <int, ThreadDetailData>{},
   });
 
   final Map<int, ThreadDetailData> _pages;
+  final int timeouts;
   final Set<int> failPages;
   final Map<int, ThreadDetailData> authorPages;
   final List<int> requestedPages = <int>[];
@@ -186,6 +206,12 @@ final class _PagedThreadRepository implements ThreadRepository {
     ThreadDetailQuery query = const ThreadDetailQuery(),
   }) async {
     requestedPages.add(page);
+    if (requestedPages.length <= timeouts) {
+      return const DataReadFailure(
+        kind: DataReadFailureKind.timeout,
+        diagnosticMessage: 'timeout',
+      );
+    }
     if (failPages.contains(page)) {
       return const DataReadFailure(
         kind: DataReadFailureKind.network,

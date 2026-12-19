@@ -3,6 +3,7 @@ import 'dart:developer' as developer;
 
 import 'package:y300/features/library_shared/domain/models/library_models.dart';
 import 'package:y300/features/library_shared/domain/services/library_shelf_refresh_bus.dart';
+import 'package:y300/features/novel/data/services/novel_author_page_loader.dart';
 import 'package:y300/features/novel/domain/models/novel_chapter_sync_models.dart';
 import 'package:y300/features/novel/domain/models/novel_source_models.dart';
 import 'package:y300/features/novel/domain/models/novel_thread_models.dart';
@@ -106,6 +107,12 @@ class DefaultNovelChapterSyncService implements NovelChapterSyncService {
     String? sourceTitle;
     var runBegan = false;
     final seenPids = <String>{};
+    final pages = NovelAuthorPageLoader(
+      gateway: _threadGateway,
+      governor: _governor,
+      tid: tid,
+      publisherId: publisherId,
+    );
 
     _emit(
       NovelChapterSyncProgress(
@@ -141,14 +148,7 @@ class DefaultNovelChapterSyncService implements NovelChapterSyncService {
             acceptedCount: acceptedCount,
           ),
         );
-        final detail = await _governor.schedule(
-          () => _threadGateway.loadAuthorPostsPage(
-            tid: tid,
-            authorId: publisherId,
-            page: page,
-            postsPerPage: 200,
-          ),
-        );
+        final detail = await pages.load(page);
         fetchedPages++;
         if (detail.tid.trim().isNotEmpty && detail.tid.trim() != tid) {
           throw StateError(
@@ -343,7 +343,9 @@ class DefaultNovelChapterSyncService implements NovelChapterSyncService {
   }
 
   int _estimatedTotalPages(ThreadDetailData detail) {
-    final perPage = detail.perPage <= 0 ? 200 : detail.perPage;
+    final perPage = detail.perPage <= 0
+        ? NovelAuthorPageLoader.pageSize
+        : detail.perPage;
     final estimate = (detail.replies ~/ perPage) + 1;
     return estimate < detail.currentPage ? detail.currentPage : estimate;
   }

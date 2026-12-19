@@ -1,6 +1,37 @@
 part of 'comic_detail_adapter_test.dart';
 
 void _refreshDiscoveryCases() {
+  test('目录未命中时增量发现与搜索队列共用已读取的源帖', () async {
+    final root = const ComicThreadDiscoveryProjector().project(
+      _threadDetailWithTags([]),
+    );
+    final queue = _RecordingSearchQueue();
+    final adapter = ComicDetailAdapter(
+      _FakeComicRepository(),
+      refreshService: _FakeComicEpisodeRefreshService(
+        catalogOutcome: ComicEpisodeRefreshOutcome(
+          source: ComicEpisodeRefreshSource.empty,
+          links: const [],
+          threadCache: ComicThreadDiscoveryCache()..store(root),
+        ),
+      ),
+      discoveryService: ComicEpisodeDiscoveryService(
+        repository: const _UnusedComicThreadDiscoveryRepository(),
+        opPostParser: ComicConsecutiveOpPostParser(
+          engine: ComicPostParsingEngine(),
+        ),
+        catalogDirectoryReader: _FakeCatalogDirectoryReader(),
+      ),
+      searchQueue: queue,
+      refreshOutcomeApplier: _RecordingRefreshOutcomeApplier(),
+      stateRepository: _FakeLibraryStateRepository(),
+    );
+    final result = await adapter.refreshWork(workId: 'comic:1');
+    expect(result.status, DetailRefreshStatus.queued);
+    expect(queue.receivedRoot, same(root));
+    expect(result.queuePosition, 1);
+  });
+
   test(
     'refreshWork uses catalog fast path when catalogUrl is persisted',
     () async {

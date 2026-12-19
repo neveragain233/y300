@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:y300/l10n/app_localizations.dart';
 import 'package:y300/features/library_shared/domain/models/library_operation_failure.dart';
 
@@ -19,6 +21,7 @@ abstract final class LibraryErrorSummary {
   static final RegExp _whitespacePattern = RegExp(r'\s+');
 
   static String resolve(AppLocalizations l10n, Object? error) {
+    if (error is TimeoutException) return l10n.commonTimeoutError;
     if (error is LibraryOperationException) {
       return switch (error.code) {
         LibraryOperationFailureCode.workNotFound =>
