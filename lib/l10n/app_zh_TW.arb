@@ -18,7 +18,6 @@
   "networkRetry": "重試連線",
   "networkLeave": "離開快取模式",
   "comicInteractionLoadFailed": "互動資訊載入失敗，點擊評分或回覆重試",
-  "comicInteractionUnavailable": "目前帖子暫不支援評分和回覆",
   "comicRatingUnavailable": "目前帖子暫不支援評分",
   "comicReplyUnavailable": "目前帖子暫不支援回覆",
   "comicCommentRefreshFailed": "評論重新整理失敗，已保留原有評論",
@@ -38,12 +37,10 @@
   "messageNew": "發私訊",
   "messageSend": "傳送",
   "messageSending": "正在傳送…",
-  "messageSent": "訊息已傳送",
   "messageRecipient": "收件人使用者名稱",
   "messageRecipientHint": "輸入一位使用者的完整使用者名稱",
   "messageRecipientInvalid": "請填寫一位使用者的完整使用者名稱，不支援逗號分隔的多個收件人",
   "messageRecipientAdd": "新增收件人",
-  "messageRecipientChooseFriends": "從好友中選擇",
   "messageRecipients": "收件人",
   "messageChooseRecipients": "請選擇收件人",
   "messageRecipientSearchHint": "搜尋好友或輸入完整使用者名稱",
@@ -284,12 +281,8 @@
   "commonDelete": "刪除",
   "commonRemove": "移除",
   "commonUnknownError": "未知錯誤",
-  "networkSecurityVerificationTitle": "安全驗證",
-  "networkSecurityVerificationPreparing": "正在完成網站安全驗證…",
-  "networkSecurityVerificationFailed": "安全驗證未完成，請重試",
   "forumHomeTitle": "論壇首頁",
   "forumHomeSearch": "搜尋論壇",
-  "forumHomeRefresh": "重新整理論壇首頁",
   "forumHomeEmpty": "目前沒有論壇版塊",
   "forumHomeLoadFailed": "論壇首頁載入失敗：{error}",
   "@forumHomeLoadFailed": {
@@ -343,25 +336,10 @@
       }
     }
   },
-  "forumDisplayCopiedLink": "已複製帖子連結",
-  "forumWebViewLoading": "正在載入論壇頁面",
-  "forumWebViewLoadFailed": "論壇頁面載入失敗：{error}",
-  "@forumWebViewLoadFailed": {
-    "description": "受管論壇 WebView 載入失敗；error 是安全摘要",
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "forumWebViewRetry": "重試載入",
-  "forumWebViewOpenExternal": "在外部開啟",
   "forumWebViewOpenExternalFailed": "開啟外部連結失敗",
-  "forumWebViewClose": "關閉論壇頁面",
   "forumWebViewReplyThread": "回覆帖子",
   "forumRefreshPage": "重新整理頁面",
   "forumWebViewBackHome": "返回首頁",
-  "forumWebViewFeatureInProgress": "功能開發中",
   "forumProcessing": "處理中",
   "forumFavoriteForum": "收藏本版",
   "forumUnfavoriteForum": "取消收藏",
@@ -391,10 +369,7 @@
   "forumWebViewAllPosts": "看全部",
   "forumWebViewNormalOrder": "正序瀏覽",
   "forumWebViewReverseOrder": "倒序瀏覽",
-  "forumWebViewLocationFallback": "樓層定位失敗，已開啟帖子",
   "forumWebViewPostLinkFallback": "帖子連結解析失敗，已在網頁中開啟",
-  "forumWebViewReplySuccess": "回覆成功",
-  "forumWebViewPostSuccess": "發布成功",
   "forumWebViewForumSearch": "{board}搜尋",
   "@forumWebViewForumSearch": {
     "description": "目前版塊搜尋頁標題；board 是伺服器返回的版塊名稱",
@@ -417,7 +392,6 @@
   "historyTitle": "記錄",
   "historySearchHint": "搜尋記錄",
   "historySearchOpen": "搜尋記錄",
-  "historySearchClose": "退出搜尋",
   "historySearchClear": "清除搜尋",
   "historyClearAll": "清空記錄",
   "historyDelete": "刪除記錄",
@@ -644,7 +618,6 @@
   "libraryDetailAddToShelf": "加入書架",
   "libraryDetailUpdate": "更新",
   "libraryDetailSourceThread": "原帖",
-  "libraryDetailNoNovelCover": "小說無封面",
   "libraryDetailAuthor": "作者",
   "libraryDetailTranslator": "譯者",
   "libraryDetailTranslationGroup": "漢化組",
@@ -793,14 +766,12 @@
   "moreMyMessages": "我的訊息",
   "profileOpenNative": "開啟原生資料頁",
   "moreMyProfileSignedOutSubtitle": "登入後查看個人資料、訊息提醒",
-  "moreMyProfileSubtitle": "{username} 的資料與訊息提醒",
   "moreUnusedImages": "未使用圖片管理",
   "moreUnusedImagesSubtitle": "查看並刪除尚未用於帖子的上傳圖片",
   "moreLogin": "登入",
   "moreAccountSignedOut": "未登入",
   "moreAccountSignedIn": "已登入",
   "moreAccountChecking": "正在確認登入狀態…",
-  "moreAccountCredits": "總積分：{value}",
   "moreAccountThreads": "主題",
   "moreAccountReplies": "回覆",
   "moreAccountCreditLabel": "積分",
@@ -810,13 +781,6 @@
       "label": {
         "type": "String"
       },
-      "value": {
-        "type": "String"
-      }
-    }
-  },
-  "@moreAccountCredits": {
-    "placeholders": {
       "value": {
         "type": "String"
       }
@@ -848,17 +812,12 @@
     }
   },
   "moreAccountLoadFailed": "資料暫時無法載入",
-  "moreLoginSubtitle": "登入論壇帳號並同步登入狀態",
   "moreLogout": "登出",
-  "moreLogoutSubtitle": "登出目前論壇帳號",
-  "moreLogoutSubtitleUsername": "目前帳號：{username}",
   "moreLogoutConfirmTitle": "登出",
   "moreLogoutConfirmBody": "登出後會清除本地論壇登入狀態。",
   "moreLogoutSuccess": "已登出",
   "moreLogoutFailed": "登出失敗：{error}",
-  "moreForumCurrentMode": "目前：{mode}",
   "moreAppearance": "外觀與文字",
-  "moreCurrentTheme": "目前：{theme}",
   "moreColorThemeSectionTitle": "配色主題",
   "moreAppearanceModeSectionTitle": "外觀模式",
   "moreNavigationSectionTitle": "導覽與底欄",
@@ -923,10 +882,6 @@
   "moreDataAndStorage": "資料與儲存空間",
   "moreDataAndStorageSubtitle": "管理快取與離線內容",
   "moreDownloadQueue": "快取佇列",
-  "moreDownloadParsingImages": "正在解析圖片",
-  "moreDownloadActiveProgress": "正在快取《{comicTitle}》 {episodeTitle} · {progress}{waitingCount, plural, =0 {} other { · 等待 {waitingCount}}}",
-  "moreDownloadWaiting": "等待快取 · {count, plural, =0 {0 個工作} other {{count} 個工作}}",
-  "moreDownloadFailed": "{count, plural, =0 {0 個工作快取失敗} other {{count} 個工作快取失敗}}",
   "moreDownloadEmpty": "目前沒有快取工作",
   "moreAbout": "關於",
   "moreAboutSubtitle": "應用程式資訊",
@@ -939,18 +894,13 @@
   "moreAboutGitHub": "GitHub 儲存庫",
   "moreAboutOpenGitHubFailed": "無法開啟 GitHub 儲存庫",
   "moreDebugQuillComposer": "Quill Composer 原型",
-  "moreDebugQuillComposerSubtitle": "驗證所見即所得的 Discuz BBCode 轉換",
   "moreDebugHtmlRenderer": "HTML 正文渲染原型",
-  "moreDebugHtmlRendererSubtitle": "驗證複雜正文 HTML 的原生渲染",
   "moreStorageLoadFailed": "載入資料與儲存設定失敗：{error}",
   "moreStorageClearCache": "清理快取",
   "moreStorageClear": "清理",
   "moreStorageCacheDescription": "清理 HTML、解析快照與一般圖片快取；長期快取、封面、離線內容和使用者資料會保留。",
-  "moreStorageLocation": "儲存位置",
   "moreStorageDefaultLocation": "預設位置",
   "moreStorageCustomLocation": "自訂位置",
-  "moreStorageChooseDirectory": "選擇自訂目錄",
-  "moreStorageRestoreDefault": "恢復預設",
   "moreStorageMigrationTitle": "儲存位置遷移",
   "moreStorageMigrationInProgress": "正在將離線內容遷移到預設儲存位置",
   "moreStorageMigrationDataSafe": "遷移完成前仍會保留並使用原位置的資料，請勿移動相關檔案。",
@@ -1079,8 +1029,6 @@
   "readerExportFailed": "儲存圖片失敗，請重試",
   "comicUntitledWork": "未命名漫畫（{workId}）",
   "comicChapterFallbackTitle": "章節 {sourceTid}",
-  "comicAddToShelf": "加入書架",
-  "comicAlreadyInShelf": "已在書架",
   "comicNoImages": "目前章節沒有可閱讀圖片",
   "comicReaderLoadFailed": "載入閱讀器失敗：{error}",
   "comicReaderNetworkFailure": "網路異常，請檢查後重試",
@@ -1161,12 +1109,9 @@
   "comicDownloadUnknownFailure": "快取失敗，請重試",
   "novelUntitledWork": "未命名小說（{novelId}）",
   "novelChapterFallbackTitle": "章節 {sourceTid}",
-  "novelOriginalBadge": "原創",
   "novelOpenInReader": "閱讀器",
   "novelOpenSourcePost": "原帖",
   "novelSaveOpenModeFailed": "儲存章節開啟方式失敗：{error}",
-  "novelSourceRouteDialogTitle": "無法定位原帖樓層",
-  "novelOpenThreadHome": "開啟帖子首頁",
   "novelSourceRouteInvalidTid": "章節缺少有效的來源 TID",
   "novelSourceRouteInvalidPid": "章節缺少有效的來源 PID",
   "novelSourceRouteLocatorFailed": "原帖樓層定位失敗：{error}",
@@ -1263,15 +1208,11 @@
   "novelNoMatchingChapters": "沒有符合的章節",
   "novelBookmark": "書籤",
   "novelCurrent": "目前",
-  "novelLastRead": "上次閱讀",
   "novelNextChapter": "下一章：{title}",
   "novelChapterUnavailable": "章節暫時無法顯示",
   "novelUpdateWork": "更新作品",
   "novelPagedWindowUnavailable": "目前視窗無法產生分頁版面",
-  "novelPagedPreparing": "正在準備分頁正文",
-  "novelPagedCalculating": "正在計算分頁版面",
   "novelPagedNoContent": "本章沒有可顯示的正文",
-  "novelPagedRestoringPosition": "正在恢復閱讀位置",
   "novelPagedLayoutFailed": "分頁版面失敗",
   "novelPagedWaitingForPage": "正在準備目標頁…",
   "novelPagedWaitTimedOut": "目標頁尚未準備好，請重試",
@@ -1395,7 +1336,6 @@
   "threadDetailTitle": "帖子詳情",
   "threadDetailLoading": "正在讀取帖子",
   "threadDetailPageLoading": "載入中…",
-  "threadDetailRefresh": "重新整理帖子詳情",
   "threadDetailOnlyAuthor": "只看該作者",
   "threadDetailAllPosts": "顯示全部樓層",
   "threadDetailReverseOrder": "倒序瀏覽",
@@ -1425,13 +1365,11 @@
   "threadDetailReply": "回覆",
   "threadDetailReplyPost": "回覆帖子",
   "threadDetailEdit": "編輯",
-  "threadDetailShare": "分享",
   "threadDetailCopyLink": "複製連結",
   "threadDetailPostLink": "帖子連結",
   "threadDetailFloorLink": "樓層連結",
   "threadDetailCopyFloorLink": "複製樓層連結",
   "threadDetailCopyFloorLinkFailed": "樓層連結複製失敗",
-  "threadDetailExternalLink": "外部連結",
   "threadDetailHomeLink": "首頁連結",
   "threadDetailReplyLink": "樓層回覆連結",
   "threadDetailCopySuccess": "{target}已複製",
@@ -1444,7 +1382,6 @@
   },
   "threadDetailFavorite": "收藏帖子",
   "threadDetailUnfavorite": "已收藏",
-  "threadDetailOpenSource": "開啟原帖",
   "threadDetailMore": "更多",
   "threadDetailDisplaySettings": "顯示設定",
   "threadTopicTagFallback": "標籤",
@@ -1495,10 +1432,7 @@
       }
     }
   },
-  "threadDetailFloorLocatorFailed": "樓層定位失敗，已開啟帖子",
   "threadDetailUidMissing": "使用者 UID 缺失",
-  "threadFavoriteSuccess": "收藏成功",
-  "threadFavoriteSuccessSyncFailed": "收藏成功，但收藏書架同步失敗",
   "threadFavoriteFailed": "收藏操作失敗：{error}",
   "@threadFavoriteFailed": {
     "placeholders": {
@@ -1518,10 +1452,6 @@
   "threadPollOptionText": "選項文字",
   "threadPollOptionActions": "顯示選項操作",
   "threadPollCopyOptionFailed": "選項文字複製失敗，請重試",
-  "threadPollMultipleChoice": "可複選",
-  "threadPollDeadline": "截止時間",
-  "threadPollResults": "投票結果",
-  "threadPollSubmit": "提交",
   "threadPollSubmitting": "投票中…",
   "threadPollSelectedCount": "已選 {count} 項",
   "@threadPollSelectedCount": {
@@ -1600,14 +1530,6 @@
       }
     }
   },
-  "threadRatingRemaining": "今日剩餘 {count}",
-  "@threadRatingRemaining": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "threadRatingParticipants": "參與人數",
   "threadRatingParticipantsCount": "{count, plural, =0 {參與人數 0} other {參與人數 {count}}}",
   "@threadRatingParticipantsCount": {
@@ -1653,7 +1575,6 @@
       }
     }
   },
-  "threadReplyContentRequired": "請輸入回覆內容",
   "threadReplySuccess": "回覆成功",
   "threadReplyFailed": "回覆失敗：{error}",
   "@threadReplyFailed": {
@@ -1663,7 +1584,6 @@
       }
     }
   },
-  "threadAttachmentOpen": "開啟附件",
   "threadImageSave": "儲存圖片",
   "threadImageDownload": "下載目前圖片",
   "threadImageReaderTitle": "圖片閱讀",
@@ -1924,7 +1844,6 @@
   },
   "postingSend": "發佈",
   "postingSubjectHint": "輸入標題",
-  "postingBodyHint": "請輸入正文",
   "postingFormLoading": "正在載入發帖表單",
   "postingFormLoadFailed": "載入發帖表單失敗：{error}",
   "@postingFormLoadFailed": {
@@ -1956,20 +1875,6 @@
   "postingPoll": "投票",
   "postingPollConfig": "投票設定",
   "postingThreadKind": "帖子類型",
-  "postingPollConstraints": "至少 {min} 個選項；最多 {max} 個，單項 ≤ {maxLength} 個字",
-  "@postingPollConstraints": {
-    "placeholders": {
-      "min": {
-        "type": "int"
-      },
-      "max": {
-        "type": "int"
-      },
-      "maxLength": {
-        "type": "int"
-      }
-    }
-  },
   "postingPollSummary": "{count, plural, =0 {尚未填寫選項 / {mode}} other {已填 {count} 項 / {mode}}}",
   "@postingPollSummary": {
     "placeholders": {
@@ -2003,15 +1908,6 @@
     }
   },
   "postingPollDeadline": "截止天數",
-  "postingPollNeverExpires": "不限期",
-  "postingPollDays": "{count, plural, =0 {不限期} other {{count} 天}}",
-  "@postingPollDays": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "postingPollPublicVoters": "公開投票人",
   "postingPollPublicVotersDescription": "開啟後所有人可看到誰投了哪一項",
   "postingPollShowResultsAfterVote": "投票後才顯示結果",
@@ -2120,7 +2016,6 @@
   },
   "composerLinkUrlHint": "https://example.com",
   "commonSearch": "搜尋",
-  "commonMenu": "選單",
   "commonPreviousPage": "上一頁",
   "commonNextPage": "下一頁",
   "commonNoMore": "沒有更多",
@@ -2183,14 +2078,6 @@
       }
     }
   },
-  "authLoginWelcome": "歡迎回來，{username}",
-  "@authLoginWelcome": {
-    "placeholders": {
-      "username": {
-        "type": "String"
-      }
-    }
-  },
   "authWebViewVerificationFailed": "登入驗證失敗：{error}",
   "@authWebViewVerificationFailed": {
     "placeholders": {
@@ -2248,7 +2135,6 @@
   "appUpdateLaunchFailed": "開啟更新下載連結失敗，請稍後重試",
   "searchTitle": "搜尋",
   "searchInputHint": "輸入關鍵字",
-  "searchLoadMore": "查看更多",
   "searchRetryAfter": "請在 {seconds} 秒後重試",
   "@searchRetryAfter": {
     "placeholders": {
@@ -2303,14 +2189,6 @@
       }
     }
   },
-  "tagRelatedThreads": "{count, plural, =0 {目前沒有相關帖子} other {{count} 個相關帖子}}",
-  "@tagRelatedThreads": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "tagReplies": "回覆 {count}",
   "@tagReplies": {
     "placeholders": {
@@ -2335,7 +2213,6 @@
       }
     }
   },
-  "tagMore": "更多",
   "tagEmpty": "目前沒有相關帖子",
   "profileMyContent": "我的內容",
   "profileUserContent": "發表的內容",
@@ -2381,7 +2258,6 @@
       }
     }
   },
-  "profileHome": "首頁",
   "profileLoginRequired": "請先登入後查看個人資料",
   "profileMyBlogs": "我的日誌",
   "profileMessages": "訊息提醒",
@@ -2516,43 +2392,11 @@
     }
   },
   "profileMessageCenterTitle": "訊息提醒",
-  "profileNotificationsTab": "提醒 {count}",
-  "@profileNotificationsTab": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "profileMessagesTab": "訊息 {count}",
-  "@profileMessagesTab": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "profileNoNotifications": "目前沒有提醒",
   "profileSystemNotification": "系統提醒",
   "profileNoMessages": "目前沒有訊息",
   "profilePrivateMessage": "私人訊息",
-  "profileMessageTo": "傳送給 {name}",
-  "@profileMessageTo": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "profileNewBadge": "新",
-  "profileMessagesLoadFailed": "訊息載入失敗：{error}",
-  "@profileMessagesLoadFailed": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
   "threadPrototypeTitle": "HTML 正文渲染原型",
   "threadPrototypeLoadFailed": "範例載入失敗：{error}",
   "@threadPrototypeLoadFailed": {
@@ -2785,7 +2629,6 @@
   "postEditPartialSuccess": "正文已儲存，但部分新圖片未能確認關聯，請檢查後再試",
   "postEditSubmitUnconfirmed": "儲存結果未確認，已暫時停用原生儲存。請重新驗證伺服器版本",
   "postEditRetryVerification": "重新驗證",
-  "postEditFormExpired": "編輯表單已過期，正在重新取得後重試一次",
   "postEditPermissionDenied": "沒有權限儲存此帖子",
   "postEditAuthenticationRequired": "登入狀態已失效，請重新登入後再試",
   "postEditSubmitFailed": "帖子儲存失敗，目前內容已保留",
@@ -2798,7 +2641,6 @@
     }
   },
   "postEditServerVersion": "伺服器版本",
-  "postEditLocalVersion": "本地版本",
   "profileBlogEdit": "編輯日誌",
   "profileBlogDelete": "刪除日誌",
   "profileBlogPin": "置頂日誌",
@@ -2809,7 +2651,6 @@
   "profileBlogPreparingAction": "正在讀取確認資訊…",
   "profileBlogSubmittingAction": "正在提交，離開不會撤回操作。離開後請重新整理日誌核對結果",
   "profileBlogActionOutcomeUnknown": "暫時無法確認操作結果。請返回並重新整理日誌核對，避免重複提交",
-  "profileBlogBody": "內文",
   "profileBlogImageUploadUnknown": "無法確認圖片是否上傳成功，已停止本次上傳。請在網頁相簿中確認",
   "profileBlogStartWriting": "寫下想記錄的事…",
   "profileBlogPublishSettings": "發佈設定",
@@ -3019,7 +2860,6 @@
   "profileFriendsRemoved": "好友已刪除",
   "profileFriendRemovalUnknown": "刪除結果無法確認，請重新整理好友列表核對後再操作",
   "profileFriendRemovalVerify": "重新整理核對",
-  "profileFriendRemoving": "正在刪除…",
   "forumThreadBadgeClosed": "關閉",
   "forumThreadBadgePoll": "投票",
   "forumThreadBadgeTrade": "商品",

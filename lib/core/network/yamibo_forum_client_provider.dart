@@ -53,11 +53,6 @@ final yamiboThreadDetailHtmlDecoderProvider =
       return createY300ThreadDetailHtmlDecoder();
     });
 
-final yamiboThreadDetailApiDecoderProvider =
-    Provider<Y300ThreadDetailApiDecoder>((ref) {
-      return createY300ThreadDetailApiDecoder();
-    });
-
 /// Process-wide package facade. Y300 intentionally injects its shared host
 /// transport so reads, commands, Cookie state, and WAF recovery stay on one
 /// application-owned session path.

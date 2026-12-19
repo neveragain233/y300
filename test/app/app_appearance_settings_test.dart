@@ -8,7 +8,6 @@ import 'package:y300/app/settings/app_glass_level.dart';
 import 'package:y300/app/settings/app_navigation_bar_style.dart';
 import 'package:y300/app/settings/app_navigation_lens_motion.dart';
 import 'package:y300/app/theme/app_theme_family.dart';
-import 'package:y300/core/config/app_storage_keys.dart';
 import 'package:y300/core/preferences/preference_key_names.dart';
 
 void main() {
@@ -228,7 +227,7 @@ void main() {
       () async {
         SharedPreferences.setMockInitialValues({
           PreferenceKeyNames.appThemeFamily: 'future_family',
-          AppStorageKeys.appThemePreference: 'future_theme',
+          PreferenceKeyNames.appThemePreference: 'future_theme',
         });
         final repository = SharedPrefsAppAppearanceSettingsRepository();
 

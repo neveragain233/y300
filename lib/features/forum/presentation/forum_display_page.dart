@@ -188,8 +188,7 @@ class _ForumDisplayPageState extends ConsumerState<ForumDisplayPage> {
                 !asyncState.isLoading &&
                 !asyncState.hasError &&
                 asyncState.hasValue &&
-                state.failure == null &&
-                state.errorMessage == null,
+                state.failure == null,
           ),
         ),
         actions: [
@@ -223,8 +222,7 @@ class _ForumDisplayPageState extends ConsumerState<ForumDisplayPage> {
             state.threads.isNotEmpty ||
             (!asyncState.isLoading &&
                 !asyncState.hasError &&
-                state.failure == null &&
-                state.errorMessage == null),
+                state.failure == null),
         preferFadeIn: switch (state.readMetadata?.origin) {
           DataReadOrigin.network ||
           DataReadOrigin.cachedDocumentFallback ||
@@ -237,16 +235,11 @@ class _ForumDisplayPageState extends ConsumerState<ForumDisplayPage> {
                 label: l10n.commonLoading,
                 indicatorDelay: const Duration(milliseconds: 180),
               )
-            : (state.failure != null || state.errorMessage != null) &&
+            : state.failure != null &&
                   state.threads.isEmpty &&
                   state.capabilities == null
             ? AppErrorState(
-                message: state.failure == null
-                    ? ForumTextResolver.legacyDisplayFailure(
-                        l10n,
-                        state.errorMessage,
-                      )
-                    : ForumTextResolver.displayFailure(l10n, state.failure!),
+                message: ForumTextResolver.displayFailure(l10n, state.failure!),
                 retryLabel: l10n.commonRetry,
                 retryKey: const Key('forum-display-retry-button'),
                 onRetry: () => controller.refresh(forceNetwork: true),
@@ -537,9 +530,7 @@ class _ForumDisplayPageState extends ConsumerState<ForumDisplayPage> {
       return;
     }
     final nextState = ref.read(forumDisplayControllerProvider(args)).value;
-    if (nextState == null ||
-        nextState.failure != null ||
-        nextState.errorMessage != null) {
+    if (nextState == null || nextState.failure != null) {
       return;
     }
     if (previousState != null &&
