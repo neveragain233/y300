@@ -471,7 +471,11 @@ void _entryNavigationCases() {
       final locator = _FakeThreadPostLocator(
         const ThreadPostLocation(tid: '100', pid: '200', page: 2, url: ''),
       );
-      final repository = _FakeThreadRepository((tid, page, query) async {
+      final repository = _FakeThreadRepository.withQuery((
+        tid,
+        page,
+        query,
+      ) async {
         expect(query, isEmpty);
         return ApiSuccess(
           _navigationData(

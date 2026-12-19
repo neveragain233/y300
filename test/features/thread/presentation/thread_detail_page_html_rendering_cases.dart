@@ -2,7 +2,11 @@ part of 'thread_detail_page_test.dart';
 
 void _htmlRenderingCases() {
   testWidgets('uses HTML-first body renderer by default', (tester) async {
-    final repository = _FakeThreadRepository((tid, page, query) async {
+    final repository = _FakeThreadRepository.withQuery((
+      tid,
+      page,
+      query,
+    ) async {
       return ApiSuccess(
         _threadDetailData(
           tid: tid,
@@ -34,7 +38,11 @@ void _htmlRenderingCases() {
   testWidgets(
     'HTML-first diagnostic renderer keeps native poll footer separate',
     (tester) async {
-      final repository = _FakeThreadRepository((tid, page, query) async {
+      final repository = _FakeThreadRepository.withQuery((
+        tid,
+        page,
+        query,
+      ) async {
         return ApiSuccess(
           _threadDetailData(
             tid: tid,
@@ -84,7 +92,11 @@ void _htmlRenderingCases() {
     'HTML-first theme changes reprepare colors without reloading the thread',
     (tester) async {
       var requestCount = 0;
-      final repository = _FakeThreadRepository((tid, page, query) async {
+      final repository = _FakeThreadRepository.withQuery((
+        tid,
+        page,
+        query,
+      ) async {
         requestCount++;
         return ApiSuccess(
           _threadDetailData(
@@ -142,7 +154,11 @@ void _htmlRenderingCases() {
 
   testWidgets('HTML-first images use project cache requests', (tester) async {
     final imageCacheService = _RecordingImageCacheService();
-    final repository = _FakeThreadRepository((tid, page, query) async {
+    final repository = _FakeThreadRepository.withQuery((
+      tid,
+      page,
+      query,
+    ) async {
       return ApiSuccess(
         _threadDetailData(
           tid: tid,
@@ -198,7 +214,11 @@ void _htmlRenderingCases() {
   testWidgets('HTML-first image taps open reader by readable sequence index', (
     tester,
   ) async {
-    final repository = _FakeThreadRepository((tid, page, query) async {
+    final repository = _FakeThreadRepository.withQuery((
+      tid,
+      page,
+      query,
+    ) async {
       return ApiSuccess(
         _threadDetailData(
           tid: tid,
@@ -272,7 +292,7 @@ void _htmlRenderingCases() {
   testWidgets(
     'image reader return clears the sticky replies header below the first floor',
     (tester) async {
-      final repository = _FakeThreadRepository(
+      final repository = _FakeThreadRepository.withQuery(
         (tid, page, query) async => ApiSuccess(
           _threadDetailData(
             tid: tid,
@@ -521,7 +541,11 @@ void _htmlRenderingCases() {
     tester,
   ) async {
     var message = _imageReturnMessage();
-    final repository = _FakeThreadRepository((tid, page, query) async {
+    final repository = _FakeThreadRepository.withQuery((
+      tid,
+      page,
+      query,
+    ) async {
       return ApiSuccess(
         _threadDetailData(tid: tid, posts: [_imageReturnPost(message)]),
       );

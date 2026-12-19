@@ -267,7 +267,7 @@ class ForumHtmlImageWidgetFactory extends WidgetFactory {
       return resolving;
     }
     final updated = ForumHtmlVariableWeightPolicy.applyRelativeBold(current);
-    return resolving.copyWith(
+    return resolving.copyWith<void>(
       style: TextStyle(
         fontWeight: updated.fontWeight,
         fontVariations: updated.fontVariations,
@@ -285,7 +285,7 @@ class ForumHtmlImageWidgetFactory extends WidgetFactory {
       return resolving;
     }
     final updated = ForumHtmlVariableWeightPolicy.applyRelativeLighter(current);
-    return resolving.copyWith(
+    return resolving.copyWith<void>(
       style: TextStyle(
         fontWeight: updated.fontWeight,
         fontVariations: updated.fontVariations,
@@ -306,7 +306,7 @@ class ForumHtmlImageWidgetFactory extends WidgetFactory {
       current,
       weight,
     );
-    return resolving.copyWith(
+    return resolving.copyWith<void>(
       style: TextStyle(
         fontWeight: updated.fontWeight,
         fontVariations: updated.fontVariations,
@@ -324,7 +324,7 @@ class ForumHtmlImageWidgetFactory extends WidgetFactory {
       return resolving;
     }
     final updated = ForumHtmlVariableWeightPolicy.clearWeightVariation(current);
-    return resolving.copyWith(
+    return resolving.copyWith<void>(
       style: TextStyle(fontVariations: updated.fontVariations),
     );
   }

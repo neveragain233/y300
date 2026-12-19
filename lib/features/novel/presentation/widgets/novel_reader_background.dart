@@ -88,7 +88,7 @@ class NovelReaderTextureCache extends ChangeNotifier {
   Future<ui.Image?> _load(NovelReaderBackgroundTexture texture) async {
     final path = _assetPathFor(texture);
     if (path == null) {
-      _inFlight.remove(texture);
+      final _ = _inFlight.remove(texture);
       return null;
     }
     ui.Codec? codec;
@@ -103,7 +103,7 @@ class NovelReaderTextureCache extends ChangeNotifier {
       return null;
     } finally {
       codec?.dispose();
-      _inFlight.remove(texture);
+      final _ = _inFlight.remove(texture);
     }
   }
 }

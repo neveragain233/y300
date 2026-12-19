@@ -51,7 +51,11 @@ void _pageChromeCases() {
     tester,
   ) async {
     final requestedPages = <int>[];
-    final repository = _FakeThreadRepository((tid, page, query) async {
+    final repository = _FakeThreadRepository.withQuery((
+      tid,
+      page,
+      query,
+    ) async {
       requestedPages.add(page);
       return ApiSuccess(
         ThreadDetailData(
@@ -167,7 +171,11 @@ void _pageChromeCases() {
     'reply controls combine author and order filters and keep first post pinned',
     (tester) async {
       final historyRecorder = _RecordingHistoryVisitRecorder();
-      final repository = _FakeThreadRepository((tid, page, query) async {
+      final repository = _FakeThreadRepository.withQuery((
+        tid,
+        page,
+        query,
+      ) async {
         final isAuthorOnly = query['authorid'] == '1';
         final isReverse = query['ordertype'] == '1';
         return ApiSuccess(

@@ -74,7 +74,11 @@ void _pagingCases() {
             ),
         ],
       );
-      final repository = _FakeThreadRepository((tid, page, query) async {
+      final repository = _FakeThreadRepository.withQuery((
+        tid,
+        page,
+        query,
+      ) async {
         pages.add(page);
         if (page == 2) return await next.future;
         return ApiSuccess(data(tid, page));
@@ -136,7 +140,11 @@ void _pagingCases() {
     (tester) async {
       var failNext = false;
       final next = Completer<ApiResult<ThreadDetailData>>();
-      final repository = _FakeThreadRepository((tid, page, query) async {
+      final repository = _FakeThreadRepository.withQuery((
+        tid,
+        page,
+        query,
+      ) async {
         if (page == 2) {
           if (failNext) throw StateError('test transport failure');
           return next.future;
@@ -245,7 +253,11 @@ void _pagingCases() {
         }),
       });
       final requests = <int>[];
-      final repository = _FakeThreadRepository((tid, page, query) async {
+      final repository = _FakeThreadRepository.withQuery((
+        tid,
+        page,
+        query,
+      ) async {
         requests.add(page);
         return ApiSuccess(
           _threadDetailData(
@@ -301,7 +313,7 @@ void _pagingCases() {
           'holdToFirstPost': true,
         }),
       });
-      final repository = _FakeThreadRepository(
+      final repository = _FakeThreadRepository.withQuery(
         (tid, page, query) async => ApiSuccess(
           _threadDetailData(
             tid: tid,
@@ -349,7 +361,7 @@ void _pagingCases() {
   testWidgets('floating controls survive a dark theme and font scale change', (
     tester,
   ) async {
-    final repository = _FakeThreadRepository(
+    final repository = _FakeThreadRepository.withQuery(
       (tid, page, query) async => ApiSuccess(
         _threadDetailData(
           tid: tid,
@@ -408,7 +420,11 @@ void _pagingCases() {
         ),
       ],
     );
-    final repository = _FakeThreadRepository((tid, page, query) async {
+    final repository = _FakeThreadRepository.withQuery((
+      tid,
+      page,
+      query,
+    ) async {
       return ApiSuccess(
         _threadDetailData(
           tid: tid,
@@ -465,7 +481,11 @@ void _pagingCases() {
     tester,
   ) async {
     final ratingsRepository = _ControlledThreadPostRatingsRepository();
-    final repository = _FakeThreadRepository((tid, page, query) async {
+    final repository = _FakeThreadRepository.withQuery((
+      tid,
+      page,
+      query,
+    ) async {
       return ApiSuccess(
         _threadDetailData(
           tid: tid,
@@ -533,7 +553,11 @@ void _pagingCases() {
     // 手势永远到不了 RefreshIndicator，所以这条用真实拖拽而不是直接调
     // onRefresh——它同时守住 ForumPullToRefresh.scrollPhysics 的接线。
     var callCount = 0;
-    final repository = _FakeThreadRepository((tid, page, query) async {
+    final repository = _FakeThreadRepository.withQuery((
+      tid,
+      page,
+      query,
+    ) async {
       callCount++;
       return ApiSuccess(
         _threadDetailData(
@@ -587,7 +611,11 @@ void _pagingCases() {
     tester,
   ) async {
     final requests = <({int page, Map<String, String> query})>[];
-    final repository = _FakeThreadRepository((tid, page, query) async {
+    final repository = _FakeThreadRepository.withQuery((
+      tid,
+      page,
+      query,
+    ) async {
       requests.add((page: page, query: Map<String, String>.from(query)));
       return ApiSuccess(
         _threadDetailData(
@@ -640,7 +668,11 @@ void _pagingCases() {
   testWidgets('shows posts and switches thread pages', (tester) async {
     var callCount = 0;
     final ratingsRepository = _FakeThreadPostRatingsRepository();
-    final repository = _FakeThreadRepository((tid, page, query) async {
+    final repository = _FakeThreadRepository.withQuery((
+      tid,
+      page,
+      query,
+    ) async {
       callCount++;
       if (page == 1) {
         return ApiSuccess(
@@ -1025,7 +1057,11 @@ void _pagingCases() {
       final historyRecorder = _RecordingHistoryVisitRecorder();
       final historyDiagnostics = _RecordingHistoryDiagnostics();
       var callCount = 0;
-      final repository = _FakeThreadRepository((tid, page, query) async {
+      final repository = _FakeThreadRepository.withQuery((
+        tid,
+        page,
+        query,
+      ) async {
         callCount++;
         if (page == 1) {
           return firstPageResult.future;
@@ -1160,7 +1196,7 @@ void _pagingCases() {
   testWidgets(
     'failed next page keeps content, stays scrolled, and bottom label opens picker',
     (tester) async {
-      final repository = _FakeThreadRepository((
+      final repository = _FakeThreadRepository.withQuery((
         String tid,
         int page,
         Map<String, String> query,
@@ -1245,7 +1281,11 @@ void _pagingCases() {
   testWidgets(
     'disables next-page button and avoids phantom page when hasMoreOverride is false despite replies count',
     (tester) async {
-      final repository = _FakeThreadRepository((tid, page, query) async {
+      final repository = _FakeThreadRepository.withQuery((
+        tid,
+        page,
+        query,
+      ) async {
         return ApiSuccess(
           ThreadDetailData(
             tid: tid,
@@ -1318,7 +1358,7 @@ void _pagingCases() {
     (tester) async {
       final requestedPages = <int>[];
       Completer<ApiResult<ThreadDetailData>>? retryGate;
-      final repository = _FakeThreadRepository((
+      final repository = _FakeThreadRepository.withQuery((
         String tid,
         int page,
         Map<String, String> query,

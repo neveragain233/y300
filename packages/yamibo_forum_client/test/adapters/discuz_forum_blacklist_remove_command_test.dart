@@ -124,13 +124,7 @@ void main() {
       (_) => _htmlResponse(
         _page(
           rows: <String>[
-            '<li id="friend_42_li">'
-                '<h4>'
-                '<a href="https://evil.example.test/home.php?mod=spacecp&amp;ac=friend&amp;op=blacklist&amp;subop=delete&amp;uid=42">除名</a>'
-                '<a href="https://forum.example.test/home.php?mod=spacecp&amp;ac=friend&amp;op=blacklist&amp;subop=delete&amp;uid=99">除名2</a>'
-                '<a href="https://forum.example.test/space-uid-42.html">Target</a>'
-                '</h4>'
-                '</li>',
+            '<li id="friend_42_li"><h4><a href="https://evil.example.test/home.php?mod=spacecp&amp;ac=friend&amp;op=blacklist&amp;subop=delete&amp;uid=42">除名</a><a href="https://forum.example.test/home.php?mod=spacecp&amp;ac=friend&amp;op=blacklist&amp;subop=delete&amp;uid=99">除名2</a><a href="https://forum.example.test/space-uid-42.html">Target</a></h4></li>',
           ],
         ),
       ),

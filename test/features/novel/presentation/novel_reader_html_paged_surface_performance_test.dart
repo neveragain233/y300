@@ -71,46 +71,41 @@ void main() {
       NovelReaderPageEffect.fade,
       NovelReaderPageEffect.cover,
     ]) {
-      testWidgets(
-        '$effect reports each page through a turn in $mode',
-        (tester) async {
-          final coordinator = _BudgetPaginationCoordinator();
-          final host = _BudgetSurfaceHost(coordinator, enforceBudgets: false)
-            ..preferences = NovelReaderPreferences.defaults().copyWith(
-              flowMode: mode,
-              pageEffect: effect,
-            );
-          _disposeBudgetHost(tester, coordinator);
-          final semantics = tester.ensureSemantics();
-          await _pumpBudgetHost(tester, host);
-          coordinator.emit(0, pageCount: 3, isComplete: true);
-          await tester.pumpAndSettle();
-          final finder = find.byKey(
-            const Key('novel-reader-paged-page-view'),
+      testWidgets('$effect reports each page through a turn in $mode', (
+        tester,
+      ) async {
+        final coordinator = _BudgetPaginationCoordinator();
+        final host = _BudgetSurfaceHost(coordinator, enforceBudgets: false)
+          ..preferences = NovelReaderPreferences.defaults().copyWith(
+            flowMode: mode,
+            pageEffect: effect,
           );
-          final l10n = AppLocalizations.of(tester.element(finder));
-          final surface = find.byKey(
-            const Key('novel-reader-paged-semantics'),
-          );
-          final controller = tester.widget<PageView>(finder).controller!;
-          controller.jumpTo(controller.position.viewportDimension * .25);
-          await tester.pump();
-          expect(
-            tester.getSemantics(surface).value,
-            l10n.novelPageValue(1, l10n.novelPages(3)),
-          );
-          controller.jumpToPage(1);
-          await tester.pumpAndSettle();
-          expect(
-            tester.getSemantics(surface).value,
-            l10n.novelPageValue(2, l10n.novelPages(3)),
-          );
-          expect(host.positions.last.pageIndex, 1);
-          expect(coordinator.attempts, hasLength(1));
-          expect(tester.takeException(), isNull);
-          semantics.dispose();
-        },
-      );
+        _disposeBudgetHost(tester, coordinator);
+        final semantics = tester.ensureSemantics();
+        await _pumpBudgetHost(tester, host);
+        coordinator.emit(0, pageCount: 3, isComplete: true);
+        await tester.pumpAndSettle();
+        final finder = find.byKey(const Key('novel-reader-paged-page-view'));
+        final l10n = AppLocalizations.of(tester.element(finder));
+        final surface = find.byKey(const Key('novel-reader-paged-semantics'));
+        final controller = tester.widget<PageView>(finder).controller!;
+        controller.jumpTo(controller.position.viewportDimension * .25);
+        await tester.pump();
+        expect(
+          tester.getSemantics(surface).value,
+          l10n.novelPageValue(1, l10n.novelPages(3)),
+        );
+        controller.jumpToPage(1);
+        await tester.pumpAndSettle();
+        expect(
+          tester.getSemantics(surface).value,
+          l10n.novelPageValue(2, l10n.novelPages(3)),
+        );
+        expect(host.positions.last.pageIndex, 1);
+        expect(coordinator.attempts, hasLength(1));
+        expect(tester.takeException(), isNull);
+        semantics.dispose();
+      });
     }
   }
 
@@ -2381,6 +2376,8 @@ final class _BudgetPaginationAttempt {
   final NovelReaderPreparedChapter chapter;
   final NovelReaderPaginationKey key;
   final controller = StreamController<NovelReaderPaginationProgress>();
+
+  Future<void> close() => controller.close();
 }
 
 final class _BudgetPaginationCoordinator
@@ -2480,7 +2477,7 @@ final class _BudgetPaginationCoordinator
 
   Future<void> close() async {
     for (final attempt in attempts) {
-      await attempt.controller.close();
+      await attempt.close();
     }
   }
 
@@ -2533,6 +2530,7 @@ final class _ControlledRestorePaginationCoordinator
       onListen: () {
         controller.add(_progress(pageCount: 1));
       },
+      onCancel: () => controller.close(),
     );
     _controller = controller;
     return controller.stream;

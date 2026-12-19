@@ -92,9 +92,11 @@ Future<T?> showAppPointMenuBuilder<T>({
     }),
   );
   unawaited(navigator.push(route));
-  route.completed.then((_) {
-    if (!result.isCompleted) result.complete(null);
-  });
+  unawaited(
+    route.completed.then((_) {
+      if (!result.isCompleted) result.complete(null);
+    }),
+  );
   return result.future;
 }
 

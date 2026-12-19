@@ -145,7 +145,7 @@ class _UnifiedShelfPageState extends ConsumerState<UnifiedShelfPage> {
     }
     if (_selectionController.isSelecting &&
         _selectionController.selectedCount == 0) {
-      _exitSelection(notifyHost: true);
+      unawaited(_exitSelection(notifyHost: true));
       return;
     }
     _syncSelectionHost();
@@ -230,7 +230,7 @@ class _UnifiedShelfPageState extends ConsumerState<UnifiedShelfPage> {
           return;
         }
         if (selecting) {
-          _exitSelection();
+          await _exitSelection();
           return;
         }
         if (state.isSearchMode) {
@@ -725,7 +725,7 @@ class _UnifiedShelfPageState extends ConsumerState<UnifiedShelfPage> {
     }
     _selectionController.prune(_currentVisibleWorkIds);
     if (_selectionController.selectedCount == 0) {
-      _exitSelection();
+      unawaited(_exitSelection());
     }
   }
 
@@ -810,7 +810,7 @@ class _UnifiedShelfPageState extends ConsumerState<UnifiedShelfPage> {
         selectedCount: _selectionController.selectedCount,
         l10n: AppLocalizations.of(context),
         onClose: () {
-          _exitSelection();
+          unawaited(_exitSelection());
         },
         onSelectAll: () {
           _selectionController.selectAll(_currentVisibleWorkIds);

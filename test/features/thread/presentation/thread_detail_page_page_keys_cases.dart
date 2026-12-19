@@ -8,7 +8,7 @@ void _pageKeysCases() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      final repository = _FakeThreadRepository(
+      final repository = _FakeThreadRepository.withQuery(
         (tid, page, query) async => ApiSuccess(
           _threadDetailData(
             tid: tid,
@@ -70,7 +70,11 @@ void _pageKeysCases() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final requests = <int>[];
-    final repository = _FakeThreadRepository((tid, page, query) async {
+    final repository = _FakeThreadRepository.withQuery((
+      tid,
+      page,
+      query,
+    ) async {
       requests.add(page);
       return ApiSuccess(
         page == 2
@@ -163,7 +167,11 @@ void _pageKeysCases() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final requests = <int>[];
-    final repository = _FakeThreadRepository((tid, page, query) async {
+    final repository = _FakeThreadRepository.withQuery((
+      tid,
+      page,
+      query,
+    ) async {
       requests.add(page);
       return ApiSuccess(
         page == 2
@@ -369,7 +377,11 @@ void _pageKeysCases() {
   testWidgets(
     'floor menu opens only that floor author and bars empty identities',
     (tester) async {
-      final repository = _FakeThreadRepository((tid, page, query) async {
+      final repository = _FakeThreadRepository.withQuery((
+        tid,
+        page,
+        query,
+      ) async {
         final authorId = query['authorid'];
         final posts = authorId == '2'
             ? [
@@ -658,7 +670,7 @@ void _pageKeysCases() {
   testWidgets('app bar action returns to the first post and resets direction', (
     tester,
   ) async {
-    final repository = _FakeThreadRepository(
+    final repository = _FakeThreadRepository.withQuery(
       (tid, page, query) async => ApiSuccess(
         _threadDetailData(
           tid: tid,

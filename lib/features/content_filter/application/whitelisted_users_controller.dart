@@ -118,7 +118,7 @@ final class WhitelistedUsersController
         return true;
       }
       final next = List<WhitelistedUser>.unmodifiable(
-        [expected, ...current]
+        <WhitelistedUser>[expected, ...current]
           ..sort((left, right) => right.updatedAt.compareTo(left.updatedAt)),
       );
       return _commit(next);

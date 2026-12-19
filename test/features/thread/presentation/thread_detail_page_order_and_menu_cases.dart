@@ -13,7 +13,11 @@ void _orderAndMenuCases() {
         45,
         (index) => '<p>超长首楼第$index段正文内容</p>',
       ).join();
-      final repository = _FakeThreadRepository((tid, page, query) async {
+      final repository = _FakeThreadRepository.withQuery((
+        tid,
+        page,
+        query,
+      ) async {
         final orderType = query['ordertype'];
         final reverse = orderType == '1';
         return ApiSuccess(

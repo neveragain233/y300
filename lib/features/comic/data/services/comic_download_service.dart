@@ -551,7 +551,7 @@ class DefaultComicDownloadService
       final existing = await _metadataStore.read(comicDir);
       final oldChapters =
           (existing?['chapters'] as List?)
-              ?.whereType<Map>()
+              ?.whereType<Map<Object?, Object?>>()
               .map(
                 (item) =>
                     item.map((key, value) => MapEntry(key.toString(), value)),
@@ -619,7 +619,7 @@ class DefaultComicDownloadService
       }
       final chapters =
           (existing['chapters'] as List?)
-              ?.whereType<Map>()
+              ?.whereType<Map<Object?, Object?>>()
               .where((item) => item['episodeId'] != episodeId)
               .map(
                 (item) =>
@@ -658,7 +658,7 @@ class DefaultComicDownloadService
       return await task;
     } finally {
       if (identical(_readerExtractionTasks[extractionKey], task)) {
-        _readerExtractionTasks.remove(extractionKey);
+        final _ = _readerExtractionTasks.remove(extractionKey);
       }
     }
   }

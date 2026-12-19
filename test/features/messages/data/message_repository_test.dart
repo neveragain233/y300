@@ -55,7 +55,7 @@ void main() {
           message: 'fixture',
         ),
       ),
-      isA<forum.DataCommandNotSent>(),
+      isA<forum.DataCommandNotSent<forum.ForumPrivateMessageBatchReceipt>>(),
     );
     expect(
       await repository.send(
@@ -64,7 +64,7 @@ void main() {
           message: 'fixture',
         ),
       ),
-      isA<forum.DataCommandNotSent>(),
+      isA<forum.DataCommandNotSent<forum.ForumPrivateMessageReceipt>>(),
     );
     expect(network.modules, ['mynotelist', 'mypm']);
     expect(notifications.dataOrNull!.items.single.id, 'notice-1');

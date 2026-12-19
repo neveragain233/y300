@@ -1424,15 +1424,16 @@ class _FormatSheet extends StatefulWidget {
 }
 
 class _FormatSheetState extends State<_FormatSheet> {
-  static final List<Attribute> _clearableAttributes = <Attribute>[
-    Attribute.bold,
-    Attribute.italic,
-    Attribute.underline,
-    Attribute.strikeThrough,
-    Attribute.size,
-    Attribute.color,
-    Attribute.background,
-  ];
+  static final List<Attribute<dynamic>> _clearableAttributes =
+      <Attribute<dynamic>>[
+        Attribute.bold,
+        Attribute.italic,
+        Attribute.underline,
+        Attribute.strikeThrough,
+        Attribute.size,
+        Attribute.color,
+        Attribute.background,
+      ];
   static const _textColorPalette = <Color>[
     Color(0xff000000),
     Color(0xffffffff),
@@ -1669,11 +1670,11 @@ class _FormatSheetState extends State<_FormatSheet> {
     }
   }
 
-  bool _isAttributeActive(Attribute attribute) {
+  bool _isAttributeActive(Attribute<dynamic> attribute) {
     return _attributeValue(attribute) != null;
   }
 
-  Object? _attributeValue(Attribute attribute) {
+  Object? _attributeValue(Attribute<dynamic> attribute) {
     return widget.controller
         .getSelectionStyle()
         .attributes[attribute.key]
@@ -1694,7 +1695,7 @@ class _FormatSheetState extends State<_FormatSheet> {
     );
   }
 
-  void _toggleAttribute(Attribute attribute) {
+  void _toggleAttribute(Attribute<dynamic> attribute) {
     _runQuillMutationWithoutKeyboard(() {
       widget.controller.formatSelection(
         _isAttributeActive(attribute)
@@ -1717,13 +1718,13 @@ class _FormatSheetState extends State<_FormatSheet> {
     }
   }
 
-  void _setAttribute(Attribute attribute, Object value) {
+  void _setAttribute(Attribute<dynamic> attribute, Object value) {
     _runQuillMutationWithoutKeyboard(() {
       widget.controller.formatSelection(Attribute.clone(attribute, value));
     });
   }
 
-  void _clearAttribute(Attribute attribute) {
+  void _clearAttribute(Attribute<dynamic> attribute) {
     _runQuillMutationWithoutKeyboard(() {
       widget.controller.formatSelection(Attribute.clone(attribute, null));
     });

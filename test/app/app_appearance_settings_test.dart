@@ -173,12 +173,9 @@ void main() {
       'missing, unknown and damaged lens motion fall back to follow press',
       () async {
         for (final snapshot in <String>[
-          '{"version":1,"source":"preset","family":"moonWhite",'
-              '"brightness":"dark","language":"system"}',
-          '{"version":1,"source":"preset","family":"moonWhite",'
-              '"brightness":"dark","language":"system","lensMotion":"future"}',
-          '{"version":1,"source":"preset","family":"moonWhite",'
-              '"brightness":"dark","language":"system","lensMotion":3}',
+          '{"version":1,"source":"preset","family":"moonWhite","brightness":"dark","language":"system"}',
+          '{"version":1,"source":"preset","family":"moonWhite","brightness":"dark","language":"system","lensMotion":"future"}',
+          '{"version":1,"source":"preset","family":"moonWhite","brightness":"dark","language":"system","lensMotion":3}',
         ]) {
           SharedPreferences.setMockInitialValues({
             PreferenceKeyNames.appAppearanceSnapshotV1: snapshot,

@@ -735,7 +735,7 @@ class _Viewport implements ThreadFloorViewport {
 
 Future<void> _settle(WidgetTester tester, Future<void> operation) async {
   var completed = false;
-  operation.then((_) => completed = true);
+  unawaited(operation.then((_) => completed = true));
   for (var frame = 0; frame < 10 && !completed; frame++) {
     await tester.pump(const Duration(milliseconds: 16));
   }

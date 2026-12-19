@@ -1436,7 +1436,7 @@ class _NovelReaderPageState extends ConsumerState<_NovelReaderContent>
         },
         onImageFallback: (request) {
           if (_isCurrentReaderSurface(surfaceIdentity)) {
-            _copyNovelImageUrl(request.url);
+            unawaited(_copyNovelImageUrl(request.url));
           }
         },
         onContentInteraction: _cancelPendingReaderTap,
@@ -1548,7 +1548,7 @@ class _NovelReaderPageState extends ConsumerState<_NovelReaderContent>
                 },
                 onImageFallback: (request) {
                   if (_isCurrentReaderSurface(surfaceIdentity)) {
-                    _copyNovelImageUrl(request.url);
+                    unawaited(_copyNovelImageUrl(request.url));
                   }
                 },
                 onContentInteraction: _cancelPendingReaderTap,
@@ -3120,7 +3120,7 @@ class _NovelReaderPageState extends ConsumerState<_NovelReaderContent>
   Future<void> _openHtmlReaderImage(ThreadImageOpenRequest request) async {
     if (request.continuousImages.isEmpty) {
       final entry = request.initialEntry;
-      if (entry != null) _copyNovelImageUrl(entry.url);
+      if (entry != null) await _copyNovelImageUrl(entry.url);
       return;
     }
     await _runWithReaderSemanticsSuspended(() async {

@@ -68,10 +68,7 @@ void main() {
 
   test('explicit empty blacklist is a successful complete read', () async {
     network.bodies = <String>[
-      '<html><body>'
-          '<form name="blackform" method="post" '
-          'action="home.php?mod=spacecp&amp;ac=friend&amp;op=blacklist&amp;start="></form>'
-          '</body></html>',
+      '<html><body><form name="blackform" method="post" action="home.php?mod=spacecp&amp;ac=friend&amp;op=blacklist&amp;start="></form></body></html>',
     ];
 
     final result = await repository.load(const ForumBlacklistQuery());

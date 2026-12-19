@@ -235,7 +235,7 @@ String _imageReturnMessage({bool duplicateFirstPair = false}) => [
 ].join();
 
 ThreadRepository _imageReturnRepository(String message) =>
-    _FakeThreadRepository(
+    _FakeThreadRepository.withQuery(
       (tid, page, query) async => ApiSuccess(
         _threadDetailData(tid: tid, posts: [_imageReturnPost(message)]),
       ),
@@ -928,9 +928,18 @@ class _ReadingLifecycleObserver implements ThreadBodyReadingObserver {
 }
 
 class _FakeThreadRepository implements ThreadRepository {
-  _FakeThreadRepository(this._loader);
+  _FakeThreadRepository(
+    Future<ApiResult<ThreadDetailData>> Function(String tid, int page) loader,
+  ) : _loaderWithQuery = ((tid, page, _) => loader(tid, page));
 
-  final Function _loader;
+  _FakeThreadRepository.withQuery(this._loaderWithQuery);
+
+  final Future<ApiResult<ThreadDetailData>> Function(
+    String tid,
+    int page,
+    Map<String, String> query,
+  )
+  _loaderWithQuery;
   final List<Map<String, String>> queryHistory = <Map<String, String>>[];
 
   @override
@@ -946,23 +955,7 @@ class _FakeThreadRepository implements ThreadRepository {
   }) async {
     final queryParameters = query.toRequestParameters();
     queryHistory.add(Map<String, String>.from(queryParameters));
-    final loader = _loader;
-    final ApiResult<ThreadDetailData> result;
-    if (loader
-        is Future<ApiResult<ThreadDetailData>> Function(
-          String,
-          int,
-          Map<String, String>,
-        )) {
-      result = await loader(tid, page, queryParameters);
-    } else {
-      result =
-          await (loader
-              as Future<ApiResult<ThreadDetailData>> Function(String, int))(
-            tid,
-            page,
-          );
-    }
+    final result = await _loaderWithQuery(tid, page, queryParameters);
     return dataReadResultFromApiResult(
       result,
       capabilities: capabilities.toReadCapabilities(),

@@ -179,7 +179,7 @@ void _bodyLandingCases() {
       tester.view.resetPhysicalSize();
       tester.view.resetDevicePixelRatio();
     });
-    final repository = _FakeThreadRepository(
+    final repository = _FakeThreadRepository.withQuery(
       (tid, page, query) async => ApiSuccess(
         _threadDetailData(
           tid: tid,
@@ -293,7 +293,7 @@ void _bodyLandingCases() {
         tester.view.resetPhysicalSize();
         tester.view.resetDevicePixelRatio();
       });
-      final repository = _FakeThreadRepository(
+      final repository = _FakeThreadRepository.withQuery(
         (tid, page, query) async => ApiSuccess(
           _threadDetailData(
             tid: tid,

@@ -64,6 +64,11 @@ jobs:
       - name: Install renderer example dependencies
         working-directory: packages/forum_content_renderer/example
         run: flutter pub get
+      - name: Verify l10n generation and completeness
+        run: |
+          flutter gen-l10n
+          git diff --exit-code -- lib/l10n/ l10n_untranslated.json
+          python3 -c "import json, sys; data = json.load(open('l10n_untranslated.json', encoding='utf-8')); sys.exit(0 if not data else 1)"
       - name: Analyze app
         run: flutter analyze --no-pub
       - name: Analyze protocol package

@@ -264,7 +264,11 @@ void _blacklistCases() {
           ),
         );
       final requests = <int>[];
-      final repository = _FakeThreadRepository((tid, page, query) async {
+      final repository = _FakeThreadRepository.withQuery((
+        tid,
+        page,
+        query,
+      ) async {
         requests.add(page);
         return ApiSuccess(
           page == 2

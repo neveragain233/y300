@@ -4,7 +4,11 @@ void _imageAndLayoutCases() {
   testWidgets('HTML-first smiley taps do not open image reader', (
     tester,
   ) async {
-    final repository = _FakeThreadRepository((tid, page, query) async {
+    final repository = _FakeThreadRepository.withQuery((
+      tid,
+      page,
+      query,
+    ) async {
       return ApiSuccess(
         _threadDetailData(
           tid: tid,
@@ -43,7 +47,11 @@ void _imageAndLayoutCases() {
     tester,
   ) async {
     final precacheService = _RecordingForumImagePrecacheService();
-    final repository = _FakeThreadRepository((tid, page, query) async {
+    final repository = _FakeThreadRepository.withQuery((
+      tid,
+      page,
+      query,
+    ) async {
       return ApiSuccess(
         _threadDetailData(
           tid: tid,
@@ -78,7 +86,11 @@ void _imageAndLayoutCases() {
     tester,
   ) async {
     final precacheService = _RecordingForumImagePrecacheService();
-    final repository = _FakeThreadRepository((tid, page, query) async {
+    final repository = _FakeThreadRepository.withQuery((
+      tid,
+      page,
+      query,
+    ) async {
       return ApiSuccess(
         _threadDetailData(
           tid: tid,
@@ -580,7 +592,11 @@ void _imageAndLayoutCases() {
       SharedPreferences.setMockInitialValues(<String, Object>{
         'reader_pref_mode': 'rtl',
       });
-      final repository = _FakeThreadRepository((tid, page, query) async {
+      final repository = _FakeThreadRepository.withQuery((
+        tid,
+        page,
+        query,
+      ) async {
         return ApiSuccess(
           ThreadDetailData(
             tid: tid,
@@ -636,7 +652,11 @@ void _imageAndLayoutCases() {
   testWidgets(
     'comic-section OP uses comic reader while comic-section reply uses lightbox',
     (tester) async {
-      final repository = _FakeThreadRepository((tid, page, query) async {
+      final repository = _FakeThreadRepository.withQuery((
+        tid,
+        page,
+        query,
+      ) async {
         return ApiSuccess(
           ThreadDetailData(
             tid: tid,
