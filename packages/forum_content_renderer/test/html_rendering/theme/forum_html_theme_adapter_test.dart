@@ -279,7 +279,150 @@ void main() {
     expect(text.foreground, text.background);
     expect(fragment.querySelector('#text')!.text, contains('隐藏正文'));
   });
+
+  test(
+    'adapts locked and showhide containers as owned surfaces with readable links and children',
+    () {
+      const mutedQuoteTheme = ForumHtmlThemeContext(
+        brightness: ForumHtmlBrightness.light,
+        surface: Color(0xFFF4EAD7),
+        foreground: Color(0xFF4C3A21),
+        link: Color(0xFF6A55A3),
+        quoteSurface: Color(0xFFE8D8B8),
+        quoteForeground: Color(0xFF8B7355),
+        codeSurface: Color(0xFFEFE0C4),
+        codeForeground: Color(0xFF4C3A21),
+      );
+      for (final theme in <ForumHtmlThemeContext>[
+        _darkTheme,
+        mutedQuoteTheme,
+      ]) {
+        for (final adaptationPolicy in <ForumHtmlColorAdaptationPolicy>[
+          ForumHtmlColorAdaptationPolicy.standard,
+          const ForumHtmlColorAdaptationPolicy(
+            authorColorMode: ForumHtmlAuthorColorMode.readingTheme,
+          ),
+        ]) {
+          final fragment = html_parser.parseFragment(
+            '<div id="locked" class="locked" style="color: #888; background: #fff">'
+            '隐藏提示<a id="reply" href="forum.php?mod=post&amp;action=reply">回复</a>'
+            '</div>'
+            '<div id="showhide" class="showhide" style="background: yellow">'
+            '<h4>本帖隐藏的内容</h4>'
+            '<font id="low" color="#EAEAEA">低对比字</font>'
+            '</div>',
+          );
+
+          final result = adapter.adapt(
+            fragment: fragment,
+            theme: theme,
+            policy: adaptationPolicy,
+          );
+
+          final locked = colorParser.parseOwn(
+            fragment.querySelector('#locked')!,
+          );
+          final showHide = colorParser.parseOwn(
+            fragment.querySelector('#showhide')!,
+          );
+          final reply = colorParser.parseOwn(fragment.querySelector('#reply')!);
+          final low = colorParser.parseOwn(fragment.querySelector('#low')!);
+          final policy = ForumHtmlRenderStylePolicy(
+            const ForumHtmlRenderOptions(
+              fontScale: 1,
+              lineHeightScale: 1.5,
+              paragraphSpacing: 12,
+              preserveAuthorFontSize: true,
+            ),
+            theme: theme,
+          );
+          final lockedBg = _parseHexColor(
+            policy.customStylesFor(
+              fragment.querySelector('#locked')!,
+            )!['background-color']!,
+          );
+          final showHideBg = _parseHexColor(
+            policy.customStylesFor(
+              fragment.querySelector('#showhide')!,
+            )!['background-color']!,
+          );
+
+          expect(locked.foreground, isNull);
+          expect(locked.background, isNull);
+          expect(showHide.background, isNull);
+          expect(reply.foreground, isNotNull);
+          expect(_visibleContrast(reply.foreground!, lockedBg), atLeast(4.5));
+          expect(low.foreground, isNotNull);
+          expect(_visibleContrast(low.foreground!, showHideBg), atLeast(4.5));
+          expect(result.stats.minimumResultContrast, atLeast(4.5));
+        }
+      }
+    },
+  );
+
+  test(
+    'adapts Discuz blockcode and inner blockquote as owned code surfaces with readable children',
+    () {
+      const sepiaTheme = ForumHtmlThemeContext(
+        brightness: ForumHtmlBrightness.light,
+        surface: Color(0xFFF4EAD7),
+        foreground: Color(0xFF4C3A21),
+        link: Color(0xFF6A55A3),
+        quoteSurface: Color(0xFFE8D8B8),
+        quoteForeground: Color(0xFF8B7355),
+        codeSurface: Color(0xFFF4EAD7),
+        codeForeground: Color(0xFF4C3A21),
+      );
+      for (final theme in <ForumHtmlThemeContext>[_darkTheme, sepiaTheme]) {
+        final fragment = html_parser.parseFragment(
+          '<div id="code-box" class="blockcode" style="color: #888; background: #fff">'
+          '<blockquote>'
+          '<font id="low" color="#EAEAEA">低对比代码</font>'
+          '<a id="code-link" href="https://bbs.yamibo.com/">链接</a>'
+          '</blockquote>'
+          '</div>',
+        );
+
+        final result = adapter.adapt(
+          fragment: fragment,
+          theme: theme,
+          policy: ForumHtmlColorAdaptationPolicy.standard,
+        );
+        final policy = ForumHtmlRenderStylePolicy(
+          const ForumHtmlRenderOptions(
+            fontScale: 1,
+            lineHeightScale: 1.5,
+            paragraphSpacing: 12,
+            preserveAuthorFontSize: true,
+          ),
+          theme: theme,
+        );
+        final codeBg = _parseHexColor(
+          policy.customStylesFor(
+            fragment.querySelector('#code-box')!,
+          )!['background-color']!,
+        );
+        final box = colorParser.parseOwn(fragment.querySelector('#code-box')!);
+        final low = colorParser.parseOwn(fragment.querySelector('#low')!);
+        final link = colorParser.parseOwn(
+          fragment.querySelector('#code-link')!,
+        );
+
+        expect(box.foreground, isNull);
+        expect(box.background, isNull);
+        expect(codeBg, isNot(theme.surface));
+        expect(low.foreground, isNotNull);
+        expect(_visibleContrast(low.foreground!, codeBg), atLeast(4.5));
+        expect(link.foreground, isNotNull);
+        expect(_visibleContrast(link.foreground!, codeBg), atLeast(4.5));
+        expect(result.stats.minimumResultContrast, atLeast(4.5));
+      }
+    },
+  );
 }
+
+Color _parseHexColor(String hex) =>
+    Color(0xFF000000 | int.parse(hex.substring(1), radix: 16));
 
 final class _FailingColorParser implements CssAuthorColorParser {
   final visited = <String>[];

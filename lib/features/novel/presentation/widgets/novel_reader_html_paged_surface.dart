@@ -444,9 +444,9 @@ class _NovelReaderHtmlPagedSurfaceState
                 ),
                 themeSignature: widget.theme.signature,
                 imageDimensionRevision: prepared.imageDimensionRevision,
-                // Reader font precedence changes glyph metrics and line wrapping.
-                // Old persisted page indexes must use the reflow restore path.
-                rendererRevision: 22,
+                // Reader font precedence and hidden/code block chrome change
+                // layout metrics. Old persisted page indexes must use reflow.
+                rendererRevision: 24,
                 topChromeInsetPx: NovelReaderPaginationKey.logicalPixels(
                   topChromeInset,
                 ),
@@ -2733,6 +2733,7 @@ class _NovelReaderPagedPageState extends ConsumerState<_NovelReaderPagedPage> {
         _scheduleReadiness();
       },
       blockSpacingMode: ForumHtmlBlockSpacingMode.discuzLineDivs,
+      horizontalCodeScroll: false,
       callbacks: ForumHtmlRenderCallbacks(
         onInteraction: widget.onContentInteraction,
         onTapUrl: (url) {

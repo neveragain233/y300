@@ -8,6 +8,8 @@ import 'css_inline_style_declarations.dart';
 import 'forum_html_background_tone_resolver.dart';
 import 'forum_html_author_color_style.dart';
 import 'forum_html_color_adaptation_policy.dart';
+import 'forum_html_code_block_surface.dart';
+import 'forum_html_hidden_block_surface.dart';
 import 'forum_html_resolved_color_state.dart';
 import 'forum_html_theme_adaptation_result.dart';
 import 'forum_html_theme_context.dart';
@@ -90,6 +92,7 @@ final class DefaultForumHtmlThemeAdapter implements ForumHtmlThemeAdapter {
         policy: policy,
         stats: stats,
         hasQuoteAncestor: false,
+        hasCodeBlockAncestor: false,
       );
     }
     return ForumHtmlThemeAdaptationResult(
@@ -105,10 +108,25 @@ final class DefaultForumHtmlThemeAdapter implements ForumHtmlThemeAdapter {
     required ForumHtmlColorAdaptationPolicy policy,
     required _MutableThemeAdaptationStats stats,
     required bool hasQuoteAncestor,
+    required bool hasCodeBlockAncestor,
   }) {
+    final isHiddenSurface = _isHiddenSurface(element);
+    final isCodeBlockElement = _isCodeBlockElement(element);
+    final isCodeBlockContainer = !hasCodeBlockAncestor && isCodeBlockElement;
+    final isInlineCode =
+        !hasCodeBlockAncestor &&
+        !isCodeBlockElement &&
+        element.localName?.toLowerCase() == 'code';
+    final isNestedCodeElement =
+        hasCodeBlockAncestor &&
+        (isCodeBlockElement || element.localName?.toLowerCase() == 'code');
     final isQuoteSurface =
-        element.classes.contains('quote') ||
-        (element.localName?.toLowerCase() == 'blockquote' && !hasQuoteAncestor);
+        !isHiddenSurface &&
+        !hasCodeBlockAncestor &&
+        !isCodeBlockElement &&
+        (element.classes.contains('quote') ||
+            (element.localName?.toLowerCase() == 'blockquote' &&
+                !hasQuoteAncestor));
     var current = parent;
     try {
       current = _adaptElement(
@@ -117,6 +135,10 @@ final class DefaultForumHtmlThemeAdapter implements ForumHtmlThemeAdapter {
         theme: theme,
         policy: policy,
         stats: stats,
+        isHiddenSurface: isHiddenSurface,
+        isCodeBlockContainer: isCodeBlockContainer,
+        isInlineCode: isInlineCode,
+        isNestedCodeElement: isNestedCodeElement,
         isQuoteSurface: isQuoteSurface,
       );
     } catch (_) {
@@ -125,13 +147,24 @@ final class DefaultForumHtmlThemeAdapter implements ForumHtmlThemeAdapter {
       final role = _semanticRole(
         element,
         parent.resolved.semanticRole,
+        isHiddenSurface: isHiddenSurface,
+        isCodeSurface:
+            isCodeBlockContainer || isInlineCode || isNestedCodeElement,
         isQuoteSurface: isQuoteSurface,
       );
       current = _TraversalColorState(
         resolved: ForumHtmlResolvedColorState(
           effectiveForeground: _semanticForeground(role, theme),
           effectiveBackground:
-              _ownedSurface(element, theme, isQuoteSurface: isQuoteSurface) ??
+              _ownedSurface(
+                element,
+                theme,
+                isHiddenSurface: isHiddenSurface,
+                isCodeBlockContainer: isCodeBlockContainer,
+                isInlineCode: isInlineCode,
+                isNestedCodeElement: isNestedCodeElement,
+                isQuoteSurface: isQuoteSurface,
+              ) ??
               parent.resolved.effectiveBackground,
           semanticRole: role,
         ),
@@ -142,6 +175,8 @@ final class DefaultForumHtmlThemeAdapter implements ForumHtmlThemeAdapter {
     // A quote class owns nested blockquotes; a standalone blockquote does not.
     final childHasQuoteAncestor =
         hasQuoteAncestor || element.classes.contains('quote');
+    final childHasCodeBlockAncestor =
+        hasCodeBlockAncestor || isCodeBlockElement;
     for (final child in element.children.toList(growable: false)) {
       _visit(
         element: child,
@@ -150,6 +185,7 @@ final class DefaultForumHtmlThemeAdapter implements ForumHtmlThemeAdapter {
         policy: policy,
         stats: stats,
         hasQuoteAncestor: childHasQuoteAncestor,
+        hasCodeBlockAncestor: childHasCodeBlockAncestor,
       );
     }
   }
@@ -160,12 +196,19 @@ final class DefaultForumHtmlThemeAdapter implements ForumHtmlThemeAdapter {
     required ForumHtmlThemeContext theme,
     required ForumHtmlColorAdaptationPolicy policy,
     required _MutableThemeAdaptationStats stats,
+    required bool isHiddenSurface,
+    required bool isCodeBlockContainer,
+    required bool isInlineCode,
+    required bool isNestedCodeElement,
     required bool isQuoteSurface,
   }) {
     final author = _colorParser.parseOwn(element);
     final role = _semanticRole(
       element,
       parent.resolved.semanticRole,
+      isHiddenSurface: isHiddenSurface,
+      isCodeSurface:
+          isCodeBlockContainer || isInlineCode || isNestedCodeElement,
       isQuoteSurface: isQuoteSurface,
     );
     final semanticForeground = _semanticForeground(role, theme);
@@ -178,6 +221,10 @@ final class DefaultForumHtmlThemeAdapter implements ForumHtmlThemeAdapter {
     final ownedSurface = _ownedSurface(
       element,
       theme,
+      isHiddenSurface: isHiddenSurface,
+      isCodeBlockContainer: isCodeBlockContainer,
+      isInlineCode: isInlineCode,
+      isNestedCodeElement: isNestedCodeElement,
       isQuoteSurface: isQuoteSurface,
     );
     final hasForegroundDeclaration =
@@ -412,12 +459,17 @@ final class DefaultForumHtmlThemeAdapter implements ForumHtmlThemeAdapter {
   ForumHtmlSemanticColorRole _semanticRole(
     html_dom.Element element,
     ForumHtmlSemanticColorRole parent, {
+    required bool isHiddenSurface,
+    required bool isCodeSurface,
     required bool isQuoteSurface,
   }) {
     if (element.classes.contains('pstatus')) {
       return ForumHtmlSemanticColorRole.editStatus;
     }
-    if (_isCodeLike(element)) {
+    if (isHiddenSurface) {
+      return ForumHtmlSemanticColorRole.body;
+    }
+    if (isCodeSurface) {
       return ForumHtmlSemanticColorRole.code;
     }
     if (isQuoteSurface) {
@@ -450,15 +502,37 @@ final class DefaultForumHtmlThemeAdapter implements ForumHtmlThemeAdapter {
   Color? _ownedSurface(
     html_dom.Element element,
     ForumHtmlThemeContext theme, {
+    required bool isHiddenSurface,
+    required bool isCodeBlockContainer,
+    required bool isInlineCode,
+    required bool isNestedCodeElement,
     required bool isQuoteSurface,
   }) {
+    if (isHiddenSurface) {
+      return element.classes.contains('locked')
+          ? ForumHtmlHiddenBlockSurface.locked(theme)
+          : ForumHtmlHiddenBlockSurface.showHide(theme);
+    }
+    if (isCodeBlockContainer || isNestedCodeElement) {
+      return ForumHtmlCodeBlockSurface.block(theme);
+    }
+    if (isInlineCode) {
+      return ForumHtmlCodeBlockSurface.inline(theme);
+    }
     if (isQuoteSurface) {
       return theme.quoteSurface;
     }
-    if (_isCodeLike(element)) {
-      return theme.codeSurface;
-    }
     return null;
+  }
+
+  bool _isHiddenSurface(html_dom.Element element) {
+    final tagName = element.localName?.toLowerCase();
+    return (tagName == 'div' ||
+            tagName == 'p' ||
+            tagName == 'blockquote' ||
+            tagName == 'section') &&
+        (element.classes.contains('locked') ||
+            element.classes.contains('showhide'));
   }
 
   bool _hasNonWhitespaceText(html_dom.Element element) {
@@ -480,12 +554,8 @@ final class DefaultForumHtmlThemeAdapter implements ForumHtmlThemeAdapter {
     return false;
   }
 
-  bool _isCodeLike(html_dom.Element element) {
-    final tagName = element.localName?.toLowerCase();
-    return tagName == 'pre' ||
-        tagName == 'code' ||
-        element.classes.contains('blockcode');
-  }
+  bool _isCodeBlockElement(html_dom.Element element) =>
+      ForumHtmlCodeBlockSurface.isCodeBlockElement(element);
 
   bool _colorsNearlyEqual(Color first, Color second) {
     int channel(int argb, int shift) => (argb >> shift) & 0xFF;

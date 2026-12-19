@@ -160,6 +160,7 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
       ThreadHistoryCommitGuard();
   bool _didReportHistoryDuplicate = false;
   bool _postActionActive = false;
+  bool _replyComposerActive = false;
   final _postRouteSession = ThreadPostNavigationSession();
   final _selectionRouteSession = ThreadPostNavigationSession();
   ThreadInlineSelectionTarget? _inlineSelectionTarget;
@@ -1661,27 +1662,35 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
     ThreadDetailArgs args,
     ThreadDetailPageState state,
   ) async {
+    if (_replyComposerActive || ModalRoute.of(context)?.isCurrent == false) {
+      return;
+    }
     _exitInlineSelection();
     final fid = state.fid.trim();
     final tid = state.tid.trim();
     if (fid.isEmpty || tid.isEmpty) {
       return;
     }
-    final result = await Navigator.of(context).push<ReplyComposerResult>(
-      MaterialPageRoute<ReplyComposerResult>(
-        builder: (_) => ReplyComposerPage(
-          args: ReplyComposerArgs(
-            target: ReplyTarget.thread(
-              fid: fid,
-              tid: tid,
-              sourceUri: Uri.tryParse(_threadUrlForCopy(state)),
+    _replyComposerActive = true;
+    try {
+      final result = await Navigator.of(context).push<ReplyComposerResult>(
+        MaterialPageRoute<ReplyComposerResult>(
+          builder: (_) => ReplyComposerPage(
+            args: ReplyComposerArgs(
+              target: ReplyTarget.thread(
+                fid: fid,
+                tid: tid,
+                sourceUri: Uri.tryParse(_threadUrlForCopy(state)),
+              ),
+              title: state.subject,
             ),
-            title: state.subject,
           ),
         ),
-      ),
-    );
-    await _handleReplyComposerResult(args, result);
+      );
+      await _handleReplyComposerResult(args, result);
+    } finally {
+      _replyComposerActive = false;
+    }
   }
 
   Future<void> _handleReplyComposerResult(
@@ -1979,6 +1988,18 @@ class _ThreadDetailPageState extends ConsumerState<ThreadDetailPage>
 
   void _openForumLink(String url) {
     if (_selectionBlocksNavigationTap) return;
+    final args = _currentThreadArgs;
+    final state = ref.read(threadDetailControllerProvider(args)).value;
+    if (state != null &&
+        state.supports(ThreadDetailCapability.replyAction) &&
+        ThreadPostNavigation.isCurrentThreadReplyLink(
+          url,
+          currentTid: state.tid,
+          currentFid: state.fid,
+        )) {
+      unawaited(_openThreadReplyComposer(args, state));
+      return;
+    }
     _postNavigation.openLink(url);
   }
 

@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yamibo_forum_client/yamibo_forum_client_contracts.dart';
 import 'package:y300/app/navigation/forum_link_opener.dart';
 import 'package:y300/core/clipboard/clipboard_providers.dart';
+import 'package:y300/core/config/app_config.dart';
+import 'package:y300/core/network/site_url_resolver.dart';
 import 'package:y300/features/auth/application/auth_session_controller.dart';
 import 'package:y300/features/thread/domain/services/thread_post_navigation_session.dart';
 import 'package:y300/features/thread/domain/models/thread_image_open_models.dart';
@@ -173,6 +175,49 @@ class ThreadPostNavigation {
 
   void openLink(String url) {
     unawaited(_openLink(url, isCurrent));
+  }
+
+  static bool isCurrentThreadReplyLink(
+    String url, {
+    required String currentTid,
+    required String currentFid,
+  }) {
+    final expectedTid = currentTid.trim();
+    final expectedFid = currentFid.trim();
+    if (expectedTid.isEmpty || expectedFid.isEmpty) return false;
+    final normalized = const SiteUrlResolver().resolve(url);
+    if (normalized == null) return false;
+    final uri = Uri.tryParse(normalized);
+    if (uri == null ||
+        (uri.scheme != 'http' && uri.scheme != 'https') ||
+        uri.userInfo.isNotEmpty ||
+        (uri.hasPort && uri.port != (uri.scheme == 'https' ? 443 : 80))) {
+      return false;
+    }
+    final siteHost = Uri.parse(AppConfig.siteBaseUrl).host.toLowerCase();
+    if (uri.host.toLowerCase() != siteHost || uri.path != '/forum.php') {
+      return false;
+    }
+    if (uri.queryParametersAll.values.any((values) => values.length != 1)) {
+      return false;
+    }
+    final query = uri.queryParameters;
+    if (query['mod'] != 'post' || query['action'] != 'reply') return false;
+    if (query.keys.any((key) {
+      final lower = key.toLowerCase();
+      return lower == 'formhash' || lower.endsWith('submit');
+    })) {
+      return false;
+    }
+    if ((query['repquote']?.trim().isNotEmpty ?? false) ||
+        (query['reppost']?.trim().isNotEmpty ?? false)) {
+      return false;
+    }
+    final tid = query['tid']?.trim() ?? '';
+    if (tid.isEmpty || tid != expectedTid) return false;
+    final fid = query['fid']?.trim() ?? '';
+    if (fid.isNotEmpty && fid != expectedFid) return false;
+    return true;
   }
 
   Future<void> openSelectedLink(

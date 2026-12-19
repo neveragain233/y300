@@ -56,6 +56,7 @@ class ForumHtmlWidgetPostRenderer extends StatefulWidget {
     this.linkBaseUri,
     this.contentLayout = ForumHtmlContentLayout.document,
     this.hasTrailingContent = false,
+    this.horizontalCodeScroll = true,
     this.blockDecorator,
   });
 
@@ -104,6 +105,7 @@ class ForumHtmlWidgetPostRenderer extends StatefulWidget {
   final ForumHtmlBlockSpacingMode blockSpacingMode;
   final ForumHtmlContentLayout contentLayout;
   final bool hasTrailingContent;
+  final bool horizontalCodeScroll;
   final ForumHtmlBlockDecorator? blockDecorator;
 
   /// The current source document, so fragment links retain article identity.
@@ -216,6 +218,7 @@ class _ForumHtmlWidgetPostRendererState
       blockSpacingMode: widget.blockSpacingMode,
       contentLayout: widget.contentLayout,
       hasTrailingContent: widget.hasTrailingContent,
+      horizontalCodeScroll: widget.horizontalCodeScroll,
       blockDecorator: widget.blockDecorator,
       linkBaseUri:
           widget.linkBaseUri ?? ForumHtmlWidgetPostRenderer.forumBaseUri,
