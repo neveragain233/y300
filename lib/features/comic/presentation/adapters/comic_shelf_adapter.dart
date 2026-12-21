@@ -22,6 +22,7 @@ import 'package:y300/features/library_shared/domain/services/library_task_progre
 import 'package:y300/features/library_shared/domain/services/reading_state_batch_writer.dart';
 import 'package:y300/features/library_shared/domain/services/shelf_category_assign_use_case.dart';
 import 'package:y300/features/library_shared/domain/services/library_cover_asset_factory.dart';
+import 'package:y300/features/library_shared/presentation/services/shelf_category_selection_action.dart';
 import 'package:y300/features/thread/domain/thread_content_classifier.dart';
 
 typedef ShelfCategoryAssignUseCaseResolver =
@@ -399,7 +400,10 @@ class ComicShelfAdapter
   ) async {
     switch (request.actionId) {
       case SelectionActionIds.assignCategory:
-        return _runAssignCategory(request);
+        return runShelfCategorySelectionAction(
+          request,
+          useCase: _categoryAssignUseCaseResolver(),
+        );
       case SelectionActionIds.markAllRead:
         return _runReadStateChange(request, isRead: true);
       case SelectionActionIds.markAllUnread:
@@ -411,37 +415,6 @@ class ComicShelfAdapter
     }
     return const SelectionActionOutcome(
       code: SelectionActionOutcomeCode.unsupported,
-    );
-  }
-
-  Future<SelectionActionOutcome> _runAssignCategory(
-    SelectionActionExecutionRequest request,
-  ) async {
-    final useCase = _categoryAssignUseCaseResolver();
-    final targetCategoryId = request.targetCategoryId?.trim();
-    if (useCase == null) {
-      return const SelectionActionOutcome(
-        code: SelectionActionOutcomeCode.unsupported,
-      );
-    }
-    if (targetCategoryId == null || targetCategoryId.isEmpty) {
-      return const SelectionActionOutcome(
-        code: SelectionActionOutcomeCode.missingTargetCategory,
-      );
-    }
-    final result = await useCase.assign(
-      workIds: request.workIds,
-      sourceCategoryId: request.activeCategoryId,
-      targetCategoryId: targetCategoryId,
-    );
-    final failedCount = result.failedWorkIds.length;
-    return SelectionActionOutcome(
-      code: failedCount > 0
-          ? SelectionActionOutcomeCode.partialFailure
-          : SelectionActionOutcomeCode.success,
-      changed: result.assignedWorkIds.isNotEmpty,
-      succeededCount: result.assignedWorkIds.length,
-      failedCount: failedCount,
     );
   }
 
