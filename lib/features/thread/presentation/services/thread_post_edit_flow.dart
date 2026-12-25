@@ -63,11 +63,10 @@ class ThreadPostEditFlow {
       return;
     }
 
+    final args = PostEditComposerArgs(target: target, preparation: preparation);
     final result = await Navigator.of(context).push<Object?>(
       MaterialPageRoute<Object?>(
-        builder: (_) => PostEditComposerPage(
-          args: PostEditComposerArgs(target: target, preparation: preparation!),
-        ),
+        builder: (_) => PostEditComposerPage(args: args),
       ),
     );
     if (result is PostEditRouteResult && result.serverMutationPossible) {

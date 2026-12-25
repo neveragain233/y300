@@ -94,4 +94,26 @@ void main() {
     expect(state.isDirtyAgainstBaseline, isFalse);
     expect(state.copyWith(subject: '新的标题').isDirtyAgainstBaseline, isTrue);
   });
+
+  test('compares args by target value and preparation identity', () {
+    final sameTarget = buildPostEditTarget();
+    final freshPreparation = buildPostEditPreparation(target: sameTarget);
+
+    final first = PostEditComposerArgs(
+      target: target,
+      preparation: preparation,
+    );
+    final sameSession = PostEditComposerArgs(
+      target: sameTarget,
+      preparation: preparation,
+    );
+    final nextSession = PostEditComposerArgs(
+      target: sameTarget,
+      preparation: freshPreparation,
+    );
+
+    expect(sameSession, equals(first));
+    expect(sameSession.hashCode, equals(first.hashCode));
+    expect(nextSession, isNot(equals(first)));
+  });
 }

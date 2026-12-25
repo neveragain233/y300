@@ -140,6 +140,8 @@ class _AdaptiveDetailHostState extends ConsumerState<AdaptiveDetailHost> {
   late final AdaptiveDetailController _controller;
   late final ForumClipboardRouteObserver _sourceClipboard;
   late final ForumClipboardRouteObserver _detailClipboard;
+  late final Widget _sourceNavSubtree;
+  late final Widget _detailNavSubtree;
   AppWindowLayout? _window;
   bool _expanded = false;
   bool _syncPending = false;
@@ -164,7 +166,43 @@ class _AdaptiveDetailHostState extends ConsumerState<AdaptiveDetailHost> {
       ..enabled = widget.isActive;
     _detailClipboard = rootRoutes.createNestedObserver()
       ..enabled = widget.isActive;
+    _sourceNavSubtree = HeroControllerScope(
+      controller: _sourceHero,
+      child: Navigator(
+        key: _sourceKey,
+        observers: [_sourceObserver, _sourceClipboard],
+        onGenerateRoute: _generateSourceRoute,
+      ),
+    );
+    _detailNavSubtree = HeroControllerScope(
+      controller: _detailHero,
+      child: Navigator(
+        key: _detailKey,
+        observers: [_detailObserver, _detailClipboard],
+        onGenerateRoute: _generateDetailRoute,
+      ),
+    );
   }
+
+  Route<void> _generateSourceRoute(RouteSettings settings) =>
+      MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) => Builder(
+          builder: (context) {
+            context.dependOnInheritedWidgetOfExactType<_DetailScope>();
+            return widget.child;
+          },
+        ),
+      );
+
+  Route<void> _generateDetailRoute(RouteSettings settings) =>
+      PageRouteBuilder<void>(
+        settings: settings,
+        opaque: false,
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
+        pageBuilder: (_, _, _) => const SizedBox.expand(),
+      );
 
   @override
   void didUpdateWidget(AdaptiveDetailHost oldWidget) {
@@ -290,13 +328,13 @@ class _AdaptiveDetailHostState extends ConsumerState<AdaptiveDetailHost> {
 
   @override
   Widget build(BuildContext context) {
-    final media = MediaQuery.of(context);
+    final displayFeatures = MediaQuery.displayFeaturesOf(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         final previousSplit = _canSplit;
         _window = AppWindowLayout(
           size: constraints.biggest,
-          displayFeatures: media.displayFeatures,
+          displayFeatures: displayFeatures,
           globalOrigin: widget.globalOrigin,
         );
         if (_canSplit != previousSplit) _scheduleSync();
@@ -328,38 +366,18 @@ class _AdaptiveDetailHostState extends ConsumerState<AdaptiveDetailHost> {
                     _showSource ||
                     _detailObserver.entering.isNotEmpty ||
                     _detailObserver.retiring.isNotEmpty,
-                media: media,
                 child: NavigatorPopHandler<Object?>(
                   enabled: sourceHandlesBack,
                   onPopWithResult: (_) {
                     if (sourceHandlesBack) unawaited(_back());
                   },
-                  child: HeroControllerScope(
-                    controller: _sourceHero,
-                    child: Navigator(
-                      key: _sourceKey,
-                      observers: [_sourceObserver, _sourceClipboard],
-                      onGenerateRoute: (settings) => MaterialPageRoute<void>(
-                        settings: settings,
-                        builder: (_) => Builder(
-                          builder: (context) {
-                            context
-                                .dependOnInheritedWidgetOfExactType<
-                                  _DetailScope
-                                >();
-                            return widget.child;
-                          },
-                        ),
-                      ),
-                    ),
-                  ),
+                  child: _sourceNavSubtree,
                 ),
               ),
               _pane(
                 rect: detailRect,
                 inDetail: true,
                 visible: _hasDetail,
-                media: media,
                 child: NavigatorPopHandler<Object?>(
                   enabled: detailHandlesBack,
                   onPopWithResult: (_) {
@@ -367,20 +385,7 @@ class _AdaptiveDetailHostState extends ConsumerState<AdaptiveDetailHost> {
                       unawaited(_back());
                     }
                   },
-                  child: HeroControllerScope(
-                    controller: _detailHero,
-                    child: Navigator(
-                      key: _detailKey,
-                      observers: [_detailObserver, _detailClipboard],
-                      onGenerateRoute: (settings) => PageRouteBuilder<void>(
-                        settings: settings,
-                        opaque: false,
-                        transitionDuration: Duration.zero,
-                        reverseTransitionDuration: Duration.zero,
-                        pageBuilder: (_, _, _) => const SizedBox.expand(),
-                      ),
-                    ),
-                  ),
+                  child: _detailNavSubtree,
                 ),
               ),
             ],
@@ -394,26 +399,8 @@ class _AdaptiveDetailHostState extends ConsumerState<AdaptiveDetailHost> {
     required Rect rect,
     required bool inDetail,
     required bool visible,
-    required MediaQueryData media,
     required Widget child,
   }) {
-    final globalRect = rect
-        .shift(widget.globalOrigin)
-        .intersect(Offset.zero & media.size);
-    final projected = media
-        .removeDisplayFeatures(globalRect)
-        .copyWith(
-          size: rect.size,
-          displayFeatures: [
-            for (final feature in media.displayFeatures)
-              if (globalRect.overlaps(feature.bounds))
-                DisplayFeature(
-                  bounds: feature.bounds.shift(-globalRect.topLeft),
-                  type: feature.type,
-                  state: feature.state,
-                ),
-          ],
-        );
     final interactive = visible && (inDetail || _showSource && !_sourceBlocked);
     return Positioned.fromRect(
       key: ValueKey(inDetail ? 'detail-pane' : 'source-pane'),
@@ -427,8 +414,9 @@ class _AdaptiveDetailHostState extends ConsumerState<AdaptiveDetailHost> {
             ignoring: !interactive,
             child: ExcludeFocus(
               excluding: !interactive,
-              child: MediaQuery(
-                data: projected,
+              child: _PaneMediaQuery(
+                rect: rect,
+                globalOrigin: widget.globalOrigin,
                 child: _DetailScope(
                   host: this,
                   inDetail: inDetail,
@@ -449,6 +437,41 @@ class _AdaptiveDetailHostState extends ConsumerState<AdaptiveDetailHost> {
         ),
       ),
     );
+  }
+}
+
+class _PaneMediaQuery extends StatelessWidget {
+  const _PaneMediaQuery({
+    required this.rect,
+    required this.globalOrigin,
+    required this.child,
+  });
+
+  final Rect rect;
+  final Offset globalOrigin;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final globalRect = rect
+        .shift(globalOrigin)
+        .intersect(Offset.zero & media.size);
+    final projected = media
+        .removeDisplayFeatures(globalRect)
+        .copyWith(
+          size: rect.size,
+          displayFeatures: [
+            for (final feature in media.displayFeatures)
+              if (globalRect.overlaps(feature.bounds))
+                DisplayFeature(
+                  bounds: feature.bounds.shift(-globalRect.topLeft),
+                  type: feature.type,
+                  state: feature.state,
+                ),
+          ],
+        );
+    return MediaQuery(data: projected, child: child);
   }
 }
 

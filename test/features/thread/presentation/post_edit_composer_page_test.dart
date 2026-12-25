@@ -1,6 +1,10 @@
+import 'dart:async';
+
+import 'package:y300/app/navigation/adaptive_detail_host.dart';
 import 'package:y300/l10n/app_localizations.dart';
 import 'package:y300/shared/widgets/app_page_app_bar.dart';
 import 'package:y300/shared/widgets/app_text_input.dart';
+import 'package:y300/shared/widgets/delayed_loading_status.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -449,6 +453,173 @@ void main() {
     expect(result.outcome, PostEditRouteOutcome.dismissed);
     expect(result.serverMutationPossible, isTrue);
   });
+
+  testWidgets(
+    'keeps focus, controller and edited text during keyboard inset updates inside AdaptiveDetailHost',
+    (tester) async {
+      tester.view.physicalSize = const Size(400, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetViewInsets);
+
+      final snapshot = _snapshot(message: '服务器正文');
+      final target = _targetFromPreparation(snapshot);
+      final preferencesRepository = _MemoryComposerPreferencesRepository(
+        const ComposerPreferences(
+          defaultSurface: ComposerSurfacePreference.source,
+          newDraftUseSignature: true,
+        ),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            threadPostEditPreparationRepositoryProvider.overrideWithValue(
+              const _UnusedPreparationRepository(),
+            ),
+            threadPostEditCommandProvider.overrideWithValue(
+              const _UnusedEditCommand(),
+            ),
+            postEditImageAttachmentDeleteCommandProvider.overrideWithValue(
+              const _AppliedAttachmentDeleteCommand(),
+            ),
+            composerPreferencesRepositoryProvider.overrideWithValue(
+              preferencesRepository,
+            ),
+            composerImagePickerProvider.overrideWithValue(
+              const _NoopImagePicker(),
+            ),
+            composerImageUploadCoordinatorProvider.overrideWithValue(
+              const _NoopUploadCoordinator(),
+            ),
+            appImageCacheManagerProvider.overrideWith(
+              (ref) async =>
+                  throw StateError('network images are not loaded here'),
+            ),
+            stickerGroupsProvider.overrideWith((_) async => const []),
+          ],
+          child: LocalizedTestApp(
+            home: AdaptiveDetailHost(
+              child: Builder(
+                builder: (sourceContext) => Scaffold(
+                  body: Center(
+                    child: FilledButton(
+                      key: const Key('open-detail-thread'),
+                      onPressed: () {
+                        unawaited(
+                          openAdaptiveDetail(
+                            sourceContext,
+                            MaterialPageRoute<void>(
+                              builder: (detailContext) => Scaffold(
+                                body: Center(
+                                  child: FilledButton(
+                                    key: const Key('open-inline-post-edit'),
+                                    onPressed: () {
+                                      unawaited(
+                                        Navigator.of(detailContext).push<void>(
+                                          MaterialPageRoute<void>(
+                                            builder: (_) =>
+                                                PostEditComposerPage(
+                                                  args: PostEditComposerArgs(
+                                                    target: target,
+                                                    preparation: snapshot,
+                                                  ),
+                                                ),
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                    child: const Text('edit'),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                      child: const Text('thread'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('open-detail-thread')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('open-inline-post-edit')));
+      await tester.pumpAndSettle();
+      expect(find.byType(PostEditComposerPage), findsOneWidget);
+
+      final initialArgs = PostEditComposerArgs(
+        target: target,
+        preparation: snapshot,
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(PostEditComposerPage)),
+      );
+      final initialController = container.read(
+        postEditComposerControllerProvider(initialArgs).notifier,
+      );
+
+      final inputFinder = find.byKey(
+        const Key('post-edit-composer-message-input'),
+      );
+      await tester.tap(inputFinder);
+      await tester.pump();
+      expect(FocusManager.instance.primaryFocus, isNotNull);
+      final initialFocus = FocusManager.instance.primaryFocus!;
+
+      for (final bottom in const <double>[120, 280, 320]) {
+        tester.view.viewInsets = FakeViewPadding(bottom: bottom);
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(find.byType(DelayedLoadingStatus), findsNothing);
+        expect(
+          find.byKey(const Key('post-edit-composer-source-view')),
+          findsOneWidget,
+        );
+        expect(
+          container.read(
+            postEditComposerControllerProvider(initialArgs).notifier,
+          ),
+          same(initialController),
+        );
+        expect(FocusManager.instance.primaryFocus, same(initialFocus));
+      }
+
+      await tester.enterText(inputFinder, '键盘弹起后继续编辑的正文');
+      await tester.pump();
+      for (final bottom in const <double>[260, 0]) {
+        tester.view.viewInsets = FakeViewPadding(bottom: bottom);
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(find.byType(DelayedLoadingStatus), findsNothing);
+        expect(
+          container.read(
+            postEditComposerControllerProvider(initialArgs).notifier,
+          ),
+          same(initialController),
+        );
+        expect(FocusManager.instance.primaryFocus, same(initialFocus));
+      }
+
+      expect(
+        container
+            .read(postEditComposerControllerProvider(initialArgs))
+            .value!
+            .message,
+        '键盘弹起后继续编辑的正文',
+      );
+      expect(
+        tester
+            .widget<IconButton>(find.byKey(const Key('post-edit-save-button')))
+            .onPressed,
+        isNotNull,
+      );
+    },
+  );
 }
 
 Widget _buildApp({

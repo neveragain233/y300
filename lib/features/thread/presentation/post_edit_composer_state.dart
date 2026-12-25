@@ -15,6 +15,19 @@ final class PostEditComposerArgs {
   final ThreadPostEditPreparation preparation;
 
   ThreadPostEditPreparation get snapshot => preparation;
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    return other is PostEditComposerArgs &&
+        other.target == target &&
+        identical(other.preparation, preparation);
+  }
+
+  @override
+  int get hashCode => Object.hash(target, identityHashCode(preparation));
 }
 
 final class PostEditComposerState extends ComposerStateBase {

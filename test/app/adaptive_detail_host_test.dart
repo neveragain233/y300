@@ -473,6 +473,72 @@ void main() {
     expect(fixture.controller.expanded, isTrue);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'keyboard inset updates and parent rebuilds do not rebuild detail route builder',
+    (tester) async {
+      tester.view.physicalSize = const Size(1100, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetViewInsets);
+      final source = GlobalKey<_SourceState>();
+      final controller = AdaptiveDetailController();
+      final active = ValueNotifier(true);
+      addTearDown(controller.dispose);
+      addTearDown(active.dispose);
+      // 生产主壳直接挂在路由根下，不能在宿主外再包会消费 viewInsets 的 Scaffold。
+      await tester.pumpWidget(
+        ProviderScope(
+          child: LocalizedTestApp(
+            home: ValueListenableBuilder<bool>(
+              valueListenable: active,
+              builder: (_, isActive, _) => AdaptiveDetailHost(
+                controller: controller,
+                isActive: isActive,
+                child: _Source(key: source),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      var builderCalls = 0;
+      unawaited(
+        openAdaptiveDetail(
+          source.currentContext!,
+          MaterialPageRoute<void>(
+            builder: (_) {
+              builderCalls += 1;
+              return Builder(
+                builder: (context) {
+                  final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+                  return Scaffold(body: Text('inset:$bottomInset'));
+                },
+              );
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(builderCalls, 1);
+      expect(find.text('inset:0.0'), findsOneWidget);
+
+      for (final bottom in const <double>[120, 280, 0]) {
+        tester.view.viewInsets = FakeViewPadding(bottom: bottom);
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(find.text('inset:$bottom'), findsOneWidget);
+        expect(builderCalls, 1);
+      }
+
+      active.value = false;
+      await tester.pump();
+      active.value = true;
+      await tester.pump();
+      expect(builderCalls, 1);
+    },
+  );
 }
 
 Future<void> _predictiveBack(
