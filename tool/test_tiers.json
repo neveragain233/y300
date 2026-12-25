@@ -25,16 +25,24 @@
     {
       "tier": "ui",
       "patterns": [
+        "test/*_acceptance_test.dart"
+      ]
+    },
+    {
+      "tier": "ui",
+      "patterns": [
         "test/features/*/presentation/widgets/*_test.dart"
       ]
     },
     {
       "tier": "ui",
       "patterns": [
+        "test/features/backup/presentation/local_backup_section_test.dart",
         "test/features/composer_shared/presentation/composer_attachment_preview_test.dart",
         "test/features/composer_shared/presentation/composer_bbcode_source_editor_test.dart",
         "test/features/composer_shared/presentation/composer_bbcode_toolbar_test.dart",
         "test/features/composer_shared/presentation/composer_message_editor_surface_test.dart",
+        "test/features/composer_shared/presentation/composer_quill_document_sync_integration_test.dart",
         "test/features/composer_shared/presentation/composer_quill_prototype_editor_test.dart",
         "test/features/composer_shared/presentation/composer_read_access_tile_test.dart",
         "test/features/composer_shared/presentation/composer_status_banner_test.dart",
@@ -57,14 +65,19 @@
         "test/features/library_shared/presentation/detail/unified_detail_misc_sections_test.dart",
         "test/features/library_shared/presentation/images/library_cover_image_provider_test.dart",
         "test/features/library_shared/presentation/images/library_cover_thumbnail_pipeline_test.dart",
+        "test/features/library_shared/presentation/pages/unified_detail_page_lifecycle_test.dart",
         "test/features/library_shared/presentation/pages/unified_shelf_filter_panel_test.dart",
         "test/features/library_shared/presentation/reader/reader_bottom_overlay_panel_test.dart",
+        "test/features/library_shared/presentation/reader/reader_immersive_scope_test.dart",
         "test/features/library_shared/presentation/reader/reader_localization_test.dart",
         "test/features/library_shared/presentation/reader/reader_overlay_scaffold_test.dart",
         "test/features/library_shared/presentation/reader/reader_menu_glass_test.dart",
+        "test/features/library_shared/presentation/reader/reader_panels_test.dart",
         "test/features/library_shared/presentation/reader/reader_top_overlay_bar_test.dart",
         "test/features/library_shared/presentation/reader/reader_progress_control_test.dart",
+        "test/features/library_shared/presentation/reader/reader_reading_status_bar_eink_test.dart",
         "test/features/library_shared/presentation/reader/reader_reading_status_bar_test.dart",
+        "test/features/library_shared/presentation/reader/reader_stepper_test.dart",
         "test/features/library_shared/presentation/reader/reader_tap_zones_test.dart",
         "test/features/library_shared/presentation/selection/selection_app_bar_shell_test.dart",
         "test/features/library_shared/presentation/selection/selection_widgets_localization_test.dart",
@@ -144,6 +157,7 @@
         "test/features/reader_shared/presentation/engine/reader_paged_image_fit_surface_test.dart",
         "test/features/reader_shared/presentation/engine/reader_tail_action_controller_test.dart",
         "test/features/reader_shared/presentation/engine/reader_thumbnail_strip_test.dart",
+        "test/features/reader_shared/presentation/engine/reader_vertical_compensation_coordinator_test.dart",
         "test/features/reader_shared/presentation/services/reader_image_session_preload_coordinator_test.dart",
         "test/features/reader_shared/presentation/services/reader_image_session_preload_retry_test.dart",
         "test/features/reader_shared/presentation/services/reader_image_session_store_test.dart",

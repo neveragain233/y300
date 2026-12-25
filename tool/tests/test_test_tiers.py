@@ -315,5 +315,120 @@ class FlutterCommandTest(unittest.TestCase):
         self.assertEqual(command[-1], "test/a_test.dart")
 
 
+class ImpactedCommandTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.repo = Path(tempfile.mkdtemp()).resolve()
+        self.addCleanup(lambda: __import__("shutil").rmtree(self.repo))
+        self.tests_root = self.repo / "test"
+        _write(self.repo / "lib/core/a.dart", "class A {}\n")
+        _write(
+            self.repo / "lib/core/b.dart",
+            "import 'package:y300/core/a.dart';\nclass B extends A {}\n",
+        )
+        _write(
+            self.tests_root / "core/a_test.dart",
+            "import 'package:y300/core/a.dart';\nvoid main() {}\n",
+        )
+        _write(
+            self.tests_root / "core/b_test.dart",
+            "import 'package:y300/core/b.dart';\nvoid main() {}\n",
+        )
+        _write(
+            self.tests_root / "architecture/arch_test.dart",
+            "void main() {}\n",
+        )
+        _write(self.repo / "packages/pkg_one/test/one_test.dart", "void main() {}\n")
+        _write(self.repo / "packages/pkg_two/test/two_test.dart", "void main() {}\n")
+        manifest = {
+            "version": 1,
+            "defaultTier": "fast",
+            "rules": [],
+            "overrides": {},
+            "packages": [
+                {"path": "packages/pkg_one", "runner": "dart"},
+                {"path": "packages/pkg_two", "runner": "dart"},
+            ],
+        }
+        self.manifest_path = self.repo / "tool/test_tiers.json"
+        _write(self.manifest_path, json.dumps(manifest))
+        self.patcher = mock.patch.multiple(
+            test_tiers,
+            REPO_ROOT=self.repo,
+            TESTS_ROOT=self.tests_root,
+            MANIFEST_PATH=self.manifest_path,
+            load_manifest=lambda path=self.manifest_path: json.loads(
+                path.read_text(encoding="utf-8")
+            ),
+        )
+        self.patcher.start()
+        self.addCleanup(self.patcher.stop)
+
+    def test_json_output_reports_impacted_and_packages(self) -> None:
+        from io import StringIO
+
+        buf = StringIO()
+        with mock.patch("sys.stdout", buf):
+            code = test_tiers.main(
+                [
+                    "impacted",
+                    "--changed-files",
+                    "lib/core/a.dart",
+                    "packages/pkg_one/lib/x.dart",
+                    "--json",
+                ]
+            )
+        self.assertEqual(code, 0)
+        data = json.loads(buf.getvalue())
+        self.assertFalse(data["fullTierRequired"])
+        self.assertEqual(
+            data["impactedTests"],
+            [
+                "test/architecture/arch_test.dart",
+                "test/core/a_test.dart",
+                "test/core/b_test.dart",
+            ],
+        )
+        self.assertEqual([p["path"] for p in data["impactedPackages"]], ["packages/pkg_one"])
+
+    def test_direct_if_over_narrows_to_direct_and_architecture_tests(self) -> None:
+        from io import StringIO
+
+        out = StringIO()
+        err = StringIO()
+        with mock.patch("sys.stdout", out), mock.patch("sys.stderr", err):
+            code = test_tiers.main(
+                [
+                    "impacted",
+                    "--changed-files",
+                    "lib/core/a.dart",
+                    "--direct-if-over",
+                    "2",
+                    "--list",
+                ]
+            )
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            out.getvalue().splitlines(),
+            [
+                "test/architecture/arch_test.dart",
+                "test/core/a_test.dart",
+            ],
+        )
+        self.assertIn("exceed --direct-if-over 2", err.getvalue())
+
+    def test_run_packages_filters_by_only_paths(self) -> None:
+        from io import StringIO
+
+        buf = StringIO()
+        manifest = test_tiers.load_manifest(self.manifest_path)
+        with mock.patch("sys.stdout", buf):
+            code = test_tiers.run_packages(
+                manifest, dry_run=True, only_paths=["packages/pkg_two"]
+            )
+        self.assertEqual(code, 0)
+        self.assertIn("packages/pkg_two", buf.getvalue())
+        self.assertNotIn("packages/pkg_one", buf.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()

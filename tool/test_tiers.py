@@ -32,7 +32,13 @@ import sys
 from pathlib import Path
 from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+TOOL_DIR = Path(__file__).resolve().parent
+if str(TOOL_DIR) not in sys.path:
+    sys.path.insert(0, str(TOOL_DIR))
+
+import test_impact
+
+REPO_ROOT = TOOL_DIR.parent
 MANIFEST_PATH = REPO_ROOT / "tool" / "test_tiers.json"
 TESTS_ROOT = REPO_ROOT / "test"
 
@@ -360,8 +366,15 @@ def _manifest_packages(manifest: Mapping[str, object]) -> List[Dict[str, str]]:
     return parsed
 
 
-def run_packages(manifest: Mapping[str, object], dry_run: bool) -> int:
+def run_packages(
+    manifest: Mapping[str, object],
+    dry_run: bool,
+    only_paths: Optional[Sequence[str]] = None,
+) -> int:
     packages = _manifest_packages(manifest)
+    if only_paths is not None:
+        allowed = {path.rstrip("/") for path in only_paths}
+        packages = [pkg for pkg in packages if pkg["path"].rstrip("/") in allowed]
     if not packages:
         print("No package suites configured.", file=sys.stderr)
         return 0
@@ -617,6 +630,86 @@ def run_command(args: argparse.Namespace) -> int:
     )
 
 
+def impacted_command(args: argparse.Namespace) -> int:
+    manifest = load_manifest()
+    classification = classify(manifest)
+    packages = _manifest_packages(manifest)
+
+    if args.changed_files is not None:
+        changed_files = list(args.changed_files)
+        fallback_reason: Optional[str] = None
+    else:
+        changed_files, fallback_reason = test_impact.git_changed_files(
+            REPO_ROOT, base=args.base, head=args.head
+        )
+
+    impact = test_impact.compute_impacted(
+        changed_files,
+        classification,
+        packages,
+        REPO_ROOT,
+        tier=args.tier,
+        fallback_reason=fallback_reason,
+    )
+    if args.json:
+        print(json.dumps(impact, ensure_ascii=False, indent=2))
+        return 0
+
+    impacted_tests = list(impact["impactedTests"])  # type: ignore[arg-type]
+    direct_tests = list(impact["directTests"])  # type: ignore[arg-type]
+    impacted_packages = list(impact["impactedPackages"])  # type: ignore[arg-type]
+    full_required = bool(impact["fullTierRequired"])
+
+    if args.direct_if_over is not None and (
+        full_required or len(impacted_tests) > args.direct_if_over
+    ):
+        reason = (
+            f"full tier required ({impact['fullTierReason']})"
+            if full_required
+            else f"{len(impacted_tests)} impacted tests exceed --direct-if-over {args.direct_if_over}"
+        )
+        print(
+            f"Note: {reason}; running {len(direct_tests)} direct/architecture test(s). "
+            f"Run `python3 tool/test_tiers.py {args.tier}` for full coverage.",
+            file=sys.stderr,
+        )
+        selected = direct_tests
+    else:
+        if full_required:
+            print(
+                f"Note: full tier required ({impact['fullTierReason']}); "
+                f"selected all {len(impacted_tests)} {args.tier} test(s).",
+                file=sys.stderr,
+            )
+        selected = impacted_tests
+
+    if args.shard:
+        selected = shard_files(selected, args.shard)
+
+    if args.list:
+        for path in selected:
+            print(path)
+        print(f"# {len(selected)} file(s)", file=sys.stderr)
+        return 0
+
+    rc = run_flutter_tests(
+        selected,
+        timings=args.timings,
+        concurrency=args.concurrency,
+        dry_run=args.dry_run,
+    )
+    if rc != 0:
+        return rc
+
+    if args.run_packages and impacted_packages:
+        return run_packages(
+            manifest,
+            args.dry_run,
+            only_paths=[str(pkg["path"]) for pkg in impacted_packages],
+        )
+    return 0
+
+
 def _add_run_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "tier",
@@ -683,12 +776,68 @@ def build_parser() -> argparse.ArgumentParser:
     run_parser = subparsers.add_parser("run", help="run a tier")
     _add_run_arguments(run_parser)
     run_parser.set_defaults(handler=run_command)
+
+    impacted_parser = subparsers.add_parser(
+        "impacted", help="select and run tests impacted by changed files"
+    )
+    impacted_parser.add_argument(
+        "--tier",
+        default="fast",
+        choices=list(TIERS) + [ALL_TIER],
+        help="tier to filter impacted tests against (default: fast)",
+    )
+    impacted_parser.add_argument("--base", help="base git commit or ref")
+    impacted_parser.add_argument("--head", help="head git commit or ref")
+    impacted_parser.add_argument(
+        "--changed-files",
+        nargs="*",
+        help="explicit list of changed repository-relative paths",
+    )
+    impacted_parser.add_argument(
+        "--direct-if-over",
+        type=int,
+        help="fall back to direct dependents + architecture tests above this count",
+    )
+    impacted_parser.add_argument(
+        "--shard",
+        help="run one deterministic, line-balanced shard, for example 2/3",
+    )
+    impacted_parser.add_argument(
+        "--timings",
+        help="write a dart test JSON timing report to this path",
+    )
+    impacted_parser.add_argument(
+        "--concurrency",
+        type=int,
+        help="pass --concurrency through to flutter test",
+    )
+    impacted_parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="print the flutter command without running it",
+    )
+    impacted_parser.add_argument(
+        "--list",
+        action="store_true",
+        help="print selected test file paths without running them",
+    )
+    impacted_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="print full impact analysis result as JSON",
+    )
+    impacted_parser.add_argument(
+        "--run-packages",
+        action="store_true",
+        help="also run impacted package test suites",
+    )
+    impacted_parser.set_defaults(handler=impacted_command)
     return parser
 
 
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser = build_parser()
-    subcommands = {"check", "list", "report", "packages", "run"}
+    subcommands = {"check", "list", "report", "packages", "run", "impacted"}
     # Short form: ``test_tiers.py fast`` is equivalent to ``run fast``.
     if argv and argv[0] not in subcommands and not argv[0].startswith("-"):
         args = parser.parse_args(["run", *argv])

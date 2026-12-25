@@ -110,10 +110,23 @@ void _pagedGeometryCases() {
       expect(changed.viewportHeightPx, original.viewportHeightPx - 32);
       coordinator.emit(1, pageCount: 3, isComplete: true);
       await tester.pumpAndSettle();
-      final padding = tester.widget<Padding>(
-        find.byKey(const Key('novel-reader-paged-surface')),
-      );
-      expect(padding.padding.resolve(TextDirection.ltr).left, 24);
+      final renderedPadding = tester
+          .widget<Padding>(
+            find
+                .ancestor(
+                  of: find.byKey(
+                    const ValueKey('novel-reader-paged-content-inset-0'),
+                  ),
+                  matching: find.byType(Padding),
+                )
+                .first,
+          )
+          .padding
+          .resolve(TextDirection.ltr);
+      expect(renderedPadding.top, 24);
+      expect(renderedPadding.bottom, 24);
+      expect(renderedPadding.left, greaterThanOrEqualTo(24));
+      expect(renderedPadding.right, greaterThanOrEqualTo(24));
       expect(host.positions.last.paginationKey, changed.layoutFingerprint);
     },
   );
@@ -458,5 +471,53 @@ void _layoutInputRebindCases() {
         expect(tester.takeException(), isNull);
       },
     );
+  }
+}
+
+void _pageEffectTurnCases() {
+  for (final mode in [
+    NovelReaderFlowMode.pagedLtr,
+    NovelReaderFlowMode.pagedRtl,
+  ]) {
+    for (final effect in [
+      NovelReaderPageEffect.fade,
+      NovelReaderPageEffect.cover,
+    ]) {
+      testWidgets('$effect reports each page through a turn in $mode', (
+        tester,
+      ) async {
+        final coordinator = _BudgetPaginationCoordinator();
+        final host = _BudgetSurfaceHost(coordinator, enforceBudgets: false)
+          ..preferences = NovelReaderPreferences.defaults().copyWith(
+            flowMode: mode,
+            pageEffect: effect,
+          );
+        _disposeBudgetHost(tester, coordinator);
+        final semantics = tester.ensureSemantics();
+        await _pumpBudgetHost(tester, host);
+        coordinator.emit(0, pageCount: 3, isComplete: true);
+        await tester.pumpAndSettle();
+        final finder = find.byKey(const Key('novel-reader-paged-page-view'));
+        final l10n = AppLocalizations.of(tester.element(finder));
+        final surface = find.byKey(const Key('novel-reader-paged-semantics'));
+        final controller = tester.widget<PageView>(finder).controller!;
+        controller.jumpTo(controller.position.viewportDimension * .25);
+        await tester.pump();
+        expect(
+          tester.getSemantics(surface).value,
+          l10n.novelPageValue(1, l10n.novelPages(3)),
+        );
+        controller.jumpToPage(1);
+        await tester.pumpAndSettle();
+        expect(
+          tester.getSemantics(surface).value,
+          l10n.novelPageValue(2, l10n.novelPages(3)),
+        );
+        expect(host.positions.last.pageIndex, 1);
+        expect(coordinator.attempts, hasLength(1));
+        expect(tester.takeException(), isNull);
+        semantics.dispose();
+      });
+    }
   }
 }

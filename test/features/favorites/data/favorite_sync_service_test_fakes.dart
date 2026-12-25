@@ -56,7 +56,9 @@ NetworkFavoriteSyncService _service({
     shelfRefreshBus: shelfRefreshBus,
     downloadStorageService: downloadStorageService,
     detailBatchLimit: detailBatchLimit,
-    governorFactory: governorFactory,
+    governorFactory:
+        governorFactory ??
+        () => DefaultFavoriteSyncRequestGovernor(cooldown: Duration.zero),
   );
 }
 
