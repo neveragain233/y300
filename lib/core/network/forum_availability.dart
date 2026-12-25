@@ -2,14 +2,25 @@ import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
 enum ForumAccessMode { normal, suspected, offline, maintenance, manual }
+
+bool _hasServicesBinding() {
+  try {
+    final binding = ServicesBinding.instance;
+    return identical(binding, ServicesBinding.instance);
+  } catch (_) {
+    return false;
+  }
+}
 
 final forumAvailabilityProvider = ChangeNotifierProvider<ForumAvailability>((
   ref,
 ) {
   final model = ForumAvailability();
+  if (!_hasServicesBinding()) return model;
   final connectivity = Connectivity();
   Completer<void>? pending;
   Timer? deadline;
@@ -22,6 +33,7 @@ final forumAvailabilityProvider = ChangeNotifierProvider<ForumAvailability>((
   }
 
   void update(List<ConnectivityResult> interfaces) {
+    if (model.isDisposed) return;
     if (interfaces.isNotEmpty) {
       model.setConnected(
         interfaces.any((item) => item != ConnectivityResult.none),
@@ -79,8 +91,10 @@ class ForumAvailability extends ChangeNotifier {
   DateTime? _firstFailure;
   int _failures = 0;
   int _generation = 0;
+  bool _disposed = false;
   Future<bool>? _probe;
 
+  bool get isDisposed => _disposed;
   int get generation => _generation;
   bool get connected => _connected;
   bool get forced => _manual;
@@ -169,6 +183,7 @@ class ForumAvailability extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _generation++;
     super.dispose();
   }

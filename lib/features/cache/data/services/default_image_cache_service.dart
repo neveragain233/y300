@@ -376,9 +376,9 @@ class DefaultImageCacheService
       final failure = _extractResourceFailure(error);
       if (failureEpoch == _failureEpoch &&
           stage == ImageCacheDiagnosticStage.download &&
-          failure != null &&
-          failure.kind == ForumResourceFailureKind.notFound &&
-          failure.statusCode == 404) {
+          error is ForumResourceFileServiceException &&
+          error.failure.kind == ForumResourceFailureKind.notFound &&
+          error.failure.statusCode == 404) {
         _failureBackoff.remember(identity);
       }
       _reportFailure(

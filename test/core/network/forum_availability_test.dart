@@ -85,6 +85,37 @@ void main() {
       expect(state.blocked, isFalse);
     },
   );
+
+  test(
+    'disposed availability cancels pending gateway request before dispatch',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final responses = _Responses();
+      final ready = Completer<void>();
+      final state = ForumAvailability()..ready = ready.future;
+      final gateway = YamiboHttpGateway(
+        cookieStore: CookieStore(),
+        logger: Logger(),
+        enableLog: false,
+        availability: state,
+        dio: Dio()..httpClientAdapter = responses,
+      );
+      const context = YamiboRequestContext(
+        kind: YamiboRequestKind.html,
+        operation: 'availability.disposed',
+      );
+      final pending = gateway.getText(
+        Uri.parse('https://bbs.yamibo.com/forum.php'),
+        context: context,
+      );
+      state.dispose();
+      ready.complete();
+      final result = await pending;
+      expect(result.isFailure, isTrue);
+      expect(result.errorOrNull?.code, 'request_cancelled');
+      expect(responses.count, 0);
+    },
+  );
 }
 
 class _Responses implements HttpClientAdapter {

@@ -7,11 +7,19 @@ void main() {
     final detailPage = File(
       'lib/features/library_shared/presentation/pages/unified_detail_page.dart',
     ).readAsStringSync();
+    final downloadMenu = File(
+      'lib/features/library_shared/presentation/detail/unified_detail_download_menu.dart',
+    ).readAsStringSync();
     final shelfAdapter = File(
       'lib/features/comic/presentation/adapters/comic_shelf_adapter.dart',
     ).readAsStringSync();
 
-    expect(detailPage, contains('_showsBulkDownloadActions => false'));
+    expect(
+      detailPage,
+      contains(
+        '_showsBulkDownloadActions => _progressiveDownloadAdapter != null',
+      ),
+    );
     expect(
       detailPage,
       matches(
@@ -20,8 +28,9 @@ void main() {
     );
     expect(detailPage, contains('_downloadMenuItems(BuildContext context)'));
     expect(detailPage, contains('_handleDownloadMenuAction(String value)'));
-    expect(detailPage, contains('downloadAdapter.downloadUnread'));
-    expect(detailPage, contains('downloadAdapter.downloadAll'));
+    expect(detailPage, contains('UnifiedDetailDownloadMenu.handleSelection'));
+    expect(downloadMenu, contains('downloadAdapter.downloadUnread'));
+    expect(downloadMenu, contains('downloadAdapter.downloadAll'));
 
     expect(
       shelfAdapter,

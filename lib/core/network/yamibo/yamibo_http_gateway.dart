@@ -62,6 +62,11 @@ class YamiboHttpGateway {
     message: 'forum_cache_only',
     code: 'forum_cache_only',
   );
+  static const _cancelled = ApiError(
+    type: ApiErrorType.network,
+    message: '请求已取消',
+    code: 'request_cancelled',
+  );
 
   Future<bool> probeAvailability() async {
     final response = await _dio.getUri<String>(
@@ -221,6 +226,7 @@ class YamiboHttpGateway {
       );
     }
     if (availability != null) await availability!.ready;
+    if (availability?.isDisposed == true) return const ApiFailure(_cancelled);
     if (availability?.blocked == true) return const ApiFailure(_blocked);
     final generation = availability?.generation ?? 0;
     final sameSite = _isSameSiteResource(uri);
@@ -242,6 +248,7 @@ class YamiboHttpGateway {
     }
 
     try {
+      if (availability?.isDisposed == true) return const ApiFailure(_cancelled);
       if (availability?.blocked == true) return const ApiFailure(_blocked);
       final response = await _dio.requestUri<ResponseBody>(
         uri,
@@ -704,6 +711,7 @@ class YamiboHttpGateway {
     int attempt = 0,
   }) async {
     if (availability != null) await availability!.ready;
+    if (availability?.isDisposed == true) return const ApiFailure(_cancelled);
     if (availability?.blocked == true) return const ApiFailure(_blocked);
     final generation = availability?.generation ?? 0;
     final startedAt = DateTime.now();
@@ -723,6 +731,7 @@ class YamiboHttpGateway {
     }
 
     try {
+      if (availability?.isDisposed == true) return const ApiFailure(_cancelled);
       if (availability?.blocked == true) return const ApiFailure(_blocked);
       final response = await _dio.requestUri<dynamic>(
         uri,

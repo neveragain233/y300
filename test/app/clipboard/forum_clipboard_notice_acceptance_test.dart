@@ -282,10 +282,15 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(wrapperCalls, 1);
-    expect(wrappedContent, isA<Text>());
-    expect((wrappedContent! as Text).data, l10n.clipboardLinkFoundForum);
+    expect(wrappedContent, isNotNull);
     expect(find.byKey(const Key('caller-wrapper')), findsOneWidget);
-    expect(find.text(l10n.clipboardLinkFoundForum), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('caller-wrapper')),
+        matching: find.text(l10n.clipboardLinkFoundForum),
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(_openKey));
     await tester.pumpAndSettle();
     expect(await controller.closed, SnackBarClosedReason.action);

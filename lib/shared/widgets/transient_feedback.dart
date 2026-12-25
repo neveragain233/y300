@@ -182,7 +182,7 @@ final class TransientFeedbackStyle {
           return contentWrapper?.call(surface) ?? surface;
         },
       ),
-      behavior: margin != null ? SnackBarBehavior.floating : null,
+      behavior: SnackBarBehavior.floating,
       margin: margin,
       dismissDirection: DismissDirection.down,
       duration:

@@ -78,11 +78,15 @@ final class MessageAttentionController
   /// Identity loss, same-UID re-login and a new source lifetime discard hints.
   void setOwner(MessageAttentionOwner? owner) {
     if (_disposed || owner == _owner) return;
+    final hadOwner = _owner != null;
     _owner = owner;
     _privateSequence = _notificationSequence = _combinedSequence = -1;
-    // 重新打开通道时可能仍是同一账号，拒绝上一次绑定发出的请求。
-    _privateConsumptionBarrier = _notificationConsumptionBarrier =
-        _requestSequence;
+    // 仅在已有绑定切换或关闭时推进屏障，避免首次绑定误拒已捕获的合法请求；
+    // 关闭后再重开时保留该屏障，防止重开前发出的旧请求污染新绑定。
+    if (hadOwner) {
+      _privateConsumptionBarrier = _notificationConsumptionBarrier =
+          _requestSequence;
+    }
     _completeSequence = -1;
     _privateMessages = _notifications = _combinedHint = _unknown;
     _notificationCount = null;
