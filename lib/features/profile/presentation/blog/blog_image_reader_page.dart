@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:y300/core/clipboard/clipboard_providers.dart';
+import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/features/cache/data/providers/image_cache_providers.dart';
 import 'package:y300/features/cache/domain/models/forum_image_load_spec.dart';
 import 'package:y300/features/cache/domain/models/image_cache_models.dart';
@@ -17,6 +18,7 @@ import 'package:y300/features/reader_shared/presentation/reader_text_resolver.da
 import 'package:y300/features/thread/presentation/thread_text_resolver.dart';
 import 'package:y300/l10n/app_localizations.dart';
 import 'package:y300/shared/widgets/app_page_app_bar.dart';
+import 'package:y300/shared/widgets/image_lightbox/image_canvas_contrast_analyzer.dart';
 import 'package:y300/shared/widgets/image_lightbox/image_lightbox_page.dart';
 import 'package:y300/shared/widgets/transient_feedback.dart';
 
@@ -77,11 +79,20 @@ class _BlogImageReaderPageState extends ConsumerState<BlogImageReaderPage> {
   bool _expired = false;
   final Map<int, int> _retryTokens = <int, int>{};
   final Set<int> _prefetchedIndexes = <int>{};
+  final Map<int, String> _resolvedLocalPaths = <int, String>{};
+  late final ImageLightboxContrastCache _contrastCache;
+  late int _currentIndex;
   int? _exportingIndex;
 
   @override
   void initState() {
     super.initState();
+    _currentIndex = widget.request.initialIndex;
+    _contrastCache = ImageLightboxContrastCache(
+      onChanged: () {
+        if (mounted) setState(() {});
+      },
+    );
     ref.listenManual(blogMutationBusProvider, (_, owner) {
       if (!identical(owner, widget.accountOwner) && !_expired) {
         setState(() => _expired = true);
@@ -92,6 +103,33 @@ class _BlogImageReaderPageState extends ConsumerState<BlogImageReaderPage> {
         _prefetchAround(widget.request.initialIndex);
       }
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_expired &&
+        EInkModeScope.of(context) &&
+        _resolvedLocalPaths.containsKey(_currentIndex)) {
+      _analyzeCurrentIfEInk(_currentIndex);
+    }
+  }
+
+  @override
+  void dispose() {
+    _contrastCache.dispose();
+    super.dispose();
+  }
+
+  void _analyzeCurrentIfEInk(int index) {
+    if (!mounted || _expired || !EInkModeScope.of(context)) return;
+    final path = _resolvedLocalPaths[index];
+    if (path == null || path.isEmpty) return;
+    _contrastCache.analyzeLocalFile(
+      index: index,
+      localPath: path,
+      defaultCanvasColor: Theme.of(context).scaffoldBackgroundColor,
+    );
   }
 
   void _prefetchAround(int centerIndex) {
@@ -204,7 +242,12 @@ class _BlogImageReaderPageState extends ConsumerState<BlogImageReaderPage> {
       itemCount: widget.request.requests.length,
       initialIndex: widget.request.initialIndex,
       initialAspectRatioFor: _aspectRatioFor,
-      onPageChanged: _prefetchAround,
+      eInkContrastReportFor: _contrastCache.reportFor,
+      onPageChanged: (index) {
+        _currentIndex = index;
+        _prefetchAround(index);
+        _analyzeCurrentIfEInk(index);
+      },
       actionsFor: (context, index) => [
         ImageLightboxAction(
           key: const Key('image-lightbox-copy-link-button'),
@@ -221,6 +264,7 @@ class _BlogImageReaderPageState extends ConsumerState<BlogImageReaderPage> {
       ],
       itemBuilder: (context, index, onSizeResolved) {
         final retryToken = _retryTokens[index] ?? 0;
+        final itemTheme = Theme.of(context);
         return CachedLibraryImage(
           key: ValueKey<String>('blog-lightbox-image-$index'),
           request: widget.request.requests[index],
@@ -235,9 +279,17 @@ class _BlogImageReaderPageState extends ConsumerState<BlogImageReaderPage> {
             },
           ),
           showDelayedLoadingIndicator: true,
-          loadingIndicatorColor: Colors.white,
+          loadingIndicatorColor: itemTheme.brightness == Brightness.dark
+              ? Colors.white
+              : itemTheme.colorScheme.onSurface,
           remoteDisplayPolicy: CachedImageRemoteDisplayPolicy.afterCacheWrite,
           retryToken: retryToken,
+          onLocalPathResolved: (path) {
+            _resolvedLocalPaths[index] = path;
+            if (index == _currentIndex) {
+              _analyzeCurrentIfEInk(index);
+            }
+          },
           onImageResolved: onSizeResolved,
         );
       },

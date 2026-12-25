@@ -18,6 +18,7 @@ import 'package:y300/features/library_shared/presentation/images/library_cover_o
 import 'package:y300/features/library_shared/presentation/services/library_shelf_text_resolver.dart';
 import 'package:y300/l10n/app_localizations.dart';
 import 'package:y300/shared/widgets/forum_media_loading_style.dart';
+import 'package:y300/shared/widgets/image_lightbox/image_lightbox_page.dart';
 import 'package:y300/shared/widgets/library_cover_placeholder.dart';
 
 const _detailCoverSize = Size(120, 168);
@@ -765,8 +766,8 @@ class _CoverImage extends StatelessWidget {
       key: const Key('unified-detail-cover-open-original'),
       behavior: HitTestBehavior.opaque,
       onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
+        Navigator.of(context, rootNavigator: true).push(
+          buildImageLightboxRoute<void>(
             builder: (_) => LibraryCoverOriginalPage(asset: asset),
           ),
         );

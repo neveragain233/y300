@@ -8,7 +8,9 @@ import 'package:y300/l10n/app_localizations.dart';
 import 'package:y300/shared/widgets/app_glass_surface.dart';
 import 'package:y300/shared/widgets/app_prism_theme.dart';
 import 'package:y300/shared/widgets/app_toolbar_actions.dart';
+import 'package:y300/shared/widgets/image_lightbox/image_canvas_contrast_analyzer.dart';
 import 'package:y300/shared/widgets/image_lightbox/image_lightbox_viewport.dart';
+import 'package:y300/shared/widgets/image_viewer_surface_theme.dart';
 
 /// 构造支持下拉渐隐透出下层页面的透明灯箱路由。
 PageRoute<T> buildImageLightboxRoute<T>({required WidgetBuilder builder}) {
@@ -64,7 +66,17 @@ class ImageLightboxPage<T> extends StatefulWidget {
     this.onPageChanged,
     this.onBeforeExit,
     this.hudAutoHideDuration = const Duration(seconds: 3),
+    this.eInkCanvasBackground,
+    this.eInkContrastReportFor,
   }) : assert(itemCount > 0);
+
+  /// 读取当前灯箱生效的画布底色，供内部占位组件匹配当前底色。
+  static Color backdropColorOf(BuildContext context) {
+    return context
+            .dependOnInheritedWidgetOfExactType<_ImageLightboxBackdropScope>()
+            ?.backdropColor ??
+        Theme.of(context).scaffoldBackgroundColor;
+  }
 
   final int itemCount;
   final int initialIndex;
@@ -81,8 +93,27 @@ class ImageLightboxPage<T> extends StatefulWidget {
   final Future<T?> Function(int currentIndex, bool hasNavigated)? onBeforeExit;
   final Duration? hudAutoHideDuration;
 
+  /// 电子墨水屏下的默认画布底色；null 时跟随当前主题页面背景色。
+  final Color? eInkCanvasBackground;
+
+  /// 电子墨水屏下按页码查询对比度检测报告，决定是否显示临时底色切换按钮。
+  final ImageCanvasContrastReport? Function(int index)? eInkContrastReportFor;
+
   @override
   State<ImageLightboxPage<T>> createState() => _ImageLightboxPageState<T>();
+}
+
+class _ImageLightboxBackdropScope extends InheritedWidget {
+  const _ImageLightboxBackdropScope({
+    required this.backdropColor,
+    required super.child,
+  });
+
+  final Color backdropColor;
+
+  @override
+  bool updateShouldNotify(_ImageLightboxBackdropScope oldWidget) =>
+      oldWidget.backdropColor != backdropColor;
 }
 
 class _ImageLightboxPageState<T> extends State<ImageLightboxPage<T>> {
@@ -91,6 +122,7 @@ class _ImageLightboxPageState<T> extends State<ImageLightboxPage<T>> {
   final Map<int, Size> _resolvedSizes = <int, Size>{};
   final Map<int, ImageLightboxZoomController> _zoomControllers =
       <int, ImageLightboxZoomController>{};
+  final Map<int, Color> _eInkCanvasOverrides = <int, Color>{};
 
   Timer? _hudAutoHideTimer;
   late int _currentIndex;
@@ -117,6 +149,12 @@ class _ImageLightboxPageState<T> extends State<ImageLightboxPage<T>> {
       } else {
         _cancelHudAutoHide();
       }
+    }
+    if (oldWidget.eInkCanvasBackground != widget.eInkCanvasBackground) {
+      _eInkCanvasOverrides.clear();
+    }
+    if (oldWidget.itemCount != widget.itemCount) {
+      _eInkCanvasOverrides.removeWhere((index, _) => index >= widget.itemCount);
     }
   }
 
@@ -241,14 +279,27 @@ class _ImageLightboxPageState<T> extends State<ImageLightboxPage<T>> {
     final eInk = EInkModeScope.of(context);
     final reduceMotion = eInk || AppMotion.reduceMotion(context);
     final l10n = AppLocalizations.of(context);
-    final darkScheme = ColorScheme.fromSeed(
-      seedColor: baseTheme.colorScheme.primary,
-      brightness: Brightness.dark,
+    final defaultEInkCanvas =
+        widget.eInkCanvasBackground ?? baseTheme.scaffoldBackgroundColor;
+    final manualOverride = eInk ? _eInkCanvasOverrides[_currentIndex] : null;
+    final surfaceTheme = ImageViewerSurfaceTheme.resolve(
+      baseTheme: baseTheme,
+      eInkMode: eInk,
+      eInkCanvasBackground: manualOverride ?? defaultEInkCanvas,
     );
-    final darkTheme = baseTheme.copyWith(
-      colorScheme: darkScheme,
-      scaffoldBackgroundColor: Colors.transparent,
-    );
+    final localTheme = surfaceTheme.transparentTheme;
+    final localScheme = localTheme.colorScheme;
+    final contrastReport = eInk
+        ? widget.eInkContrastReportFor?.call(_currentIndex)
+        : null;
+    final reportValid =
+        contrastReport != null &&
+        contrastReport.analyzedCanvasColor == defaultEInkCanvas;
+    final showBgToggle =
+        eInk &&
+        (manualOverride != null ||
+            (reportValid && contrastReport.needsBackgroundToggle));
+    final isDarkBackdrop = surfaceTheme.backdropBrightness == Brightness.dark;
     final currentZoom = _zoomControllerFor(_currentIndex);
     final customActions =
         widget.actionsFor?.call(context, _currentIndex) ??
@@ -265,203 +316,240 @@ class _ImageLightboxPageState<T> extends State<ImageLightboxPage<T>> {
         autofocus: true,
         onKeyEvent: _handleKeyEvent,
         child: AnnotatedRegion<SystemUiOverlayStyle>(
-          value: SystemUiOverlayStyle.light,
+          value: surfaceTheme.systemOverlayStyle,
           child: Theme(
-            data: darkTheme,
+            data: localTheme,
             child: AppPrismTheme(
-              child: Scaffold(
-                backgroundColor: Colors.transparent,
-                body: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    ValueListenableBuilder<double>(
-                      valueListenable: _dismissProgress,
-                      builder: (context, progress, _) {
-                        final opacity = reduceMotion
-                            ? 1.0
-                            : (1.0 - progress * 0.75).clamp(0.25, 1.0);
-                        return ColoredBox(
-                          key: const Key('image-lightbox-backdrop'),
-                          color: Colors.black.withValues(alpha: opacity),
-                        );
-                      },
-                    ),
-                    Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: PageView.builder(
-                        key: const Key('image-lightbox-page-view'),
-                        controller: _pageController,
-                        physics: _pageZoomed
-                            ? const NeverScrollableScrollPhysics()
-                            : const ClampingScrollPhysics(),
-                        itemCount: widget.itemCount,
-                        onPageChanged: (index) {
-                          setState(() {
-                            _currentIndex = index;
-                            _hasNavigated =
-                                _hasNavigated || index != widget.initialIndex;
-                            _pageZoomed = false;
-                          });
-                          if (_hudVisible) {
-                            _scheduleHudAutoHide();
-                          }
-                          widget.onPageChanged?.call(index);
-                        },
-                        itemBuilder: (context, index) {
-                          return ImageLightboxViewport(
-                            key: ValueKey<int>(index),
-                            imageSize: _resolvedSizes[index],
-                            aspectRatio: widget.initialAspectRatioFor?.call(
-                              index,
-                            ),
-                            zoomController: _zoomControllerFor(index),
-                            isActivePage: index == _currentIndex,
-                            onSingleTap: () => _setHudVisible(!_hudVisible),
-                            onZoomChanged: (zoomed) {
-                              if (index == _currentIndex &&
-                                  _pageZoomed != zoomed) {
-                                setState(() => _pageZoomed = zoomed);
-                              }
-                            },
-                            onDismissProgressChanged: (progress) {
-                              if (index == _currentIndex) {
-                                _dismissProgress.value = progress;
-                              }
-                            },
-                            onDismissRequested: () {
-                              unawaited(_exit());
-                            },
-                            onEdgePageTurn: _turnPage,
-                            child: Center(
-                              child: widget.itemBuilder(
-                                context,
-                                index,
-                                (size) => _onSizeResolved(index, size),
-                              ),
+              child: _ImageLightboxBackdropScope(
+                backdropColor: surfaceTheme.backdropColor,
+                child: Scaffold(
+                  backgroundColor: Colors.transparent,
+                  body: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ValueListenableBuilder<double>(
+                        valueListenable: _dismissProgress,
+                        builder: (context, progress, _) {
+                          final opacity = reduceMotion
+                              ? 1.0
+                              : (1.0 - progress * 0.75).clamp(0.25, 1.0);
+                          return ColoredBox(
+                            key: const Key('image-lightbox-backdrop'),
+                            color: surfaceTheme.backdropColor.withValues(
+                              alpha: opacity,
                             ),
                           );
                         },
                       ),
-                    ),
-                    Positioned(
-                      top: 0,
-                      left: 0,
-                      right: 0,
-                      child: _buildHudLayer(
-                        visible: _hudVisible,
-                        reduceMotion: reduceMotion,
-                        child: SafeArea(
-                          bottom: false,
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                            child: Row(
-                              children: [
-                                AppToolbarIconButton(
-                                  buttonKey: const Key(
-                                    'image-lightbox-close-button',
-                                  ),
-                                  tooltip: l10n.imageLightboxClose,
-                                  icon: const Icon(Icons.close_rounded),
-                                  onPressed: () => unawaited(_exit()),
+                      Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: PageView.builder(
+                          key: const Key('image-lightbox-page-view'),
+                          controller: _pageController,
+                          physics: _pageZoomed
+                              ? const NeverScrollableScrollPhysics()
+                              : const ClampingScrollPhysics(),
+                          itemCount: widget.itemCount,
+                          onPageChanged: (index) {
+                            setState(() {
+                              _currentIndex = index;
+                              _hasNavigated =
+                                  _hasNavigated || index != widget.initialIndex;
+                              _pageZoomed = false;
+                            });
+                            if (_hudVisible) {
+                              _scheduleHudAutoHide();
+                            }
+                            widget.onPageChanged?.call(index);
+                          },
+                          itemBuilder: (context, index) {
+                            return ImageLightboxViewport(
+                              key: ValueKey<int>(index),
+                              imageSize: _resolvedSizes[index],
+                              aspectRatio: widget.initialAspectRatioFor?.call(
+                                index,
+                              ),
+                              zoomController: _zoomControllerFor(index),
+                              isActivePage: index == _currentIndex,
+                              onSingleTap: () => _setHudVisible(!_hudVisible),
+                              onZoomChanged: (zoomed) {
+                                if (index == _currentIndex &&
+                                    _pageZoomed != zoomed) {
+                                  setState(() => _pageZoomed = zoomed);
+                                }
+                              },
+                              onDismissProgressChanged: (progress) {
+                                if (index == _currentIndex) {
+                                  _dismissProgress.value = progress;
+                                }
+                              },
+                              onDismissRequested: () {
+                                unawaited(_exit());
+                              },
+                              onEdgePageTurn: _turnPage,
+                              child: Center(
+                                child: widget.itemBuilder(
+                                  context,
+                                  index,
+                                  (size) => _onSizeResolved(index, size),
                                 ),
-                                const Spacer(),
-                                if (widget.itemCount > 1)
-                                  AppGlassSurface(
-                                    borderRadius: 20,
-                                    baseColor: eInk
-                                        ? darkScheme.surface
-                                        : darkScheme.surfaceContainerHigh,
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 6,
-                                      ),
-                                      child: Text(
-                                        '${_currentIndex + 1} / ${widget.itemCount}',
-                                        key: const Key(
-                                          'image-lightbox-counter',
-                                        ),
-                                        style: darkTheme.textTheme.labelMedium
-                                            ?.copyWith(
-                                              color: darkScheme.onSurface,
-                                              fontFeatures: const [
-                                                FontFeature.tabularFigures(),
-                                              ],
-                                            ),
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
+                              ),
+                            );
+                          },
                         ),
                       ),
-                    ),
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      child: _buildHudLayer(
-                        visible: _hudVisible,
-                        reduceMotion: reduceMotion,
-                        child: SafeArea(
-                          top: false,
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
-                            child: Center(
-                              child: ListenableBuilder(
-                                listenable: currentZoom,
-                                builder: (context, _) {
-                                  final showFitToggle =
-                                      currentZoom.isZoomed ||
-                                      currentZoom.isLongOrWideImage;
-                                  final actions = <Widget>[
-                                    if (showFitToggle)
-                                      IconButton(
-                                        key: const Key(
-                                          'image-lightbox-fit-toggle-button',
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        child: _buildHudLayer(
+                          visible: _hudVisible,
+                          reduceMotion: reduceMotion,
+                          child: SafeArea(
+                            bottom: false,
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                              child: Row(
+                                children: [
+                                  AppToolbarIconButton(
+                                    buttonKey: const Key(
+                                      'image-lightbox-close-button',
+                                    ),
+                                    tooltip: l10n.imageLightboxClose,
+                                    icon: const Icon(Icons.close_rounded),
+                                    onPressed: () => unawaited(_exit()),
+                                  ),
+                                  const Spacer(),
+                                  if (widget.itemCount > 1)
+                                    AppGlassSurface(
+                                      borderRadius: 20,
+                                      baseColor: surfaceTheme.hudPillBaseColor,
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 6,
                                         ),
-                                        tooltip: currentZoom.isZoomed
-                                            ? l10n.imageLightboxResetZoom
-                                            : l10n.imageLightboxFitWidth,
-                                        icon: Icon(
-                                          currentZoom.isZoomed
-                                              ? Icons.fullscreen_exit_rounded
-                                              : Icons.fit_screen_rounded,
+                                        child: Text(
+                                          '${_currentIndex + 1} / ${widget.itemCount}',
+                                          key: const Key(
+                                            'image-lightbox-counter',
+                                          ),
+                                          style: localTheme
+                                              .textTheme
+                                              .labelMedium
+                                              ?.copyWith(
+                                                color: localScheme.onSurface,
+                                                fontFeatures: const [
+                                                  FontFeature.tabularFigures(),
+                                                ],
+                                              ),
                                         ),
-                                        onPressed: () {
-                                          _scheduleHudAutoHide();
-                                          currentZoom.toggleFit();
-                                        },
                                       ),
-                                    for (final action in customActions)
-                                      IconButton(
-                                        key: action.key,
-                                        tooltip: action.tooltip,
-                                        icon: Icon(action.icon),
-                                        onPressed: action.onPressed == null
-                                            ? null
-                                            : () {
-                                                _scheduleHudAutoHide();
-                                                action.onPressed!.call();
-                                              },
-                                      ),
-                                  ];
-                                  if (actions.isEmpty) {
-                                    return const SizedBox.shrink();
-                                  }
-                                  return AppToolbarActions(
-                                    size: AppToolbarButtonSize.bar,
-                                    children: actions,
-                                  );
-                                },
+                                    ),
+                                ],
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: _buildHudLayer(
+                          visible: _hudVisible,
+                          reduceMotion: reduceMotion,
+                          child: SafeArea(
+                            top: false,
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+                              child: Center(
+                                child: ListenableBuilder(
+                                  listenable: currentZoom,
+                                  builder: (context, _) {
+                                    final showFitToggle =
+                                        currentZoom.isZoomed ||
+                                        currentZoom.isLongOrWideImage;
+                                    final actions = <Widget>[
+                                      if (showFitToggle)
+                                        IconButton(
+                                          key: const Key(
+                                            'image-lightbox-fit-toggle-button',
+                                          ),
+                                          tooltip: currentZoom.isZoomed
+                                              ? l10n.imageLightboxResetZoom
+                                              : l10n.imageLightboxFitWidth,
+                                          icon: Icon(
+                                            currentZoom.isZoomed
+                                                ? Icons.fullscreen_exit_rounded
+                                                : Icons.fit_screen_rounded,
+                                          ),
+                                          onPressed: () {
+                                            _scheduleHudAutoHide();
+                                            currentZoom.toggleFit();
+                                          },
+                                        ),
+                                      if (showBgToggle)
+                                        IconButton(
+                                          key: const Key(
+                                            'image-lightbox-background-toggle-button',
+                                          ),
+                                          tooltip: isDarkBackdrop
+                                              ? l10n.imageLightboxLightBackground
+                                              : l10n.imageLightboxDarkBackground,
+                                          icon: Icon(
+                                            isDarkBackdrop
+                                                ? Icons.light_mode_outlined
+                                                : Icons.dark_mode_outlined,
+                                          ),
+                                          onPressed: () {
+                                            _scheduleHudAutoHide();
+                                            setState(() {
+                                              if (_eInkCanvasOverrides
+                                                  .containsKey(_currentIndex)) {
+                                                _eInkCanvasOverrides.remove(
+                                                  _currentIndex,
+                                                );
+                                              } else {
+                                                _eInkCanvasOverrides[_currentIndex] =
+                                                    contrastReport
+                                                        ?.recommendedToggleColor ??
+                                                    (isDarkBackdrop
+                                                        ? Colors.white
+                                                        : Colors.black);
+                                              }
+                                            });
+                                          },
+                                        ),
+                                      for (final action in customActions)
+                                        IconButton(
+                                          key: action.key,
+                                          tooltip: action.tooltip,
+                                          icon: Icon(action.icon),
+                                          onPressed: action.onPressed == null
+                                              ? null
+                                              : () {
+                                                  _scheduleHudAutoHide();
+                                                  action.onPressed!.call();
+                                                },
+                                        ),
+                                    ];
+                                    if (actions.isEmpty) {
+                                      return const SizedBox.shrink();
+                                    }
+                                    return AppToolbarActions(
+                                      size: AppToolbarButtonSize.bar,
+                                      children: actions,
+                                    );
+                                  },
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

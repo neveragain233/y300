@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:y300/core/clipboard/clipboard_providers.dart';
+import 'package:y300/core/eink/eink_mode_scope.dart';
 import 'package:y300/features/cache/data/providers/image_cache_providers.dart';
 import 'package:y300/features/cache/domain/models/image_cache_models.dart';
 import 'package:y300/features/cache/presentation/widgets/cached_library_image.dart';
@@ -14,6 +15,7 @@ import 'package:y300/features/thread/domain/models/thread_image_open_models.dart
 import 'package:y300/features/thread/domain/models/thread_image_reader_exit_result.dart';
 import 'package:y300/features/thread/presentation/thread_text_resolver.dart';
 import 'package:y300/l10n/app_localizations.dart';
+import 'package:y300/shared/widgets/image_lightbox/image_canvas_contrast_analyzer.dart';
 import 'package:y300/shared/widgets/image_lightbox/image_lightbox_page.dart';
 import 'package:y300/shared/widgets/transient_feedback.dart';
 
@@ -27,11 +29,13 @@ class ThreadImageLightboxPage extends ConsumerStatefulWidget {
     required this.request,
     this.imageReferer,
     this.onBeforeExit,
+    this.eInkCanvasBackground,
   });
 
   final ThreadImageOpenRequest request;
   final String? imageReferer;
   final Future<void> Function(ThreadImageReaderExitResult result)? onBeforeExit;
+  final Color? eInkCanvasBackground;
 
   @override
   ConsumerState<ThreadImageLightboxPage> createState() =>
@@ -42,11 +46,20 @@ class _ThreadImageLightboxPageState
     extends ConsumerState<ThreadImageLightboxPage> {
   final Map<int, int> _retryTokens = <int, int>{};
   final Set<int> _prefetchedIndexes = <int>{};
+  final Map<int, String> _resolvedLocalPaths = <int, String>{};
+  late final ImageLightboxContrastCache _contrastCache;
+  late int _currentIndex;
   int? _exportingIndex;
 
   @override
   void initState() {
     super.initState();
+    _currentIndex = widget.request.initialIndex;
+    _contrastCache = ImageLightboxContrastCache(
+      onChanged: () {
+        if (mounted) setState(() {});
+      },
+    );
     Future<void>.microtask(() {
       if (mounted) {
         _prefetchNeighbors(widget.request.initialIndex);
@@ -55,18 +68,53 @@ class _ThreadImageLightboxPageState
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (EInkModeScope.of(context) &&
+        _resolvedLocalPaths.containsKey(_currentIndex)) {
+      _analyzeCurrentIfEInk(_currentIndex);
+    }
+  }
+
+  @override
   void didUpdateWidget(ThreadImageLightboxPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.request, widget.request)) {
       _retryTokens.clear();
       _prefetchedIndexes.clear();
+      _resolvedLocalPaths.clear();
+      _contrastCache.reset();
+      _currentIndex = widget.request.initialIndex;
       _exportingIndex = null;
       Future<void>.microtask(() {
         if (mounted) {
           _prefetchNeighbors(widget.request.initialIndex);
         }
       });
+    } else if (oldWidget.eInkCanvasBackground != widget.eInkCanvasBackground &&
+        EInkModeScope.of(context)) {
+      _analyzeCurrentIfEInk(_currentIndex);
     }
+  }
+
+  @override
+  void dispose() {
+    _contrastCache.dispose();
+    super.dispose();
+  }
+
+  void _analyzeCurrentIfEInk(int index) {
+    if (!mounted || !EInkModeScope.of(context)) return;
+    final path = _resolvedLocalPaths[index];
+    if (path == null || path.isEmpty) return;
+    final defaultCanvas =
+        widget.eInkCanvasBackground ??
+        Theme.of(context).scaffoldBackgroundColor;
+    _contrastCache.analyzeLocalFile(
+      index: index,
+      localPath: path,
+      defaultCanvasColor: defaultCanvas,
+    );
   }
 
   ImageCacheRequest _cacheRequestFor(int index) {
@@ -194,7 +242,13 @@ class _ThreadImageLightboxPageState
       itemCount: entries.length,
       initialIndex: widget.request.initialIndex,
       initialAspectRatioFor: (index) => entries[index].layoutHint?.aspectRatio,
-      onPageChanged: _prefetchNeighbors,
+      eInkCanvasBackground: widget.eInkCanvasBackground,
+      eInkContrastReportFor: _contrastCache.reportFor,
+      onPageChanged: (index) {
+        _currentIndex = index;
+        _prefetchNeighbors(index);
+        _analyzeCurrentIfEInk(index);
+      },
       onBeforeExit: _handleBeforeExit,
       actionsFor: (context, index) => [
         ImageLightboxAction(
@@ -212,6 +266,7 @@ class _ThreadImageLightboxPageState
       ],
       itemBuilder: (context, index, onSizeResolved) {
         final retryToken = _retryTokens[index] ?? 0;
+        final itemTheme = Theme.of(context);
         return CachedLibraryImage(
           key: ValueKey<String>('thread-lightbox-image-$index'),
           request: _cacheRequestFor(index),
@@ -229,9 +284,17 @@ class _ThreadImageLightboxPageState
             },
           ),
           showDelayedLoadingIndicator: true,
-          loadingIndicatorColor: Colors.white,
+          loadingIndicatorColor: itemTheme.brightness == Brightness.dark
+              ? Colors.white
+              : itemTheme.colorScheme.onSurface,
           remoteDisplayPolicy: CachedImageRemoteDisplayPolicy.afterCacheWrite,
           retryToken: retryToken,
+          onLocalPathResolved: (path) {
+            _resolvedLocalPaths[index] = path;
+            if (index == _currentIndex) {
+              _analyzeCurrentIfEInk(index);
+            }
+          },
           onImageResolved: onSizeResolved,
         );
       },

@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:y300/app/theme/app_theme.dart';
+import 'package:y300/app/theme/app_theme_family.dart';
 import 'package:y300/core/eink/eink_mode_scope.dart';
+import 'package:y300/shared/widgets/image_lightbox/image_canvas_contrast_analyzer.dart';
 import 'package:y300/shared/widgets/image_lightbox/image_lightbox_page.dart';
 
 import '../../../test_support/localized_test_app.dart';
@@ -11,26 +14,41 @@ void main() {
     int itemCount = 3,
     int initialIndex = 0,
     bool eInk = false,
+    Brightness brightness = Brightness.light,
+    Color? eInkCanvasBackground,
+    ImageCanvasContrastReport? Function(int index)? eInkContrastReportFor,
     Size resolvedSize = const Size(400, 3200),
     Future<String?> Function(int currentIndex, bool hasNavigated)? onBeforeExit,
     ValueChanged<String?>? onResult,
   }) {
+    final theme = AppTheme.build(
+      family: AppThemeFamily.warmPaper,
+      brightness: brightness,
+      eInkMode: eInk,
+    );
     return LocalizedTestApp(
-      home: EInkModeScope(
-        enabled: eInk,
-        child: Builder(
-          builder: (context) => Scaffold(
-            body: Center(
-              child: FilledButton(
-                key: const Key('open-lightbox'),
-                onPressed: () async {
-                  final result = await Navigator.of(context).push<String>(
-                    buildImageLightboxRoute<String>(
-                      builder: (_) => ImageLightboxPage<String>(
+      theme: theme,
+      darkTheme: theme,
+      themeMode: brightness == Brightness.dark
+          ? ThemeMode.dark
+          : ThemeMode.light,
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: Center(
+            child: FilledButton(
+              key: const Key('open-lightbox'),
+              onPressed: () async {
+                final result = await Navigator.of(context).push<String>(
+                  buildImageLightboxRoute<String>(
+                    builder: (_) => EInkModeScope(
+                      enabled: eInk,
+                      child: ImageLightboxPage<String>(
                         itemCount: itemCount,
                         initialIndex: initialIndex,
                         initialAspectRatioFor: (_) =>
                             resolvedSize.width / resolvedSize.height,
+                        eInkCanvasBackground: eInkCanvasBackground,
+                        eInkContrastReportFor: eInkContrastReportFor,
                         onBeforeExit: onBeforeExit,
                         actionsFor: (_, index) => [
                           ImageLightboxAction(
@@ -53,11 +71,11 @@ void main() {
                         },
                       ),
                     ),
-                  );
-                  onResult?.call(result);
-                },
-                child: const Text('open'),
-              ),
+                  ),
+                );
+                onResult?.call(result);
+              },
+              child: const Text('open'),
             ),
           ),
         ),
@@ -267,5 +285,149 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(find.byType(ImageLightboxPage<String>), findsNothing);
+  });
+
+  testWidgets(
+    'non-eInk keeps black backdrop, light status icons, and hides bg toggle',
+    (tester) async {
+      await tester.pumpWidget(
+        buildHost(
+          eInk: false,
+          eInkContrastReportFor: (_) => const ImageCanvasContrastReport(
+            analyzedCanvasColor: Colors.white,
+            issue: ImageCanvasContrastIssue.transparentLowContrast,
+            recommendedToggleColor: Colors.black,
+            transparentRatio: 0.6,
+            lowContrastForegroundRatio: 0.9,
+            edgeBlendRatio: 1.0,
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(const Key('open-lightbox')));
+      await tester.pumpAndSettle();
+
+      final backdrop = tester.widget<ColoredBox>(
+        find.byKey(const Key('image-lightbox-backdrop')),
+      );
+      expect(backdrop.color, Colors.black);
+      final region = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+        find
+            .ancestor(
+              of: find.byKey(const Key('image-lightbox-backdrop')),
+              matching: find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
+            )
+            .first,
+      );
+      expect(region.value.statusBarIconBrightness, Brightness.light);
+      expect(
+        find.byKey(const Key('image-lightbox-background-toggle-button')),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets(
+    'eInk light adapts backdrop, toggles on flagged page, and resets on paging',
+    (tester) async {
+      const flaggedReport = ImageCanvasContrastReport(
+        analyzedCanvasColor: Color(0xFFFFFFFF),
+        issue: ImageCanvasContrastIssue.edgeBlendsWithCanvas,
+        recommendedToggleColor: Colors.black,
+        transparentRatio: 0.0,
+        lowContrastForegroundRatio: 0.0,
+        edgeBlendRatio: 0.95,
+      );
+      const normalReport = ImageCanvasContrastReport(
+        analyzedCanvasColor: Color(0xFFFFFFFF),
+        issue: ImageCanvasContrastIssue.none,
+        recommendedToggleColor: Colors.black,
+        transparentRatio: 0.0,
+        lowContrastForegroundRatio: 0.0,
+        edgeBlendRatio: 0.1,
+      );
+      await tester.pumpWidget(
+        buildHost(
+          eInk: true,
+          brightness: Brightness.light,
+          eInkContrastReportFor: (index) =>
+              index == 0 ? flaggedReport : normalReport,
+        ),
+      );
+      await tester.tap(find.byKey(const Key('open-lightbox')));
+      await tester.pumpAndSettle();
+
+      ColoredBox backdrop() => tester.widget<ColoredBox>(
+        find.byKey(const Key('image-lightbox-backdrop')),
+      );
+      AnnotatedRegion<SystemUiOverlayStyle> region() =>
+          tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+            find
+                .ancestor(
+                  of: find.byKey(const Key('image-lightbox-backdrop')),
+                  matching: find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
+                )
+                .first,
+          );
+
+      expect(backdrop().color, const Color(0xFFFFFFFF));
+      expect(region().value.statusBarIconBrightness, Brightness.dark);
+      final toggleFinder = find.byKey(
+        const Key('image-lightbox-background-toggle-button'),
+      );
+      expect(toggleFinder, findsOneWidget);
+
+      await tester.tap(toggleFinder);
+      await tester.pumpAndSettle();
+      expect(backdrop().color, Colors.black);
+      expect(region().value.statusBarIconBrightness, Brightness.light);
+      expect(toggleFinder, findsOneWidget);
+
+      // 翻至正常图片后恢复默认纯白底色并隐藏切换按钮
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      expect(backdrop().color, const Color(0xFFFFFFFF));
+      expect(region().value.statusBarIconBrightness, Brightness.dark);
+      expect(toggleFinder, findsNothing);
+
+      // 切回问题图片后恢复该图手动切换过的黑底状态
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.pumpAndSettle();
+      expect(backdrop().color, Colors.black);
+      expect(toggleFinder, findsOneWidget);
+    },
+  );
+
+  testWidgets('eInk dark and explicit canvas override match target polarity', (
+    tester,
+  ) async {
+    await tester.pumpWidget(buildHost(eInk: true, brightness: Brightness.dark));
+    await tester.tap(find.byKey(const Key('open-lightbox')));
+    await tester.pumpAndSettle();
+
+    final darkBackdrop = tester.widget<ColoredBox>(
+      find.byKey(const Key('image-lightbox-backdrop')),
+    );
+    expect(darkBackdrop.color, const Color(0xFF000000));
+    expect(
+      find.byKey(const Key('image-lightbox-background-toggle-button')),
+      findsNothing,
+    );
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+
+    await tester.pumpWidget(
+      buildHost(
+        eInk: true,
+        brightness: Brightness.light,
+        eInkCanvasBackground: const Color(0xFF222222),
+      ),
+    );
+    await tester.tap(find.byKey(const Key('open-lightbox')));
+    await tester.pumpAndSettle();
+    final overrideBackdrop = tester.widget<ColoredBox>(
+      find.byKey(const Key('image-lightbox-backdrop')),
+    );
+    expect(overrideBackdrop.color, const Color(0xFF222222));
   });
 }

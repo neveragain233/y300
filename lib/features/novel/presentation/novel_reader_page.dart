@@ -1431,7 +1431,10 @@ class _NovelReaderPageState extends ConsumerState<_NovelReaderContent>
         },
         onOpenImage: (request) {
           if (_isCurrentReaderSurface(surfaceIdentity)) {
-            _openHtmlReaderImage(request);
+            _openHtmlReaderImage(
+              request,
+              eInkCanvasBackground: htmlTheme.surface,
+            );
           }
         },
         onImageFallback: (request) {
@@ -1543,7 +1546,10 @@ class _NovelReaderPageState extends ConsumerState<_NovelReaderContent>
                 },
                 onOpenImage: (request) {
                   if (_isCurrentReaderSurface(surfaceIdentity)) {
-                    _openHtmlReaderImage(request);
+                    _openHtmlReaderImage(
+                      request,
+                      eInkCanvasBackground: htmlTheme.surface,
+                    );
                   }
                 },
                 onImageFallback: (request) {
@@ -3117,7 +3123,10 @@ class _NovelReaderPageState extends ConsumerState<_NovelReaderContent>
     _showReaderSnackBar(AppLocalizations.of(context).novelLinkOpenFailed);
   }
 
-  Future<void> _openHtmlReaderImage(ThreadImageOpenRequest request) async {
+  Future<void> _openHtmlReaderImage(
+    ThreadImageOpenRequest request, {
+    Color? eInkCanvasBackground,
+  }) async {
     if (request.continuousImages.isEmpty) {
       final entry = request.initialEntry;
       if (entry != null) await _copyNovelImageUrl(entry.url);
@@ -3130,6 +3139,7 @@ class _NovelReaderPageState extends ConsumerState<_NovelReaderContent>
           builder: (_) => ThreadImageLightboxPage(
             request: request,
             imageReferer: ref.read(forumImageRefererProvider),
+            eInkCanvasBackground: eInkCanvasBackground,
           ),
         ),
       );

@@ -3949,6 +3949,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get imageLightboxCopyLink => '复制图片链接';
 
   @override
+  String get imageLightboxDarkBackground => '切换深色背景';
+
+  @override
+  String get imageLightboxLightBackground => '切换浅色背景';
+
+  @override
   String get threadHtmlConversionOriginal => '原文';
 
   @override
@@ -11036,6 +11042,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get imageLightboxCopyLink => '複製圖片連結';
+
+  @override
+  String get imageLightboxDarkBackground => '切換深色背景';
+
+  @override
+  String get imageLightboxLightBackground => '切換淺色背景';
 
   @override
   String get threadHtmlConversionOriginal => '原文';

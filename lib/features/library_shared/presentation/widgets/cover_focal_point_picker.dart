@@ -327,6 +327,8 @@ class _CropOverlay extends StatelessWidget {
               painter: _CropMaskPainter(
                 cropRect: cropDisplayTopLeft & cropDisplaySize,
                 borderColor: Theme.of(context).colorScheme.primary,
+                eInk: EInkModeScope.of(context),
+                brightness: Theme.of(context).brightness,
               ),
             ),
           ),
@@ -337,21 +339,48 @@ class _CropOverlay extends StatelessWidget {
 }
 
 class _CropMaskPainter extends CustomPainter {
-  _CropMaskPainter({required this.cropRect, required this.borderColor});
+  _CropMaskPainter({
+    required this.cropRect,
+    required this.borderColor,
+    required this.eInk,
+    required this.brightness,
+  });
 
   final Rect cropRect;
   final Color borderColor;
+  final bool eInk;
+  final Brightness brightness;
 
   @override
   void paint(Canvas canvas, Size size) {
     final full = Offset.zero & size;
-    final mask = Paint()..color = Colors.black54;
+    final isLightEInk = eInk && brightness == Brightness.light;
+    final maskColor = eInk
+        ? (isLightEInk
+              ? Colors.white.withValues(alpha: 0.68)
+              : Colors.black.withValues(alpha: 0.68))
+        : Colors.black54;
+    final mask = Paint()..color = maskColor;
     // 用奇偶填充挖出选框区域。
     final path = Path()
       ..addRect(full)
       ..addRect(cropRect)
       ..fillType = PathFillType.evenOdd;
     canvas.drawPath(path, mask);
+
+    if (eInk) {
+      final outer = Paint()
+        ..color = isLightEInk ? Colors.white : Colors.black
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3;
+      final inner = Paint()
+        ..color = isLightEInk ? Colors.black : Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5;
+      canvas.drawRect(cropRect, outer);
+      canvas.drawRect(cropRect, inner);
+      return;
+    }
 
     final border = Paint()
       ..color = borderColor
@@ -363,6 +392,8 @@ class _CropMaskPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _CropMaskPainter oldDelegate) {
     return oldDelegate.cropRect != cropRect ||
-        oldDelegate.borderColor != borderColor;
+        oldDelegate.borderColor != borderColor ||
+        oldDelegate.eInk != eInk ||
+        oldDelegate.brightness != brightness;
   }
 }

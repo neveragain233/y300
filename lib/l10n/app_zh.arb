@@ -2620,6 +2620,8 @@
   "imageLightboxFitWidth": "适合宽度",
   "imageLightboxResetZoom": "还原全览",
   "imageLightboxCopyLink": "复制图片链接",
+  "imageLightboxDarkBackground": "切换深色背景",
+  "imageLightboxLightBackground": "切换浅色背景",
   "threadHtmlConversionOriginal": "原文",
   "threadHtmlConversionSimplified": "简体",
   "threadHtmlConversionTraditional": "繁体",

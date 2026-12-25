@@ -143,7 +143,9 @@ class _ImageLightboxViewportState extends State<ImageLightboxViewport>
       _resetImmediate();
     } else if (oldWidget.imageSize != widget.imageSize ||
         oldWidget.aspectRatio != widget.aspectRatio) {
-      _syncZoomController();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _syncZoomController();
+      });
       if (_isZoomed && !_pinchActive) {
         _translation = clampLightboxTranslation(
           viewportSize: _viewportSize,

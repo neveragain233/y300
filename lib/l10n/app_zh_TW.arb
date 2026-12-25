@@ -1592,6 +1592,8 @@
   "imageLightboxFitWidth": "適合寬度",
   "imageLightboxResetZoom": "還原全覽",
   "imageLightboxCopyLink": "複製圖片連結",
+  "imageLightboxDarkBackground": "切換深色背景",
+  "imageLightboxLightBackground": "切換淺色背景",
   "threadHtmlConversionOriginal": "原文",
   "threadHtmlConversionSimplified": "簡體",
   "threadHtmlConversionTraditional": "繁體",

@@ -6655,6 +6655,18 @@ abstract class AppLocalizations {
   /// **'复制图片链接'**
   String get imageLightboxCopyLink;
 
+  /// No description provided for @imageLightboxDarkBackground.
+  ///
+  /// In zh, this message translates to:
+  /// **'切换深色背景'**
+  String get imageLightboxDarkBackground;
+
+  /// No description provided for @imageLightboxLightBackground.
+  ///
+  /// In zh, this message translates to:
+  /// **'切换浅色背景'**
+  String get imageLightboxLightBackground;
+
   /// No description provided for @threadHtmlConversionOriginal.
   ///
   /// In zh, this message translates to:
